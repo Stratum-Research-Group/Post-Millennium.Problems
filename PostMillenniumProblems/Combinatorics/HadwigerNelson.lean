@@ -620,4 +620,23 @@ theorem checkDRAT_unsat (F : SatCNF) (proof : List SatClause) (fuel : ℕ)
         · obtain ⟨σ', hσ'⟩ := rat_sound List.mem_cons_self hσ hrat
           exact ih ((l :: ls) :: F) h σ' hσ'
 
+/-- Primitive 42nd root of unity `ζ₄₂ = exp(π i / 21)` in `ℂ`. -/
+noncomputable def ζ₄₂ : ℂ :=
+  Complex.exp (Real.pi * Complex.I / 21)
+
+/-- Embed an element `(c₀ + c₁ ζ₄₂ + ⋯ + c₁₁ ζ₄₂¹¹) / 49` of `ℤ[ζ₄₂] / 49` into `ℝ × ℝ`. -/
+noncomputable def embedZ42 (c : Fin 12 → ℤ) : ℝ × ℝ :=
+  let z : ℂ := (∑ k : Fin 12, (c k : ℂ) * ζ₄₂ ^ (k : ℕ)) / 49
+  (z.re, z.im)
+
+/-- **Algebraic-to-Euclidean unit-distance bridge:** if `(z₁ - z₂) * star (z₁ - z₂) = 1` in `ℂ`,
+then `(z₁.re, z₁.im)` and `(z₂.re, z₂.im)` are at Euclidean distance `1`. -/
+theorem unitDist_of_normSq_eq_one {z₁ z₂ : ℂ} (h : (z₁ - z₂) * star (z₁ - z₂) = 1) :
+    unitDist (z₁.re, z₁.im) (z₂.re, z₂.im) := by
+  have hns : (Complex.normSq (z₁ - z₂) : ℂ) = 1 := by
+    rw [← Complex.mul_conj]
+    exact h
+  have hnsR : Complex.normSq (z₁ - z₂) = 1 := by exact_mod_cast hns
+  simpa [unitDist, Complex.normSq_apply, sq] using hnsR
+
 end PostMillenniumProblems.Combinatorics
