@@ -8,9 +8,8 @@ import Mathlib.Data.Rat.Init
 /-!
 # Novikov Conjecture (Problem 8)
 
-Formalizes the abstract higher-signature model (`HigherSignatureModel`), `NovikovConjecture`,
-and `novikov_implies_signature_homotopy_invariant` (ordinary signature invariance as the
-trivial-group / degree-0 specialization).
+Formalizes the abstract higher-signature model (`HigherSignatureModel`) and
+`NovikovConjecture`.
 -/
 
 namespace PostMillenniumProblems.Topology
