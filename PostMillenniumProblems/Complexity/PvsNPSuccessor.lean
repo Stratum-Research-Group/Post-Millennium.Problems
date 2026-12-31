@@ -275,18 +275,41 @@ theorem shannon_n4_depth1 :
     ∃ f : BooleanFunction 4, ∀ c : Circuit 4, c.depth ≤ 1 → c.eval ≠ f :=
   shannon_depth_lower_bound (S := 3) (by norm_num) (by norm_num)
 
-/-- Uniformly for all `n ≥ 3`, there exists an `n`-bit Boolean function not computed
-by any circuit of size `≤ 1`. -/
-theorem shannon_size_one_of_three_le {n : ℕ} (hn : 3 ≤ n) :
+/-- Sharp threshold for `S = 1`: for all `n ≥ 1`, there exists an `n`-bit Boolean function
+not computed by any circuit of size `≤ 1` (at `n = 0` both 0-ary functions are constants). -/
+theorem shannon_size_one_of_one_le {n : ℕ} (hn : 1 ≤ n) :
     ∃ f : BooleanFunction n, ∀ c : Circuit n, c.size ≤ 1 → c.eval ≠ f := by
-  apply shannon_circuit_lower_bound (S := 1)
-  induction n, hn using Nat.le_induction with
-  | base => norm_num
-  | succ k hk ih =>
-    have hpow : 2 ^ (2 ^ (k + 1)) = 2 ^ (2 ^ k) * 2 ^ (2 ^ k) := by
-      rw [Nat.pow_succ, Nat.mul_two, Nat.pow_add]
-    have hge : 1 ≤ 2 ^ (2 ^ k) := Nat.one_le_pow _ _ (by omega)
-    nlinarith
+  rcases eq_or_lt_of_le hn with rfl | hn2
+  · refine ⟨fun x => !(x 0), fun c hc heval => ?_⟩
+    cases c with
+    | input i =>
+      have hi : i = 0 := Fin.ext (by omega)
+      subst hi
+      have h0 := congrFun heval (fun _ => false)
+      simp [eval] at h0
+    | const b =>
+      have h0 := congrFun heval (fun _ => false)
+      have h1 := congrFun heval (fun _ => true)
+      cases b <;> simp [eval] at h0 h1
+    | not c' => have := size_pos c'; simp [size] at hc; omega
+    | and c₁ c₂ => have := size_pos c₁; have := size_pos c₂; simp [size] at hc; omega
+    | or c₁ c₂ => have := size_pos c₁; have := size_pos c₂; simp [size] at hc; omega
+  · apply shannon_circuit_lower_bound (S := 1)
+    induction n, hn2 using Nat.le_induction with
+    | base => norm_num
+    | succ k hk ih =>
+      have hpow : 2 ^ (2 ^ (k + 1)) = 2 ^ (2 ^ k) * 2 ^ (2 ^ k) := by
+        rw [Nat.pow_succ, Nat.mul_two, Nat.pow_add]
+      have hge : 2 ≤ 2 ^ (2 ^ k) := by
+        have : 2 ≤ 2 ^ k := by
+          have : 1 ≤ k := by omega
+          exact Nat.le_self_pow (by omega) 2
+        exact le_trans (by omega) (Nat.pow_le_pow_right (by omega) (by omega : 1 ≤ 2 ^ k))
+      simp only [pow_one] at ih ⊢
+      rw [hpow]
+      have h_mul : 2 * 2 ^ (2 ^ k) ≤ 2 ^ (2 ^ k) * 2 ^ (2 ^ k) :=
+        Nat.mul_le_mul_right _ hge
+      omega
 
 end Circuit
 
