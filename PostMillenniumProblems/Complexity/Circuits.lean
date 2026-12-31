@@ -40,6 +40,43 @@ def Circuit.eval {n : ℕ} : {m : ℕ} → Circuit n m → (Fin n → Bool) → 
   | 0, .nil, _ => false
   | m + 1, c, inp => c.evalWires inp ⟨m, Nat.lt_succ_self m⟩
 
+/-- Remap wire references in a gate along `f : Fin m → Fin m'`. -/
+def Gate.weaken {n m m' : ℕ} (f : Fin m → Fin m') : Gate n m → Gate n m'
+  | .input i => .input i
+  | .const b => .const b
+  | .not i => .not (f i)
+  | .and i j => .and (f i) (f j)
+  | .or i j => .or (f i) (f j)
+
+/-- Evaluating a weakened gate agrees with evaluating the original gate on pulled-back wires. -/
+theorem Gate.eval_weaken {n m m' : ℕ} (f : Fin m → Fin m') (g : Gate n m)
+    (inp : Fin n → Bool) (wires' : Fin m' → Bool) :
+    (g.weaken f).eval inp wires' = g.eval inp (fun i => wires' (f i)) := by
+  cases g <;> rfl
+
+/-- Concatenate two circuits: `c₁` followed by `c₂` (with `c₂`'s wires shifted by `a`). -/
+def Circuit.append {n a : ℕ} (c₁ : Circuit n a) : {b : ℕ} → Circuit n b → Circuit n (a + b)
+  | 0, .nil => c₁
+  | _ + 1, .cons g rest => .cons (g.weaken (Fin.natAdd a)) (c₁.append rest)
+
+/-- Build a circuit of size `M` from a family of gates `∀ i : Fin M, Gate n i`. -/
+def Circuit.ofFn {n : ℕ} : {M : ℕ} → (∀ i : Fin M, Gate n i) → Circuit n M
+  | 0, _ => .nil
+  | M + 1, f =>
+    .cons (f ⟨M, Nat.lt_succ_self M⟩) (Circuit.ofFn fun i => f ⟨i.1, Nat.lt_succ_of_lt i.2⟩)
+
+/-- Single-gate circuit of size `1`. -/
+def Circuit.ofGate {n m : ℕ} (g : Gate n m) : Circuit n (m + 1) → Circuit n (m + 1) :=
+  fun _ => .cons g (Circuit.ofFn fun _ => .const false)
+
+/-- Single-gate `const` circuit of size `1`. -/
+def Circuit.const1 (n : ℕ) (b : Bool) : Circuit n 1 :=
+  .cons (.const b) .nil
+
+/-- Single-gate `input` circuit of size `1`. -/
+def Circuit.input1 {n : ℕ} (i : Fin n) : Circuit n 1 :=
+  .cons (.input i) .nil
+
 /-- Non-uniform polynomial-size circuit family on `n` inputs. -/
 structure PolyCircuitFamily (L : List Bool → Bool) : Type where
   sizeBound : Polynomial ℕ
