@@ -160,6 +160,62 @@ theorem finTM2_step_ops_le (tm : FinTM2) (l : tm.Λ) (v : tm.σ) (S : ∀ k, Lis
     Finset.le_sup (f := fun l => stmtMaxOps (tm.m l)) (Finset.mem_univ l)
   omega
 
+/-- Intermediate state `(v, S)` after executing `j` atomic operations of `TM2.stepAux`. -/
+def stepAuxState {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*} :
+    ℕ → TM2.Stmt Γ Λ σ → σ → (∀ k, List (Γ k)) → σ × (∀ k, List (Γ k))
+  | 0, _, v, S => (v, S)
+  | j + 1, .push k f q, v, S => stepAuxState j q v (Function.update S k (f v :: S k))
+  | j + 1, .peek k f q, v, S => stepAuxState j q (f v (S k).head?) S
+  | j + 1, .pop k f q, v, S => stepAuxState j q (f v (S k).head?) (Function.update S k (S k).tail)
+  | j + 1, .load f q, v, S => stepAuxState j q (f v) S
+  | j + 1, .branch p q₁ q₂, v, S =>
+    bif p v then stepAuxState j q₁ v S else stepAuxState j q₂ v S
+  | _ + 1, .goto _, v, S => (v, S)
+  | _ + 1, .halt, v, S => (v, S)
+
+/-- Per-layer stack-length bound: after `j` atomic operations, every stack's length is at most
+its starting length plus `j`. -/
+theorem stepAuxState_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*}
+    (j : ℕ) (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)) (k : K) :
+    ((stepAuxState j q v S).2 k).length ≤ (S k).length + j := by
+  induction j generalizing q v S with
+  | zero => simp [stepAuxState]
+  | succ j ih =>
+    cases q with
+    | push k' f q =>
+      simp only [stepAuxState]
+      have h := ih q v (Function.update S k' (f v :: S k'))
+      by_cases hk : k = k'
+      · subst hk
+        simp only [Function.update_self, List.length_cons] at h
+        omega
+      · simp only [Function.update_of_ne hk] at h
+        omega
+    | peek k' f q =>
+      simp only [stepAuxState]
+      have h := ih q (f v (S k').head?) S
+      omega
+    | pop k' f q =>
+      simp only [stepAuxState]
+      have h := ih q (f v (S k').head?) (Function.update S k' (S k').tail)
+      by_cases hk : k = k'
+      · subst hk
+        simp only [Function.update_self, List.length_tail] at h
+        omega
+      · simp only [Function.update_of_ne hk] at h
+        omega
+    | load f q =>
+      simp only [stepAuxState]
+      have h := ih q (f v) S
+      omega
+    | branch p q₁ q₂ =>
+      simp only [stepAuxState]
+      cases p v
+      · simp; have h := ih q₂ v S; omega
+      · simp; have h := ih q₁ v S; omega
+    | goto _ => simp [stepAuxState]
+    | halt => simp [stepAuxState]
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
