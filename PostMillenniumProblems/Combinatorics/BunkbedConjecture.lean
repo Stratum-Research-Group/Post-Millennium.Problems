@@ -109,6 +109,7 @@ theorem connProb_le_one {W : Type*} [Fintype W] [DecidableEq W]
   calc connProb H p x y
       ≤ connProb H p x x := by
         unfold connProb
+        simp only [SimpleGraph.Reachable.refl, ↓reduceIte]
         refine Finset.sum_le_sum fun S _ => ?_
         split_ifs
         · exact le_rfl
