@@ -49,4 +49,14 @@ theorem frankl_of_singleton_mem {α : Type*} [DecidableEq α]
     Finset.card_filter_add_card_filter_not (fun A => x ∈ A)
   omega
 
+/-- **Singleton-family case of Frankl's conjecture:** if `F = {A}` with `A.Nonempty`,
+any `x ∈ A` belongs to all (hence at least half) of the sets in `F`. -/
+theorem frankl_singleton {α : Type*} [DecidableEq α]
+    {A : Finset α} (hA : A.Nonempty) :
+    ∃ x : α, ({A} : Finset (Finset α)).card ≤
+      2 * (({A} : Finset (Finset α)).filter (fun B => x ∈ B)).card := by
+  obtain ⟨x, hx⟩ := hA
+  refine ⟨x, ?_⟩
+  simp [hx]
+
 end PostMillenniumProblems.Combinatorics
