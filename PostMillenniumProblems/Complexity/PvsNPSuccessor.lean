@@ -263,6 +263,18 @@ theorem shannon_depth_lower_bound {n S d : ℕ}
     Nat.pow_le_pow_right (by omega) (by omega)
   omega
 
+/-- Concrete non-vacuity check: for `n = 4` and `S = 3`, `(3 + 1) * (4 + 5) ^ 3 = 2916 < 2 ^ 16`,
+so there exists a 4-bit Boolean function not computed by any circuit of size `≤ 3`. -/
+theorem shannon_n4_size3 :
+    ∃ f : BooleanFunction 4, ∀ c : Circuit 4, c.size ≤ 3 → c.eval ≠ f :=
+  shannon_circuit_lower_bound (by norm_num)
+
+/-- Concrete non-vacuity check: for `n = 4` and `d = 1`, `2 ^ (1 + 1) ≤ 3 + 1`,
+so there exists a 4-bit Boolean function not computed by any circuit of depth `≤ 1`. -/
+theorem shannon_n4_depth1 :
+    ∃ f : BooleanFunction 4, ∀ c : Circuit 4, c.depth ≤ 1 → c.eval ≠ f :=
+  shannon_depth_lower_bound (S := 3) (by norm_num) (by norm_num)
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
