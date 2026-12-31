@@ -8,6 +8,7 @@ import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.RingTheory.Algebraic.Basic
+import Mathlib.RingTheory.Ideal.UFD
 
 /-!
 # The Quadric Cone `ℚ[x, y, z] / (xy - z²)`
@@ -1747,20 +1748,39 @@ theorem coneT_sq :
   rw [div_pow, ← map_pow, h_eq, map_mul]
   field_simp [hx_ne]
 
-/-- `ℚ`-algebra homomorphism from `LaurentPolynomial (Polynomial ℚ)` into
-`FractionRing QuadricCone`, sending `X ↦ coneT` and `T 1 ↦ coneX`. -/
-noncomputable def laurentToFrac :
-    LaurentPolynomial (Polynomial ℚ) →+* FractionRing QuadricCone :=
-  AddMonoidAlgebra.liftNCRingHom
-    (Polynomial.aeval coneT : Polynomial ℚ →ₐ[ℚ] FractionRing QuadricCone).toRingHom
-    { toFun := fun n : Multiplicative ℤ =>
-        (algebraMap QuadricCone (FractionRing QuadricCone) coneX) ^ (Multiplicative.toAdd n)
-      map_one' := by simp
-      map_mul' := fun a b => by
-        have hx : algebraMap QuadricCone (FractionRing QuadricCone) coneX ≠ 0 :=
-          IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-            (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero)
-        simp only [toAdd_mul, zpow_add₀ hx] }
-    (fun _ _ => Commute.all _ _)
+/-- `coneT` in `Localization.Away coneX`: `coneZ / coneX`. -/
+noncomputable def coneTLoc : Localization.Away coneX :=
+  algebraMap QuadricCone (Localization.Away coneX) coneZ *
+    IsLocalization.Away.invSelf coneX
+
+lemma coneTLoc_sq :
+    coneTLoc ^ 2 * algebraMap QuadricCone (Localization.Away coneX) coneX =
+      algebraMap QuadricCone (Localization.Away coneX) coneY := by
+  have hx_unit : IsUnit (algebraMap QuadricCone (Localization.Away coneX) coneX) :=
+    IsLocalization.Away.algebraMap_isUnit coneX
+  have hmul : algebraMap QuadricCone (Localization.Away coneX) coneX *
+      IsLocalization.Away.invSelf coneX = 1 :=
+    IsLocalization.Away.mul_invSelf coneX
+  have hrel : (algebraMap QuadricCone (Localization.Away coneX) coneZ) ^ 2 =
+      algebraMap QuadricCone (Localization.Away coneX) coneX *
+        algebraMap QuadricCone (Localization.Away coneX) coneY := by
+    rw [← map_pow, ← map_mul, show coneZ ^ 2 = coneX * coneY by
+      apply Subtype.ext; change coneZ.val ^ 2 = coneX.val * coneY.val
+      simp [coneZ, coneX, coneY]; ring]
+  calc coneTLoc ^ 2 * algebraMap QuadricCone (Localization.Away coneX) coneX
+      = (algebraMap QuadricCone (Localization.Away coneX) coneZ) ^ 2 *
+          (IsLocalization.Away.invSelf coneX) ^ 2 *
+          algebraMap QuadricCone (Localization.Away coneX) coneX := by
+        simp only [coneTLoc, mul_pow]
+    _ = algebraMap QuadricCone (Localization.Away coneX) coneY *
+          (algebraMap QuadricCone (Localization.Away coneX) coneX *
+            IsLocalization.Away.invSelf coneX) ^ 2 := by
+        rw [hrel]; ring
+    _ = algebraMap QuadricCone (Localization.Away coneX) coneY := by
+        rw [hmul, one_pow, mul_one]
+
+/-- `Localization.Away (Polynomial.X : Polynomial (Polynomial ℚ))` is a UFD. -/
+instance : UniqueFactorizationMonoid (Localization.Away (Polynomial.X : Polynomial (Polynomial ℚ))) := by
+  exact (UniqueFactorizationMonoid.iff_localizationAway_of_prime Polynomial.prime_X).mp inferInstance
 
 end AlgebraicGeometry.AlgebraicCycle
