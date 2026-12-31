@@ -1753,10 +1753,14 @@ noncomputable def laurentToFrac :
     LaurentPolynomial (Polynomial ℚ) →+* FractionRing QuadricCone :=
   AddMonoidAlgebra.liftNCRingHom
     (Polynomial.aeval coneT : Polynomial ℚ →ₐ[ℚ] FractionRing QuadricCone).toRingHom
-    ((Units.coeHom (FractionRing QuadricCone) : (FractionRing QuadricCone)ˣ →* FractionRing QuadricCone).comp
-      (zpowGroupHom (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) coneX)
-        (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-          (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero)))))
+    { toFun := fun n : Multiplicative ℤ =>
+        (algebraMap QuadricCone (FractionRing QuadricCone) coneX) ^ (Multiplicative.toAdd n)
+      map_one' := by simp
+      map_mul' := fun a b => by
+        have hx : algebraMap QuadricCone (FractionRing QuadricCone) coneX ≠ 0 :=
+          IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+            (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero)
+        simp only [toAdd_mul, zpow_add₀ hx] }
     (fun _ _ => Commute.all _ _)
 
 end AlgebraicGeometry.AlgebraicCycle
