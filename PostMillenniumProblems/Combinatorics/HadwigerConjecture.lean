@@ -243,7 +243,7 @@ private def walk_split_two {W : Type*} {G : SimpleGraph W} :
   | _, _, Walk.nil, i + 1, j, hij, hj => by simp at hj; omega
   | _, _, Walk.cons hadj w', i + 1, 0, hij, _ => by omega
   | _, _, Walk.cons hadj w', i + 1, j + 1, hij, hj =>
-    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega) (by simp only [Walk.length_cons] at hj; omega)
+    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega) (Nat.le_of_succ_le_succ hj)
     ⟨Walk.cons hadj w₁, w₂, w₃, ⟨by simp [h1], h2, by simp [h3]⟩⟩
 
 /-- A shortest odd closed walk in `G` yields an injective odd cycle of length `2 * n + 1 ≥ 3`. -/
@@ -270,7 +270,7 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
     | nil => simp at hw1
     | cons hadj w' =>
       cases w' with
-      | nil => exact G.loopless hadj
+      | nil => exact G.loopless _ hadj
       | cons _ _ => simp at hw1
   have hm_ge3 : 3 ≤ m := by
     rcases hm_odd with ⟨k, hk⟩
@@ -280,27 +280,30 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
     exact ⟨n, hn⟩
   have hn1 : 1 ≤ n := by omega
   refine ⟨n, hn1, fun i => w.getVert i.1, ?_, ?_⟩
-  · intro i j hij
-    by_contra hne
-    wlog hlt : i.1 < j.1 generalizing i j
-    · exact this j i (Ne.symm hne) (by omega) hij.symm
-    obtain ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w i.1 j.1 (by omega) (by omega)
-    let w_mid : G.Walk (w.getVert i.1) (w.getVert i.1) := w₂.copy rfl hij.symm
-    let w_rest : G.Walk v v := w₁.append (w₃.copy hij.symm rfl)
-    have h_mid_len : w_mid.length = j.1 - i.1 := by
-      dsimp only [w_mid]; rw [Walk.length_copy, h2]
-    have h_rest_len : w_rest.length = m - (j.1 - i.1) := by
-      dsimp only [w_rest]; rw [Walk.length_append, Walk.length_copy, h1, h3]
-      omega
-    have h_lt1 : j.1 - i.1 < m := by omega
-    have h_lt2 : m - (j.1 - i.1) < m := by omega
-    rcases Nat.even_or_odd (j.1 - i.1) with h_ev | h_od
-    · have h_od2 : Odd (m - (j.1 - i.1)) := by
-        rcases hm_odd with ⟨a, ha⟩
-        rcases h_ev with ⟨b, hb⟩
-        exact ⟨a - b, by omega⟩
-      exact hm_min (m - (j.1 - i.1)) h_lt2 ⟨h_od2, v, w_rest, h_rest_len⟩
-    · exact hm_min (j.1 - i.1) h_lt1 ⟨h_od, w.getVert i.1, w_mid, h_mid_len⟩
+  · have h_inj : ∀ a b : Fin (2 * n + 1), a.1 < b.1 → w.getVert a.1 = w.getVert b.1 → False := by
+      intro a b hlt hab
+      obtain ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w a.1 b.1 (by omega) (by omega)
+      let w_mid : G.Walk (w.getVert a.1) (w.getVert a.1) := w₂.copy rfl hab.symm
+      let w_rest : G.Walk v v := w₁.append (w₃.copy hab.symm rfl)
+      have h_mid_len : w_mid.length = b.1 - a.1 := by
+        dsimp only [w_mid]; rw [Walk.length_copy, h2]
+      have h_rest_len : w_rest.length = m - (b.1 - a.1) := by
+        dsimp only [w_rest]; rw [Walk.length_append, Walk.length_copy, h1, h3]
+        omega
+      have h_lt1 : b.1 - a.1 < m := by omega
+      have h_lt2 : m - (b.1 - a.1) < m := by omega
+      rcases Nat.even_or_odd (b.1 - a.1) with h_ev | h_od
+      · have h_od2 : Odd (m - (b.1 - a.1)) := by
+          rcases hm_odd with ⟨p, hp⟩
+          rcases h_ev with ⟨q, hq⟩
+          exact ⟨p - q, by omega⟩
+        exact hm_min (m - (b.1 - a.1)) h_lt2 ⟨h_od2, v, w_rest, h_rest_len⟩
+      · exact hm_min (b.1 - a.1) h_lt1 ⟨h_od, w.getVert a.1, w_mid, h_mid_len⟩
+    intro i j hij
+    rcases Nat.lt_trichotomy i.1 j.1 with hlt | heq | hgt
+    · exact False.elim (h_inj i j hlt hij)
+    · exact Fin.ext heq
+    · exact False.elim (h_inj j i hgt hij.symm)
   · intro i
     by_cases hi : i.1 + 1 < 2 * n + 1
     · have h_eq : (i + 1).1 = i.1 + 1 := by
