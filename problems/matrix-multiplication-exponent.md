@@ -10,7 +10,7 @@ Fundamental open problem in algebraic complexity; the best known upper bound is 
 
 ## Current State
 
-**Statement formalised** (`MatMulRank`, `matrixMulExponent`, and `MatrixMultiplicationConjecture`, plus Strassen's 7-product identity `strassenMul_eq_mul` over any `Ring R`, all `sorry`-free; Winograd's 1971 lower bound that 6 products do not suffice and the asymptotic $\omega = 2$ conjecture remain open).
+**Statement formalised, supporting identity proved** (`MatMulRank` as rank-at-most-`r` bilinear complexity, `matrixMulExponent` as the infimum of the `ω` admitting an `O(n^ω)` rank bound, `MatrixMultiplicationConjecture` as `matrixMulExponent R = 2`, and `strassenMul_eq_mul` over any `Ring R`, all `sorry`-free). The exponent is stated here over an arbitrary `CommRing R` rather than restricted to fields (field independence is not formalised). The conjecture itself is open, as are Winograd's 1971 lower bound that 6 products do not suffice and every known upper bound below 2.372.
 
 ## What Would Have to Be True to Finish
 

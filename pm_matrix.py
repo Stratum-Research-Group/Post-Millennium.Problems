@@ -88,7 +88,7 @@ ROWS = [
  ("Algebraic complexity", "bilinear complexity",
   "Matrix Multiplication Exponent", "is omega = 2?",
   "—", "Statement formalised",
-  "MatMulRank, matrixMulExponent, MatrixMultiplicationConjecture (omega = 2), plus Strassen's strassenMul_eq_mul over any Ring R"),
+  "MatMulRank, matrixMulExponent and MatrixMultiplicationConjecture (omega = 2), plus Strassen's 7-product identity strassenMul_eq_mul over any Ring R (Winograd lower bound open)"),
  ("Combinatorics", "graph minors",
   "Hadwiger's Conjecture", "non-(k-1)-colorable graph has K_k minor",
   "—", "Statement formalised",
