@@ -195,4 +195,26 @@ theorem finTM2_width_le_initList (tm : FinTM2) (t : ℕ) (l : List (tm.Γ tm.k�
     · simp [initList, h]
   omega
 
+/-- Total width bound across all stacks `k : tm.K` from `initList tm l`:
+`∑ k, (stk k).length ≤ l.length + Fintype.card tm.K * t * finTM2MaxPush tm`. -/
+theorem finTM2_total_width_le_initList (tm : FinTM2) (t : ℕ) (l : List (tm.Γ tm.k₀)) :
+    letI := tm.kFin
+    ∑ k : tm.K, ((finTM2StepN tm t (initList tm l)).stk k).length ≤
+      l.length + Fintype.card tm.K * t * finTM2MaxPush tm := by
+  let _ := tm.kFin
+  have hsum : ∑ k : tm.K, ((finTM2StepN tm t (initList tm l)).stk k).length ≤
+      ∑ k : tm.K, (((initList tm l).stk k).length + t * finTM2MaxPush tm) :=
+    Finset.sum_le_sum fun k _ => finTM2_steps_stk_length_le tm t (initList tm l) k
+  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul] at hsum
+  have hinit : ∑ k : tm.K, ((initList tm l).stk k).length = l.length := by
+    rw [Finset.sum_eq_single tm.k₀]
+    · simp [initList]
+    · intro k _ hk
+      simp [initList, hk]
+    · intro hk
+      exact absurd (Finset.mem_univ tm.k₀) hk
+  rw [hinit] at hsum
+  rw [Nat.mul_assoc]
+  exact hsum
+
 end PostMillenniumProblems.Complexity
