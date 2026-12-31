@@ -45,4 +45,19 @@ theorem collatz_verified_le_20 :
     ∀ n : ℕ, 1 ≤ n → n ≤ 20 → ∃ k ≤ 25, collatzIter n k = 1 := by
   decide
 
+/-- Every power of two `2 ^ k` reaches `1` in `k` Collatz steps. -/
+theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply]
+    have heven : collatzStep (2 ^ (k + 1)) = 2 ^ k := by
+      unfold collatzStep
+      have hmod : 2 ^ (k + 1) % 2 = 0 := by
+        rw [Nat.pow_succ]; omega
+      rw [if_pos hmod, Nat.pow_succ, Nat.mul_div_cancel _ (by omega)]
+    change collatzStep^[k] (collatzStep (2 ^ (k + 1))) = 1
+    rw [heven]
+    exact ih
+
 end PostMillenniumProblems.NumberTheory
