@@ -5,6 +5,8 @@ Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Matrix.Mul
+import Mathlib.Data.Real.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NoncommRing
 
@@ -41,5 +43,26 @@ theorem strassenMul_eq_mul {R : Type*} [Ring R] (A B : Matrix (Fin 2) (Fin 2) R)
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [strassenMul, Matrix.mul_apply, Fin.sum_univ_two] <;> noncomm_ring
+
+/-- `MatMulRank R n r` holds if `n × n` matrix multiplication over `R` can be computed
+with `r` bilinear multiplications. -/
+def MatMulRank (R : Type*) [CommRing R] (n r : ℕ) : Prop :=
+  ∃ (a b c : Fin r → Fin n → Fin n → R),
+    ∀ (A B : Matrix (Fin n) (Fin n) R) (i j : Fin n),
+      (A * B) i j =
+        ∑ t : Fin r,
+          (∑ p : Fin n, ∑ q : Fin n, a t p q * A p q) *
+          (∑ p : Fin n, ∑ q : Fin n, b t p q * B p q) *
+          c t i j
+
+/-- The matrix multiplication exponent `ω` over `R`: the infimum of `ω : ℝ` such that
+`n × n` matrix multiplication has bilinear rank `O(n^ω)`. -/
+noncomputable def matrixMulExponent (R : Type*) [CommRing R] : ℝ :=
+  sInf { ω : ℝ | ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 1 ≤ n →
+    ∃ r : ℕ, MatMulRank R n r ∧ (r : ℝ) ≤ C * (n : ℝ) ^ ω }
+
+/-- **Matrix Multiplication Exponent Conjecture:** `ω = 2` over a commutative ring `R`. -/
+def MatrixMultiplicationConjecture (R : Type*) [CommRing R] : Prop :=
+  matrixMulExponent R = 2
 
 end PostMillenniumProblems.Complexity
