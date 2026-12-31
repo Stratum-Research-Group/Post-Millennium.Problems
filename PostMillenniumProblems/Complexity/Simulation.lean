@@ -77,4 +77,55 @@ theorem finTM2_step_stk_length_le (tm : FinTM2) (c c' : TM2.Cfg tm.Γ tm.Λ tm.�
     dsimp at h1 ⊢
     omega
 
+/-- Run `TM2.step tm.m` for `t` steps, returning `none` if it halts early. -/
+def finTM2StepN (tm : FinTM2) : ℕ → TM2.Cfg tm.Γ tm.Λ tm.σ → Option (TM2.Cfg tm.Γ tm.Λ tm.σ)
+  | 0, c => some c
+  | t + 1, c => (TM2.step tm.m c).bind (finTM2StepN tm t)
+
+/-- Cumulative stack-length bound: after `t` steps, every stack's length increases by at most
+`t * finTM2MaxPush tm`. -/
+theorem finTM2_steps_stk_length_le (tm : FinTM2) (t : ℕ) (c c' : TM2.Cfg tm.Γ tm.Λ tm.σ)
+    (hsteps : finTM2StepN tm t c = some c') (k : tm.K) :
+    (c'.stk k).length ≤ (c.stk k).length + t * finTM2MaxPush tm := by
+  induction t generalizing c with
+  | zero =>
+    simp only [finTM2StepN, Option.some.injEq] at hsteps
+    subst hsteps
+    simp
+  | succ t ih =>
+    simp only [finTM2StepN] at hsteps
+    cases hstep : TM2.step tm.m c with
+    | none => simp [hstep] at hsteps
+    | some c₁ =>
+      simp only [hstep, Option.bind_some] at hsteps
+      have h1 := finTM2_step_stk_length_le tm c c₁ hstep k
+      have h2 := ih c₁ hsteps
+      rw [Nat.succ_mul]
+      omega
+
+/-- Maximum number of atomic operations along any execution path of a `TM2.Stmt`. -/
+def stmtMaxOps {K : Type*} {Γ : K → Type*} {Λ σ : Type*} : TM2.Stmt Γ Λ σ → ℕ
+  | .push _ _ q => 1 + stmtMaxOps q
+  | .peek _ _ q => 1 + stmtMaxOps q
+  | .pop _ _ q => 1 + stmtMaxOps q
+  | .load _ q => 1 + stmtMaxOps q
+  | .branch _ q₁ q₂ => 1 + max (stmtMaxOps q₁) (stmtMaxOps q₂)
+  | .goto _ => 1
+  | .halt => 1
+
+/-- Maximum number of atomic operations in any single macro step of a `FinTM2` machine. -/
+def finTM2MaxOps (tm : FinTM2) : ℕ :=
+  letI := tm.ΛFin
+  Finset.univ.sup (fun l : tm.Λ => stmtMaxOps (tm.m l))
+
+/-- Total width bound on the input and output stacks after `t` steps. -/
+theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c c' : TM2.Cfg tm.Γ tm.Λ tm.σ)
+    (hsteps : finTM2StepN tm t c = some c') :
+    (c'.stk tm.k₀).length + (c'.stk tm.k₁).length ≤
+      (c.stk tm.k₀).length + (c.stk tm.k₁).length + 2 * t * finTM2MaxPush tm := by
+  have h0 := finTM2_steps_stk_length_le tm t c c' hsteps tm.k₀
+  have h1 := finTM2_steps_stk_length_le tm t c c' hsteps tm.k₁
+  rw [Nat.mul_assoc]
+  omega
+
 end PostMillenniumProblems.Complexity
