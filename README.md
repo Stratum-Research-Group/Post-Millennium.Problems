@@ -40,7 +40,7 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 16. **Hadwiger's Conjecture** — [`problems/hadwigers-conjecture.md`](problems/hadwigers-conjecture.md) (*open for $k = 5, 6$; `hadwiger_two`, `odd_cycle_of_odd_closed_walk`, and `hadwiger_three` proved in [`HadwigerConjecture.lean`](PostMillenniumProblems/Combinatorics/HadwigerConjecture.lean); distinct from row 13*)
 17. **Kakeya Conjecture** — [`problems/kakeya-conjecture.md`](problems/kakeya-conjecture.md) (*solved in $\mathbb{R}^3$ by Wang–Zahl, Feb 2025; statement formalised using Mathlib's `dimH` in [`Kakeya.lean`](PostMillenniumProblems/Analysis/Kakeya.lean)*)
 18. **Inscribed Square Problem** — [`problems/inscribed-square.md`](problems/inscribed-square.md) (*open in general; `InscribedSquareConjecture` formalised in [`InscribedSquare.lean`](PostMillenniumProblems/Geometry/InscribedSquare.lean)*)
-19. **Bunkbed Conjecture** — [`problems/bunkbed-conjecture.md`](problems/bunkbed-conjecture.md) (*refuted, PNAS 2025; statement formalised in [`BunkbedConjecture.lean`](PostMillenniumProblems/Combinatorics/BunkbedConjecture.lean) via `connProb`*)
+19. **Bunkbed Conjecture** — [`problems/bunkbed-conjecture.md`](problems/bunkbed-conjecture.md) (*refuted, PNAS 2025; statement formalised in [`BunkbedConjecture.lean`](PostMillenniumProblems/Combinatorics/BunkbedConjecture.lean) via `connProb`, with `connProb_self`, `connProb_nonneg`, and `connProb_le_one` proved*)
 
 ![Post-Millennium Problems](post-millennium-matrix.png)
 

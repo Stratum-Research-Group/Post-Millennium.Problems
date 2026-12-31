@@ -104,7 +104,7 @@ ROWS = [
  ("Combinatorics", "percolation (refuted)",
   "Bunkbed Conjecture", "P(u0 <-> v0) >= P(u0 <-> v1)",
   "—", "Statement formalised",
-  "Refuted PNAS 2025; bunkbedGraph and finite percolation connProb formalised"),
+  "Refuted PNAS 2025; bunkbedGraph and finite percolation connProb formalised (connProb_self, connProb_nonneg, connProb_le_one)"),
 ]
 
 def wrap(text, font, width, draw):
