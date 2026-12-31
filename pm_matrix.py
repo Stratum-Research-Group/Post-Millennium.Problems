@@ -56,7 +56,7 @@ ROWS = [
  ("Complexity theory", "computational complexity",
   "P vs NP successor", "not yet published by Baez",
   "P vs NP", "Candidate formalised",
-  "Baez's seventh post is unpublished; repo carries our own NP⊈P/poly candidate (exists_hard_boolean_function)"),
+  "Baez's seventh post is unpublished; repo carries our own NP⊈P/poly candidate (shannon_circuit_lower_bound)"),
 ]
 
 def wrap(text, font, width, draw):
