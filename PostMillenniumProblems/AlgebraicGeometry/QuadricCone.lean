@@ -1697,8 +1697,8 @@ theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ c
   have h_eq : coneP_prime.asIdeal = Q.asIdeal := by
     by_contra hne
     have hlt : coneP_prime.asIdeal < Q.asIdeal := lt_of_le_of_ne hle hne
-    have h1 : ¬ ((⟨Q.asIdeal, Q.isPrime⟩ : PrimeSpectrum QuadricCone).height ≤ 1) := by
-      rw [PrimeSpectrum.height_eq_orderHeight ⟨Q.asIdeal, Q.isPrime⟩, Order.height_le_iff]
+    have h1 : ¬ (Order.height (⟨Q.asIdeal, Q.isPrime⟩ : PrimeSpectrum QuadricCone) ≤ 1) := by
+      rw [Order.height_le_iff]
       push_neg
       refine ⟨⟨2, ![⟨⊥, Ideal.bot_prime⟩, ⟨coneP_prime.asIdeal, coneP_prime.isPrime⟩, ⟨Q.asIdeal, Q.isPrime⟩], ?_⟩, ?_⟩
       · intro i j hij
@@ -1707,8 +1707,10 @@ theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ c
         · exact lt_trans (bot_lt_iff_ne_bot.mpr coneP_prime.ne_bot) hlt
         · exact hlt
       · decide
-    have hQ1 : (⟨Q.asIdeal, Q.isPrime⟩ : PrimeSpectrum QuadricCone).height = 1 := Q.height_eq_one
+    have hQ1 : Order.height (⟨Q.asIdeal, Q.isPrime⟩ : PrimeSpectrum QuadricCone) = 1 := by
+      rw [← PrimeSpectrum.height_eq_orderHeight]
+      exact Q.height_eq_one
     exact h1 (le_of_eq hQ1)
-  exact hQ (by cases Q; cases coneP_prime; congr 1; exact h_eq.symm)
+  exact hQ (by cases Q; congr 1; exact h_eq.symm)
 
 end AlgebraicGeometry.AlgebraicCycle
