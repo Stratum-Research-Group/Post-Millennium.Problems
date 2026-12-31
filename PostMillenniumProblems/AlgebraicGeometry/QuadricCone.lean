@@ -1726,4 +1726,24 @@ theorem neg_coneP_class :
   rw [← add_eq_zero_iff_neg_eq, ← two_zsmul]
   exact two_smul_coneP_eq_zero
 
+/-- The ratio `z / x` in `FractionRing QuadricCone`, which satisfies `(z / x)^2 = y / x`. -/
+noncomputable def coneT : FractionRing QuadricCone :=
+  algebraMap QuadricCone (FractionRing QuadricCone) coneZ /
+    algebraMap QuadricCone (FractionRing QuadricCone) coneX
+
+theorem coneT_sq :
+    coneT ^ 2 =
+      algebraMap QuadricCone (FractionRing QuadricCone) coneY /
+        algebraMap QuadricCone (FractionRing QuadricCone) coneX := by
+  have hx_ne : algebraMap QuadricCone (FractionRing QuadricCone) coneX ≠ 0 :=
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+      (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero)
+  have h_eq : coneZ ^ 2 = coneX * coneY := by
+    apply Subtype.ext
+    change coneZ.val ^ 2 = coneX.val * coneY.val
+    simp [coneX, coneY, coneZ]; ring
+  unfold coneT
+  rw [div_pow, ← map_pow, h_eq, map_mul]
+  field_simp [hx_ne]
+
 end AlgebraicGeometry.AlgebraicCycle
