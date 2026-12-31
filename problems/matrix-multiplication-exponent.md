@@ -10,7 +10,7 @@ Fundamental open problem in algebraic complexity; the best known upper bound is 
 
 ## Current State
 
-**Strassen's 7-product identity proved** (`strassenMul_eq_mul` over any `Ring R`, `sorry`-free; Winograd's 1971 lower bound that 6 products do not suffice and the asymptotic $\omega = 2$ conjecture remain open here).
+**Statement formalised** (`MatMulRank`, `matrixMulExponent`, and `MatrixMultiplicationConjecture`, plus Strassen's 7-product identity `strassenMul_eq_mul` over any `Ring R`, all `sorry`-free; Winograd's 1971 lower bound that 6 products do not suffice and the asymptotic $\omega = 2$ conjecture remain open).
 
 ## What Would Have to Be True to Finish
 
