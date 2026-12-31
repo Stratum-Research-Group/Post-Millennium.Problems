@@ -10,6 +10,7 @@ import PostMillenniumProblems.NumberTheory.LanglandsGRH
 import PostMillenniumProblems.NumberTheory.BlochKato
 import PostMillenniumProblems.NumberTheory.Collatz
 import PostMillenniumProblems.Complexity.PvsNPSuccessor
+import PostMillenniumProblems.Complexity.MatrixMultiplication
 import PostMillenniumProblems.Combinatorics.UnionClosedSets
 import PostMillenniumProblems.Combinatorics.LonelyRunner
 import PostMillenniumProblems.Combinatorics.HadwigerNelson

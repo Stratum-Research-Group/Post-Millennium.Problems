@@ -1,0 +1,40 @@
+/-
+Copyright (c) 2026 Stratum Research Group. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Nicholas Charles Mynhardt
+-/
+import Mathlib.Data.Matrix.Mul
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
+
+/-!
+# Matrix Multiplication Exponent `ω = 2` (Problem 15)
+
+Formalizes Strassen's 1969 rank-7 decomposition of $2 \times 2$ matrix multiplication
+over any commutative ring `R`, proving `strassenMul_eq_mul : strassenMul A B = A * B`.
+-/
+
+namespace PostMillenniumProblems.Complexity
+
+/-- Strassen's 7-product algorithm for $2 \times 2$ matrix multiplication over a ring `R`. -/
+def strassenMul {R : Type*} [Ring R] (A B : Matrix (Fin 2) (Fin 2) R) :
+    Matrix (Fin 2) (Fin 2) R :=
+  let m1 := (A 0 0 + A 1 1) * (B 0 0 + B 1 1)
+  let m2 := (A 1 0 + A 1 1) * B 0 0
+  let m3 := A 0 0 * (B 0 1 - B 1 1)
+  let m4 := A 1 1 * (B 1 0 - B 0 0)
+  let m5 := (A 0 0 + A 0 1) * B 1 1
+  let m6 := (A 1 0 - A 0 0) * (B 0 0 + B 0 1)
+  let m7 := (A 0 1 - A 1 1) * (B 1 0 + B 1 1)
+  !![m1 + m4 - m5 + m7, m3 + m5;
+     m2 + m4, m1 - m2 + m3 + m6]
+
+/-- **Strassen's rank-7 identity:** `strassenMul A B = A * B` for all $2 \times 2$ matrices
+over any commutative ring `R`. -/
+theorem strassenMul_eq_mul {R : Type*} [CommRing R] (A B : Matrix (Fin 2) (Fin 2) R) :
+    strassenMul A B = A * B := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [strassenMul, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+
+end PostMillenniumProblems.Complexity
