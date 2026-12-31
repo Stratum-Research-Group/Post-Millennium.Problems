@@ -100,7 +100,7 @@ theorem frankl_of_pair_mem {α : Type*} [DecidableEq α]
     rw [h_none] at h_part
     exact h_part
   have h_inter : Fx ∩ Fy = Fboth := by
-    ext A; simp [Fx, Fy, Fboth, Finset.mem_filter, and_assoc]
+    ext A; simp only [Fx, Fy, Fboth, Finset.mem_inter, Finset.mem_filter]; tauto
   have h_card : (Fx ∪ Fy).card + Fboth.card = Fx.card + Fy.card := by
     rw [← h_inter]
     exact Finset.card_union_add_card_inter Fx Fy
