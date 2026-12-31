@@ -136,7 +136,7 @@ for r in ROWS:
 FOOT = [
  ("Baez's rule. ", "A Lean proof alone does not solve a Post-Millennium Problem: the proof needs a refereed, freely available paper that experts accept and can follow. This repository formalises statements and supporting results; it claims no solutions."),
  ("Scope. ", "This list is open, not closed: new Post-Millennium Problems are appended to this repository as they are published, and each one adds a row here. Rows are independent, so the chart grows without being redesigned."),
- ("Sources. ", "johncarlosbaez.wordpress.com, the Post-Millennium Problems announcement (21 Dec 2026) and problems 1-6 (25-30 Dec 2026); this repository's README.md and problems/*.md."),
+ ("Sources. ", "johncarlosbaez.wordpress.com, the Post-Millennium Problems announcement (21 Dec 2026) and problems 1-7 (25-31 Dec 2026); this repository's README.md and problems/*.md."),
 ]
 
 TITLE_Y = 44
@@ -155,7 +155,7 @@ img = Image.new("RGB", (W, H), "white")
 d = ImageDraw.Draw(img)
 
 d.text((M, TITLE_Y), "Post-Millennium Problems", font=f_title, fill="#111111")
-d.text((M, SUB1_Y), "Successors to the Clay Millennium Prize Problems, published by John Baez in Azimuth, 21 and 25-30 December 2026.", font=f_sub, fill="#555555")
+d.text((M, SUB1_Y), "Successors to the Clay Millennium Prize Problems, published by John Baez in Azimuth, 21 and 25-31 December 2026.", font=f_sub, fill="#555555")
 d.text((M, SUB2_Y), "Status column: formalisation status in this repository, not the state of the problem itself.", font=f_sub, fill="#555555")
 
 for (x, w), label in zip(COLS, ["FIELD", "POST-MILLENNIUM PROBLEM", "SUCCEEDS", "STATUS IN THIS REPO"]):
