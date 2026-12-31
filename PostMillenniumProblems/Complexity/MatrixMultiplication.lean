@@ -6,7 +6,7 @@ Authors: Nicholas Charles Mynhardt
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Matrix Multiplication Exponent `ω = 2` (Problem 15)
@@ -33,12 +33,13 @@ def strassenMul {R : Type*} [Ring R] (A B : Matrix (Fin 2) (Fin 2) R) :
   | 1, 0 => m2 + m4
   | 1, 1 => m1 - m2 + m3 + m6
 
-/-- **Strassen's rank-7 identity:** `strassenMul A B = A * B` for all $2 \times 2$ matrices
-over any commutative ring `R`. -/
-theorem strassenMul_eq_mul {R : Type*} [CommRing R] (A B : Matrix (Fin 2) (Fin 2) R) :
+/-- **Strassen's 7-product identity:** `strassenMul A B = A * B` for all $2 \times 2$ matrices
+over any ring `R` (showing 7 bilinear products suffice; Winograd's lower bound that 6 do not
+is not shown here). -/
+theorem strassenMul_eq_mul {R : Type*} [Ring R] (A B : Matrix (Fin 2) (Fin 2) R) :
     strassenMul A B = A * B := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [strassenMul, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+    simp [strassenMul, Matrix.mul_apply, Fin.sum_univ_two] <;> noncomm_ring
 
 end PostMillenniumProblems.Complexity

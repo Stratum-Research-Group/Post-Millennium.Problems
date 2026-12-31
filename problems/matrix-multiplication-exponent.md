@@ -10,7 +10,7 @@ Fundamental open problem in algebraic complexity; the best known upper bound is 
 
 ## Current State
 
-**Nothing** (not yet formalised; Strassen's 7-product identity for $2 \times 2$ matrices is the immediate finite foothold).
+**Strassen's 7-product identity proved** (`strassenMul_eq_mul` over any `Ring R`, `sorry`-free; Winograd's 1971 lower bound that 6 products do not suffice and the asymptotic $\omega = 2$ conjecture remain open here).
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ Formalisation of the statement and Strassen's rank-7 identity, plus a refereed, 
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Complexity/MatrixMultiplication.lean`](../PostMillenniumProblems/Complexity/MatrixMultiplication.lean)
