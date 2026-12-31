@@ -20,11 +20,13 @@ namespace PostMillenniumProblems.Combinatorics
 def bunkbedGraph {V : Type*} (G : SimpleGraph V) : SimpleGraph (V × Bool) where
   Adj x y := (x.2 = y.2 ∧ G.Adj x.1 y.1) ∨ (x.1 = y.1 ∧ x.2 ≠ y.2)
   symm := by
+    unfold Symmetric
     intro x y h
     rcases h with ⟨hb, hadj⟩ | ⟨hv, hb⟩
     · exact Or.inl ⟨hb.symm, G.symm hadj⟩
     · exact Or.inr ⟨hv.symm, hb.symm⟩
   loopless := by
+    unfold Irreflexive
     intro x h
     rcases h with ⟨_, hadj⟩ | ⟨_, hb⟩
     · exact G.loopless x.1 hadj
