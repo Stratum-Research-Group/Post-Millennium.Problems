@@ -17,8 +17,8 @@ namespace PostMillenniumProblems.Combinatorics
 
 /-- The bunkbed graph `G □ K₂` on `V × Bool`: horizontal edges within each layer
 `V × {b}` and vertical edges `(v, false) ~ (v, true)`. -/
-def bunkbedGraph {V : Type*} (G : SimpleGraph V) : SimpleGraph (V × Bool) where
-  Adj x y := (x.2 = y.2 ∧ G.Adj x.1 y.1) ∨ (x.1 = y.1 ∧ x.2 ≠ y.2)
+def bunkbedGraph {V : Type*} (G : SimpleGraph V) : SimpleGraph (V × Bool) :=
+  SimpleGraph.fromRel (fun x y => (x.2 = y.2 ∧ G.Adj x.1 y.1) ∨ (x.1 = y.1 ∧ x.2 ≠ y.2))
 
 /-- **Bunkbed Conjecture (refuted, PNAS 2025):** under independent bond percolation
 on `bunkbedGraph G`, `ℙ((u, false) ↔ (v, false)) ≥ ℙ((u, false) ↔ (v, true))`. -/
