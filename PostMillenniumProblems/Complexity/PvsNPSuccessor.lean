@@ -275,6 +275,19 @@ theorem shannon_n4_depth1 :
     ∃ f : BooleanFunction 4, ∀ c : Circuit 4, c.depth ≤ 1 → c.eval ≠ f :=
   shannon_depth_lower_bound (S := 3) (by norm_num) (by norm_num)
 
+/-- Uniformly for all `n ≥ 3`, there exists an `n`-bit Boolean function not computed
+by any circuit of size `≤ 1`. -/
+theorem shannon_size_one_of_three_le {n : ℕ} (hn : 3 ≤ n) :
+    ∃ f : BooleanFunction n, ∀ c : Circuit n, c.size ≤ 1 → c.eval ≠ f := by
+  apply shannon_circuit_lower_bound (S := 1)
+  induction n, hn using Nat.le_induction with
+  | base => norm_num
+  | succ k hk ih =>
+    have hpow : 2 ^ (2 ^ (k + 1)) = 2 ^ (2 ^ k) * 2 ^ (2 ^ k) := by
+      rw [Nat.pow_succ, Nat.mul_two, Nat.pow_add]
+    have hge : 1 ≤ 2 ^ (2 ^ k) := Nat.one_le_pow _ _ (by omega)
+    nlinarith
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
