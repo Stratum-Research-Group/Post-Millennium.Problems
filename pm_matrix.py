@@ -32,7 +32,7 @@ ROWS = [
  ("Number theory", "automorphic L-functions",
   "Langlands Reciprocity and the Grand\nRiemann Hypothesis", "reciprocity plus GRH for automorphic L-functions",
   "Riemann Hypothesis", "Statement formalised",
-  "riemannZetaModel over riemannZeta, grh_riemannZetaModel_iff, and grh_riemannZetaModel_iff_riemannHypothesis against Mathlib's RiemannHypothesis, plus critical_line_symm, critical_strip_symm, grh_functional_eq_iff, plus dirichletCharModel and dirichletCharModel_reciprocity (Dirichlet series against Euler product for 1 < Re s)"),
+  "riemannZetaModel over riemannZeta, grh_riemannZetaModel_iff, and grh_riemannZetaModel_iff_riemannHypothesis against Mathlib's RiemannHypothesis, plus critical_line_symm, critical_strip_symm, grh_functional_eq_iff, plus dirichletCharModel and dirichletCharModel_reciprocity (Dirichlet series against Euler product for 1 < Re s), plus LanglandsReciprocityOnConvergence with dirichletCharModel_reciprocityOnConvergence"),
  ("Arithmetic geometry", "L-functions of motives",
   "Bloch-Kato Conjecture", "Tamagawa numbers at every integer point",
   "Birch and Swinnerton-Dyer\nconjecture", "Statement shape formalised",
