@@ -311,4 +311,11 @@ theorem seven_colorable :
       sq_nonneg ((c1.2 - p.2) - (p.2 - q.2)), sq_nonneg ((p.2 - q.2) - (q.2 - c2.2)),
       sq_nonneg ((q.2 - c2.2) - (c1.2 - p.2))]
 
+/-- Any `k` realizing `HadwigerNelsonChromaticNumber k` satisfies `k ≤ 7`. -/
+theorem le_seven_of_HadwigerNelsonChromaticNumber {k : ℕ}
+    (hk : HadwigerNelsonChromaticNumber k) : k ≤ 7 := by
+  by_contra hgt
+  have hlt : 7 < k := by omega
+  exact hk.2 7 hlt seven_colorable
+
 end PostMillenniumProblems.Combinatorics
