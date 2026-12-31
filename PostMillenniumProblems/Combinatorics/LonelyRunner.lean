@@ -138,14 +138,14 @@ theorem lonelyRunner_two (v : Fin 2 → ℤ) (hv0 : ∀ i : Fin 2, v i ≠ 0) :
   | ⟨0, _⟩ =>
     change (1 : ℝ) / 3 ≤ |t * (v 0 : ℝ) - (n : ℝ)|
     rcases Int.natAbs_eq (v 0) with h | h
-    · have h' : (v 0 : ℝ) = ((v 0).natAbs : ℝ) := by exact_mod_cast h
+    · have h' : (v 0 : ℝ) = ((v 0).natAbs : ℝ) := by rw [h]; simp
       rw [h']; exact ht0 n
     · have h' : (v 0 : ℝ) = -((v 0).natAbs : ℝ) := by exact_mod_cast h
       rw [h', h_abs_sign]; exact ht0 (-n)
   | ⟨1, _⟩ =>
     change (1 : ℝ) / 3 ≤ |t * (v 1 : ℝ) - (n : ℝ)|
     rcases Int.natAbs_eq (v 1) with h | h
-    · have h' : (v 1 : ℝ) = ((v 1).natAbs : ℝ) := by exact_mod_cast h
+    · have h' : (v 1 : ℝ) = ((v 1).natAbs : ℝ) := by rw [h]; simp
       rw [h']; exact ht1 n
     · have h' : (v 1 : ℝ) = -((v 1).natAbs : ℝ) := by exact_mod_cast h
       rw [h', h_abs_sign]; exact ht1 (-n)
