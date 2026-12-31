@@ -110,6 +110,20 @@ theorem elevenEighths_minimal_nonzero_signature (inv : FourManifoldInvariants)
     rcases abs_choice inv.signature with h_pos | h_neg <;> omega
   exact ⟨by omega, by omega, by omega⟩
 
+/-- **Even definite forms under $\frac{11}{8}$:** if an intersection form is definite
+($b_2^+ = 0$ or $b_2^- = 0$) and satisfies $8 b_2 \ge 11 |\sigma|$, then $b_2 = 0$. -/
+theorem definite_b2_eq_zero_of_elevenEighths (inv : FourManifoldInvariants)
+    (h_def : inv.b2Plus = 0 ∨ inv.b2Minus = 0)
+    (h118 : inv.satisfiesElevenEighths) : inv.b2 = 0 := by
+  unfold satisfiesElevenEighths b2 signature at *
+  rcases h_def with hp | hm
+  · rw [hp] at h118 ⊢
+    simp only [Nat.cast_zero, zero_sub, abs_neg, abs_of_nonneg (Int.natCast_nonneg _)] at h118
+    omega
+  · rw [hm] at h118 ⊢
+    simp only [Nat.cast_zero, sub_zero, abs_of_nonneg (Int.natCast_nonneg _)] at h118
+    omega
+
 /-- **$\frac{11}{8}$ bound on $b_2^+$ and $b_2^-$:** if $8 b_2 \ge 11 |\sigma|$ and
 $16 \mid \sigma$, then $16 b_2^+ \ge 3 |\sigma|$ and $16 b_2^- \ge 3 |\sigma|$. -/
 theorem elevenEighths_implies_b2Plus_b2Minus_ge (inv : FourManifoldInvariants)

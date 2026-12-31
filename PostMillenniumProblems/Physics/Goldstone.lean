@@ -107,7 +107,10 @@ section HaagKastlerNet
 
 /-- A Haag–Kastler net of local observable algebras $\mathcal{A}(\mathcal{O}) \subseteq \mathcal{B}(\mathcal{H})$
 indexed by regions `Region`, equipped with isotony, a translation-invariant vacuum $\Omega$,
-a Hamiltonian $H$, and a locally generated one-parameter internal symmetry broken in $\Omega$. -/
+a Hamiltonian $H$, and a locally generated one-parameter internal symmetry broken in $\Omega$.
+
+Note: `localAlg`, `isotony`, `A_local`, and `Q_local` record the net setting; the spacelike
+commutativity axiom doing the algebraic work in `comm_eq_delta` is `increment_comm`. -/
 structure HaagKastlerNet (Region HSpace : Type*) [Preorder Region]
     [NormedAddCommGroup HSpace] [InnerProductSpace ℝ HSpace] where
   /-- Local algebra $\mathcal{A}(\mathcal{O})$ of observables localized in region $\mathcal{O}$. -/
