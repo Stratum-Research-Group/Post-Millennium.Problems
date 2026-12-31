@@ -311,6 +311,44 @@ theorem shannon_size_one_of_one_le {n : ℕ} (hn : 1 ≤ n) :
         Nat.mul_le_mul_right _ hge
       omega
 
+/-- Restricting input `i` to constant `b : Bool` in a circuit. -/
+def restrict {n : ℕ} (i : Fin n) (b : Bool) : Circuit n → Circuit n
+  | input j => if j = i then const b else input j
+  | const c => const c
+  | not c => not (c.restrict i b)
+  | and c₁ c₂ => and (c₁.restrict i b) (c₂.restrict i b)
+  | or c₁ c₂ => or (c₁.restrict i b) (c₂.restrict i b)
+
+theorem restrict_size_le {n : ℕ} (i : Fin n) (b : Bool) (c : Circuit n) :
+    (c.restrict i b).size ≤ c.size := by
+  induction c with
+  | input j => by_cases h : j = i <;> simp [restrict, h, size]
+  | const _ => simp [restrict, size]
+  | not c ih => simp [restrict, size, ih]
+  | and c₁ c₂ ih₁ ih₂ => simp [restrict, size]; omega
+  | or c₁ c₂ ih₁ ih₂ => simp [restrict, size]; omega
+
+theorem restrict_depth_le {n : ℕ} (i : Fin n) (b : Bool) (c : Circuit n) :
+    (c.restrict i b).depth ≤ c.depth := by
+  induction c with
+  | input j => by_cases h : j = i <;> simp [restrict, h, depth]
+  | const _ => simp [restrict, depth]
+  | not c ih => simp [restrict, depth, ih]
+  | and c₁ c₂ ih₁ ih₂ => simp [restrict, depth]; omega
+  | or c₁ c₂ ih₁ ih₂ => simp [restrict, depth]; omega
+
+theorem eval_restrict {n : ℕ} (i : Fin n) (b : Bool) (c : Circuit n) (x : Fin n → Bool) :
+    (c.restrict i b).eval x = c.eval (Function.update x i b) := by
+  induction c with
+  | input j =>
+    by_cases h : j = i
+    · subst h; simp [restrict, eval, Function.update_self]
+    · simp [restrict, eval, h, Function.update_of_ne]
+  | const _ => simp [restrict, eval]
+  | not c ih => simp [restrict, eval, ih]
+  | and c₁ c₂ ih₁ ih₂ => simp [restrict, eval, ih₁, ih₂]
+  | or c₁ c₂ ih₁ ih₂ => simp [restrict, eval, ih₁, ih₂]
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
