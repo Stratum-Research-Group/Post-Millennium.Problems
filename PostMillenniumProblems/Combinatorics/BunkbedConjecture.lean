@@ -92,4 +92,27 @@ theorem connProb_self {W : Type*} [Fintype W] [DecidableEq W]
         exact he (Finset.mem_powerset.mp hT1 (Finset.mem_insert_self e S))
   convert hgen H.edgeFinset
 
+/-- `connProb H p x y ≥ 0` for `0 ≤ p ≤ 1`. -/
+theorem connProb_nonneg {W : Type*} [Fintype W] [DecidableEq W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (x y : W) : 0 ≤ connProb H p x y := by
+  unfold connProb
+  refine Finset.sum_nonneg fun S _ => ?_
+  split_ifs
+  · exact mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (sub_nonneg.mpr hp1) _)
+  · exact le_rfl
+
+/-- `connProb H p x y ≤ 1` for `0 ≤ p ≤ 1`. -/
+theorem connProb_le_one {W : Type*} [Fintype W] [DecidableEq W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (x y : W) : connProb H p x y ≤ 1 := by
+  calc connProb H p x y
+      ≤ connProb H p x x := by
+        unfold connProb
+        refine Finset.sum_le_sum fun S _ => ?_
+        split_ifs
+        · exact le_rfl
+        · exact mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (sub_nonneg.mpr hp1) _)
+    _ = 1 := connProb_self H p x
+
 end PostMillenniumProblems.Combinatorics
