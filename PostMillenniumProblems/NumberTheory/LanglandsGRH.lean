@@ -6,6 +6,7 @@ Authors: Nicholas Charles Mynhardt
 import Mathlib.Data.Complex.Basic
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -120,5 +121,26 @@ lemma grh_functional_eq_iff {L : LanglandsModel} {π π_dual : L.AutomorphicRep}
     have h' := h hz h0' h1'
     simp only [Complex.sub_re, Complex.one_re] at h'
     linarith
+
+open scoped LSeries.notation
+
+/-- Concrete `LanglandsModel` on Dirichlet characters: the motive side carries the
+`L`-function as a Dirichlet series, the automorphic side carries it as an Euler product
+over primes. The two are genuinely different constructions, so reciprocity is a theorem
+rather than a definitional equality. -/
+noncomputable def dirichletCharModel (N : ℕ) : LanglandsModel where
+  Motive := DirichletCharacter ℂ N
+  AutomorphicRep := DirichletCharacter ℂ N
+  motiveL := fun χ s => L ↗χ s
+  automorphicL := fun χ s => ∏' p : Nat.Primes, (1 - χ p * (p : ℂ) ^ (-s))⁻¹
+
+/-- **Reciprocity on the half-plane of convergence** for `dirichletCharModel`: the
+Dirichlet series and the Euler product agree for `1 < Re s`. This is Mathlib's Euler
+product theorem for Dirichlet `L`-series, not `rfl`. -/
+theorem dirichletCharModel_reciprocity {N : ℕ} (χ : DirichletCharacter ℂ N) {s : ℂ}
+    (hs : 1 < s.re) :
+    (dirichletCharModel N).motiveL χ s = (dirichletCharModel N).automorphicL χ s := by
+  show L ↗χ s = ∏' p : Nat.Primes, (1 - χ p * (p : ℂ) ^ (-s))⁻¹
+  exact (DirichletCharacter.LSeries_eulerProduct_tprod χ hs).symm
 
 end PostMillenniumProblems.NumberTheory
