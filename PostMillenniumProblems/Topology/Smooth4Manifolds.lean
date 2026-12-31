@@ -238,6 +238,12 @@ theorem rokhlin_connectedSum_model (S : Smooth4ManifoldModel) (M₁ M₂ : S.Man
     (16 : ℤ) ∣ (FourManifoldInvariants.connectedSum (S.invariants M₁) (S.invariants M₂)).signature :=
   FourManifoldInvariants.rokhlin_connectedSum (S.rokhlin M₁ heven₁) (S.rokhlin M₂ heven₂)
 
+/-- **Smooth Poincaré Conjecture in Dimension 4 (Problem 9):** every smooth 4-manifold
+homeomorphic to $S^4$ is diffeomorphic to $S^4$. -/
+def SmoothPoincare4D (S : Smooth4ManifoldModel) (sphere4 : S.Manifold)
+    (isHomeomorphic : S.Manifold → S.Manifold → Prop) : Prop :=
+  ∀ M : S.Manifold, isHomeomorphic M sphere4 → S.isDiffeomorphic M sphere4
+
 end ProblemStatement
 
 end PostMillenniumProblems.Topology
