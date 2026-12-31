@@ -20,6 +20,7 @@ Successor to the Yang–Mills Existence and Mass Gap problem, explaining why qua
 
 - Formalized `QFTModel`, `HasThreeMasslessPions`, `HasTwoEqualMassNucleons`, and `PostMillenniumProblem4`.
 - Proved (`sorry`-free): `goldstoneCount_eq` ($\dim(SU(N_f)_L \times SU(N_f)_R) - \dim(SU(N_f)_V) = N_f^2 - 1$) and `goldstoneCount_two_flavours` ($N_f = 2 \implies 3$ massless pions).
+- Proved (`sorry`-free) in [`PostMillenniumProblems/Physics/Goldstone.lean`](../PostMillenniumProblems/Physics/Goldstone.lean): `goldstone_no_mass_gap` (abstract Haag–Kastler Goldstone theorem under the charge-stabilisation hypothesis) and `goldstone_fails_without_stabilisation` (counterexample when stabilisation is dropped).
 
 ## What Would Have to Be True to Finish
 
@@ -28,3 +29,4 @@ A refereed, human-readable proof accepted by experts (per Baez's rules), togethe
 ## Lean File
 
 - [`PostMillenniumProblems/Physics/ConfinementChiralSymmetry.lean`](../PostMillenniumProblems/Physics/ConfinementChiralSymmetry.lean)
+- [`PostMillenniumProblems/Physics/Goldstone.lean`](../PostMillenniumProblems/Physics/Goldstone.lean)
