@@ -2,8 +2,9 @@ import PostMillenniumProblems.Combinatorics.HadwigerNelson
 
 namespace PostMillenniumProblems.Combinatorics
 
-/-- The 449 coefficient vectors in `ℤ[ζ₄₂]/49` from `G449.k21` (Heule–de Neve–Przybocki). -/
-def g449Array : Array (Fin 12 → ℤ) := #[
+set_option maxRecDepth 2000 in
+/-- The 449 coefficient vectors in `ℤ[ζ₄₂]/49` from `G449.k21` (Heule–Przybocki). -/
+def g449Array : Vector (Fin 12 → ℤ) 449 := #v[
   ![-77, -28, 28, 35, 7, -56, -42, 42, 63, 21, -21, -70],
   ![-77, -28, 28, 35, 56, -56, -42, 42, 63, 21, -21, -70],
   ![-70, -49, 14, 35, 49, -28, -49, 21, 42, 49, 14, -56],
@@ -456,13 +457,13 @@ def g449Array : Array (Fin 12 → ℤ) := #[
 ]
 
 /-- Coefficient vector of vertex `i : Fin 449` in `G449.k21`. -/
-def g449Coeffs (i : Fin 449) : Fin 12 → ℤ := g449Array.getD i.1 0
+def g449Coeffs (i : Fin 449) : Fin 12 → ℤ := g449Array[i]
 
 /-- The 449 points in `ℝ²` obtained by embedding `g449Coeffs` via `embedZ42`. -/
 noncomputable def g449Points : Fin 449 → ℝ × ℝ := fun i => embedZ42 (g449Coeffs i)
 
 /-- Conditional 5-chromatic lower bound from `G449`: if `g449Points` is not 4-colourable
-(certified externally by `lsr-check` in Heule–de Neve–Przybocki), then any proper
+(certified externally by `lsr-check` in Heule–Przybocki), then any proper
 unit-distance colouring of `ℝ²` requires at least 5 colours. -/
 theorem g449_five_le_chromatic
     (hnf : ¬ ∃ c : Fin 449 → Fin 4, ∀ i j, unitDist (g449Points i) (g449Points j) → c i ≠ c j)
