@@ -519,7 +519,8 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
 
 /-- Decidable Boolean check for the Lonely Runner rational certificate at `t = p / q`. -/
 def lonelyRunnerCertCheck (k q : ℕ) (p v : ℤ) : Bool :=
-  decide ((q : ℤ) ≤ ((k : ℤ) + 1) * (p * v % (q : ℤ))) &&
+  decide (0 < q) &&
+    decide ((q : ℤ) ≤ ((k : ℤ) + 1) * (p * v % (q : ℤ))) &&
     decide ((q : ℤ) ≤ ((k : ℤ) + 1) * ((q : ℤ) - p * v % (q : ℤ)))
 
 /-- **Reusable finite-search certificate:** if some `(q, p)` with `0 < q ≤ Q` and `p < q`
@@ -534,7 +535,7 @@ theorem lonelyRunner_of_exists_certCheck {k : ℕ} (Q : ℕ) (v : Fin k → ℤ)
   refine ⟨((p.1 : ℤ) : ℝ) / (q.1 : ℝ), fun i n => ?_⟩
   have hi := hp i
   simp only [lonelyRunnerCertCheck, Bool.and_eq_true, decide_eq_true_eq] at hi
-  exact lonelyRunner_rational_cert hq p.1 (v i) hi.1 hi.2 n
+  exact lonelyRunner_rational_cert hq p.1 (v i) hi.1.2 hi.2 n
 
 /-- Verified instance of the machinery: `k = 3` Lonely Runner check for `1 ≤ v i ≤ 4`
 via `decide` with `q = 12` and `lonelyRunner_rational_cert`. -/
@@ -565,14 +566,15 @@ theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
   rw [ha_eq] at ha1 ha2
   rw [hb_eq] at hb1 hb2
   rw [hc_eq] at hc1 hc2
-  refine ⟨((p.1 : ℤ) : ℝ) / 12, fun i n => ?_⟩
-  fin_cases i
-  · have hcert := lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 0) ha1 ha2 n
-    norm_num at hcert; exact hcert
-  · have hcert := lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 1) hb1 hb2 n
-    norm_num at hcert; exact hcert
-  · have hcert := lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 2) hc1 hc2 n
-    norm_num at hcert; exact hcert
+  have hres := lonelyRunner_of_exists_certCheck 12 v ⟨⟨12, Nat.lt_succ_self 12⟩, Nat.zero_lt_succ 11,
+    ⟨p.1, Nat.lt_succ_of_lt p.isLt⟩, by exact_mod_cast p.isLt, fun i => by
+      simp only [lonelyRunnerCertCheck, Bool.and_eq_true, decide_eq_true_eq]
+      fin_cases i
+      · exact ⟨⟨Nat.zero_lt_succ 11, ha1⟩, ha2⟩
+      · exact ⟨⟨Nat.zero_lt_succ 11, hb1⟩, hb2⟩
+      · exact ⟨⟨Nat.zero_lt_succ 11, hc1⟩, hc2⟩⟩
+  norm_num at hres
+  exact hres
 
 /-- Bounded `k = 7` Lonely Runner check: every injective `v : Fin 7 → ℤ` with
 `1 ≤ v i ≤ 10` satisfies the `k = 7` Lonely Runner inequality (via `decide` over the
@@ -627,15 +629,16 @@ theorem lonelyRunner_seven_le_10 (v : Fin 7 → ℤ)
     · exact ⟨m₃, m₂, m₁, h23, h12, fun x h1 h2 h3 => ⟨h3, h2, h1⟩⟩
   obtain ⟨a, b, c, hab, hbc, hne_abc⟩ := hord
   obtain ⟨q, hq8, p, hpq, hcheck⟩ := hdec a b c hab hbc
-  refine ⟨((p.1 : ℤ) : ℝ) / (q.1 : ℝ), fun i n => ?_⟩
-  let x : Fin 10 := ⟨(v i - 1).toNat, by have := (hv i).1; have := (hv i).2; omega⟩
-  have hx_ne₁ : x ≠ m₁ := fun h => hm₁_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
-  have hx_ne₂ : x ≠ m₂ := fun h => hm₂_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
-  have hx_ne₃ : x ≠ m₃ := fun h => hm₃_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
-  obtain ⟨hx_a, hx_b, hx_c⟩ := hne_abc x hx_ne₁ hx_ne₂ hx_ne₃
-  have hx_eq : ((x.1 : ℤ) + 1) = v i := by dsimp [x]; have := (hv i).1; omega
-  obtain ⟨h1, h2⟩ := hcheck x hx_a hx_b hx_c
-  rw [hx_eq] at h1 h2
-  have hcert := lonelyRunner_rational_cert (k := 7) (q := q.1) (by omega) p.1 (v i) h1 h2 n
-  norm_num at hcert ⊢
-  exact hcert
+  have hres := lonelyRunner_of_exists_certCheck 24 v ⟨q, by omega, p, hpq, fun i => by
+    let x : Fin 10 := ⟨(v i - 1).toNat, by have := (hv i).1; have := (hv i).2; omega⟩
+    have hx_ne₁ : x ≠ m₁ := fun h => hm₁_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
+    have hx_ne₂ : x ≠ m₂ := fun h => hm₂_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
+    have hx_ne₃ : x ≠ m₃ := fun h => hm₃_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
+    obtain ⟨hx_a, hx_b, hx_c⟩ := hne_abc x hx_ne₁ hx_ne₂ hx_ne₃
+    have hx_eq : ((x.1 : ℤ) + 1) = v i := by dsimp [x]; have := (hv i).1; omega
+    obtain ⟨h1, h2⟩ := hcheck x hx_a hx_b hx_c
+    rw [hx_eq] at h1 h2
+    simp only [lonelyRunnerCertCheck, Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨⟨by omega, h1⟩, h2⟩⟩
+  norm_num at hres
+  exact hres
