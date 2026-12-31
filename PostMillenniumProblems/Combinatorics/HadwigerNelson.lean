@@ -639,4 +639,48 @@ theorem unitDist_of_normSq_eq_one {z₁ z₂ : ℂ} (h : (z₁ - z₂) * star (z
   have hnsR : Complex.normSq (z₁ - z₂) = 1 := by exact_mod_cast hns
   simpa [unitDist, Complex.normSq_apply, sq] using hnsR
 
+/-- `ζ₄₂` satisfies `Φ₄₂(ζ₄₂) = 0`. -/
+theorem phi42_root :
+    ζ₄₂ ^ 12 + ζ₄₂ ^ 11 - ζ₄₂ ^ 9 - ζ₄₂ ^ 8 + ζ₄₂ ^ 6 - ζ₄₂ ^ 4 - ζ₄₂ ^ 3 + ζ₄₂ + 1 = 0 := by
+  have h21 : ζ₄₂ ^ 21 = -1 := by
+    rw [ζ₄₂, ← Complex.exp_natCast_mul]
+    have harg : ((21 : ℕ) : ℂ) * (↑Real.pi * Complex.I / 21) = ↑Real.pi * Complex.I := by
+      push_cast; ring
+    rw [harg, Complex.exp_pi_mul_I]
+  have h7 : ζ₄₂ ^ 7 + 1 ≠ 0 := by
+    rw [ζ₄₂, ← Complex.exp_natCast_mul]
+    have harg : ((7 : ℕ) : ℂ) * (↑Real.pi * Complex.I / 21) = ↑(Real.pi / 3) * Complex.I := by
+      push_cast; ring
+    rw [harg]
+    intro h
+    have hre := congrArg Complex.re h
+    rw [Complex.add_re, Complex.one_re, Complex.exp_ofReal_mul_I_re, Real.cos_pi_div_three] at hre
+    norm_num at hre
+  have h3 : ζ₄₂ ^ 3 + 1 ≠ 0 := by
+    rw [ζ₄₂, ← Complex.exp_natCast_mul]
+    have harg : ((3 : ℕ) : ℂ) * (↑Real.pi * Complex.I / 21) = ↑(Real.pi / 7) * Complex.I := by
+      push_cast; ring
+    rw [harg]
+    intro h
+    have him := congrArg Complex.im h
+    rw [Complex.add_im, Complex.one_im, add_zero, Complex.exp_ofReal_mul_I_im, Complex.zero_im] at him
+    have hpos : 0 < Real.sin (Real.pi / 7) := Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
+    linarith
+  have h6 : ζ₄₂ ^ 2 - ζ₄₂ + 1 ≠ 0 := by
+    intro h
+    apply h3
+    calc ζ₄₂ ^ 3 + 1 = (ζ₄₂ + 1) * (ζ₄₂ ^ 2 - ζ₄₂ + 1) := by ring
+      _ = 0 := by rw [h, mul_zero]
+  have hfac1 : (ζ₄₂ ^ 7 + 1) * (ζ₄₂ ^ 14 - ζ₄₂ ^ 7 + 1) = ζ₄₂ ^ 21 + 1 := by ring
+  have h14 : ζ₄₂ ^ 14 - ζ₄₂ ^ 7 + 1 = 0 := by
+    have hzero : (ζ₄₂ ^ 7 + 1) * (ζ₄₂ ^ 14 - ζ₄₂ ^ 7 + 1) = 0 := by rw [hfac1, h21]; ring
+    exact (mul_eq_zero.mp hzero).resolve_left h7
+  have hfac2 : (ζ₄₂ ^ 2 - ζ₄₂ + 1) *
+      (ζ₄₂ ^ 12 + ζ₄₂ ^ 11 - ζ₄₂ ^ 9 - ζ₄₂ ^ 8 + ζ₄₂ ^ 6 - ζ₄₂ ^ 4 - ζ₄₂ ^ 3 + ζ₄₂ + 1) =
+      ζ₄₂ ^ 14 - ζ₄₂ ^ 7 + 1 := by ring
+  have hzero2 : (ζ₄₂ ^ 2 - ζ₄₂ + 1) *
+      (ζ₄₂ ^ 12 + ζ₄₂ ^ 11 - ζ₄₂ ^ 9 - ζ₄₂ ^ 8 + ζ₄₂ ^ 6 - ζ₄₂ ^ 4 - ζ₄₂ ^ 3 + ζ₄₂ + 1) = 0 := by
+    rw [hfac2, h14]
+  exact (mul_eq_zero.mp hzero2).resolve_left h6
+
 end PostMillenniumProblems.Combinatorics
