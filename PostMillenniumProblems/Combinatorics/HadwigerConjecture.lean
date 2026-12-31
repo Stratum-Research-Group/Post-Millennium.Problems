@@ -190,36 +190,31 @@ theorem odd_closed_walk_of_not_two_colorable {W : Type*} {G : SimpleGraph W}
     ∃ v : W, ∃ w : G.Walk v v, Odd w.length := by
   by_contra h_no_odd
   push_neg at h_no_odd
-  have h_even : ∀ (v : W) (w : G.Walk v v), Even w.length := by
+  have h_even : ∀ (v : W) (w : G.Walk v v), w.length % 2 = 0 := by
     intro v w
-    exact Nat.even_iff.mpr (by have := h_no_odd v w; rw [Nat.odd_iff] at this; omega)
+    by_contra h
+    exact h_no_odd v w (Nat.odd_iff.mpr (by omega))
   apply hcol
   let root : W → W := fun v => (G.connectedComponentMk v).out
-  have hreach : ∀ v : W, Nonempty (G.Walk (root v) v) := by
-    intro v
-    have h1 : G.connectedComponentMk (root v) = G.connectedComponentMk v := by
-      exact Quotient.out_eq (G.connectedComponentMk v)
-    exact ConnectedComponent.exact h1
+  have hreach : ∀ v : W, Nonempty (G.Walk (root v) v) := fun v =>
+    ConnectedComponent.exact (Quotient.out_eq (G.connectedComponentMk v))
   let walk : ∀ v : W, G.Walk (root v) v := fun v => Classical.choice (hreach v)
   refine ⟨fun v => ⟨(walk v).length % 2, by omega⟩, fun u v huv h_eq => ?_⟩
   have hcomp : G.connectedComponentMk u = G.connectedComponentMk v :=
     ConnectedComponent.sound (Adj.reachable huv)
   have hroot : root u = root v := by simp [root, hcomp]
   let w_u : G.Walk (root u) u := walk u
-  let w_v : G.Walk (root u) v := hroot ▸ walk v
+  let w_v : G.Walk (root u) v := (walk v).copy hroot.symm rfl
   let w_closed : G.Walk (root u) (root u) :=
     (w_u.append (Walk.cons huv Walk.nil)).append w_v.reverse
   have h_ev := h_even (root u) w_closed
   have h_len : w_closed.length = w_u.length + 1 + w_v.length := by
     simp [w_closed, Walk.length_append, Walk.length_reverse]
-  have h_wv : w_v.length = (walk v).length := by
-    dsimp only [w_v]
-    generalize hroot = h_eq
-    cases h_eq; rfl
+  have h_wv : w_v.length = (walk v).length := Walk.length_copy _ _ _
   have h_mod : (walk u).length % 2 = (walk v).length % 2 := by
     have := congrArg Fin.val h_eq
     simpa using this
-  rw [h_len, h_wv, Nat.even_iff] at h_ev
+  rw [h_len, h_wv] at h_ev
   omega
 
 end PostMillenniumProblems.Combinatorics
