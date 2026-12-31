@@ -85,7 +85,9 @@ lemma kolmogorovScale4_le_upper {ν ε₀ εν : ℝ} (hν : 0 ≤ ν) (hε₀ :
   div_le_div_of_nonneg_left (pow_nonneg hν 3) hε₀ h_low
 
 /-- As viscosity $\nu \to 0^+$ with fixed $\varepsilon_0 > 0$, the Kolmogorov scale upper bound
-$\nu^3 / \varepsilon_0 \to 0$. -/
+$\nu^3 / \varepsilon_0 \to 0$. (The positivity hypothesis `_hε₀ : 0 < ε₀` is physical;
+mathematically the limit holds for all $\varepsilon_0 \in \mathbb{R}$ by Lean's division-by-zero
+convention.) -/
 theorem kolmogorovScaleUpper4_tendsto_zero {ε₀ : ℝ} (_hε₀ : 0 < ε₀) :
     Tendsto (fun ν => kolmogorovScaleUpper4 ν ε₀) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   unfold kolmogorovScaleUpper4
