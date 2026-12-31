@@ -220,11 +220,14 @@ private def walk_split_at {W : Type*} {G : SimpleGraph W} :
     ∀ {u v : W} (w : G.Walk u v) (k : ℕ), k ≤ w.length →
       Σ (w₁ : G.Walk u (w.getVert k)) (w₂ : G.Walk (w.getVert k) v),
         PLift (w₁.length = k ∧ w₂.length = w.length - k)
-  | _, _, w, 0, _ => ⟨Walk.nil, w, ⟨rfl, by simp⟩⟩
+  | _, _, w, 0, _ =>
+    ⟨Walk.nil.copy rfl (Walk.getVert_zero w).symm,
+     w.copy (Walk.getVert_zero w).symm rfl,
+     ⟨by simp, by simp⟩⟩
   | _, _, Walk.nil, k + 1, hk => by simp at hk
   | _, _, Walk.cons hadj w', k + 1, hk =>
     let ⟨w₁, w₂, ⟨h1, h2⟩⟩ := walk_split_at w' k (by simp at hk; omega)
-    ⟨Walk.cons hadj w₁, w₂, ⟨by simp [h1], by simp [h2]; omega⟩⟩
+    ⟨Walk.cons hadj w₁, w₂, ⟨by simp [h1], by simp [h2]⟩⟩
 
 private def walk_split_two {W : Type*} {G : SimpleGraph W} :
     ∀ {u v : W} (w : G.Walk u v) (i j : ℕ), i ≤ j → j ≤ w.length →
@@ -234,7 +237,9 @@ private def walk_split_two {W : Type*} {G : SimpleGraph W} :
         PLift (w₁.length = i ∧ w₂.length = j - i ∧ w₃.length = w.length - j)
   | _, _, w, 0, j, _, hj =>
     let ⟨w₂, w₃, ⟨h2, h3⟩⟩ := walk_split_at w j hj
-    ⟨Walk.nil, w₂, w₃, ⟨rfl, by simp [h2], h3⟩⟩
+    ⟨Walk.nil.copy rfl (Walk.getVert_zero w).symm,
+     w₂.copy (Walk.getVert_zero w).symm rfl,
+     w₃, ⟨by simp, by simp [h2], h3⟩⟩
   | _, _, Walk.nil, i + 1, j, hij, hj => by simp at hj; omega
   | _, _, Walk.cons hadj w', i + 1, 0, hij, _ => by omega
   | _, _, Walk.cons hadj w', i + 1, j + 1, hij, hj =>
