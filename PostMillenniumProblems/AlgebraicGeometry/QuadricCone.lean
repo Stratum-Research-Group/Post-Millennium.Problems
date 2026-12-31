@@ -1783,4 +1783,21 @@ lemma coneTLoc_sq :
 instance : UniqueFactorizationMonoid (Localization.Away (Polynomial.X : Polynomial (Polynomial ℚ))) := by
   exact (UniqueFactorizationMonoid.iff_localizationAway_of_prime Polynomial.prime_X).mp inferInstance
 
+/-- Base ring homomorphism `ℚ[T][X] →+* Localization.Away coneX` sending `T ↦ z/x` and `X ↦ x`. -/
+noncomputable def polyToConeAway :
+    Polynomial (Polynomial ℚ) →+* Localization.Away coneX :=
+  Polynomial.eval₂RingHom
+    (Polynomial.eval₂RingHom
+      ((algebraMap QuadricCone (Localization.Away coneX)).comp (algebraMap ℚ QuadricCone))
+      coneTLoc)
+    (algebraMap QuadricCone (Localization.Away coneX) coneX)
+
+/-- Ring homomorphism `ℚ[T][X, X⁻¹] →+* Localization.Away coneX` sending `T ↦ z/x` and `X ↦ x`. -/
+noncomputable def polyAwayToConeAway :
+    Localization.Away (Polynomial.X : Polynomial (Polynomial ℚ)) →+* Localization.Away coneX :=
+  IsLocalization.Away.lift (Polynomial.X : Polynomial (Polynomial ℚ))
+    (g := polyToConeAway)
+    (by
+      simpa [polyToConeAway] using IsLocalization.Away.algebraMap_isUnit coneX)
+
 end AlgebraicGeometry.AlgebraicCycle
