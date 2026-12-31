@@ -107,4 +107,14 @@ theorem not_three_colorable :
   have cpq := hc _ _ hp3q3
   omega
 
+/-- Any `k` realizing `HadwigerNelsonChromaticNumber k` satisfies `4 ≤ k`. -/
+theorem four_le_of_HadwigerNelsonChromaticNumber {k : ℕ}
+    (hk : HadwigerNelsonChromaticNumber k) : 4 ≤ k := by
+  by_contra hlt
+  have hle : k ≤ 3 := by omega
+  obtain ⟨c, hc⟩ := hk.1
+  apply not_three_colorable
+  refine ⟨fun p => Fin.castLE hle (c p), fun p q hpq h_eq => ?_⟩
+  exact hc p q hpq (Fin.ext (by simpa using congrArg Fin.val h_eq))
+
 end PostMillenniumProblems.Combinatorics
