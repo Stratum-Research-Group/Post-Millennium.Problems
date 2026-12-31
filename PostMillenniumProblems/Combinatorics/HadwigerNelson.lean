@@ -318,4 +318,9 @@ theorem le_seven_of_HadwigerNelsonChromaticNumber {k : ℕ}
   have hlt : 7 < k := by omega
   exact hk.2 7 hlt seven_colorable
 
+/-- Combined Hadwiger-Nelson bracket: `4 ≤ k ≤ 7`. -/
+theorem four_le_and_le_seven {k : ℕ}
+    (hk : HadwigerNelsonChromaticNumber k) : 4 ≤ k ∧ k ≤ 7 :=
+  ⟨four_le_of_HadwigerNelsonChromaticNumber hk, le_seven_of_HadwigerNelsonChromaticNumber hk⟩
+
 end PostMillenniumProblems.Combinatorics

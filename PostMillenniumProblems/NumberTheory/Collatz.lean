@@ -32,6 +32,11 @@ theorem collatzIter_succ (n k : ℕ) :
     collatzIter n (k + 1) = collatzStep (collatzIter n k) :=
   Function.iterate_succ_apply' collatzStep k n
 
+theorem collatzIter_add (n k₁ k₂ : ℕ) :
+    collatzIter n (k₁ + k₂) = collatzIter (collatzIter n k₁) k₂ := by
+  unfold collatzIter
+  rw [add_comm, Function.iterate_add_apply]
+
 /-- The $1 \to 4 \to 2 \to 1$ cycle. -/
 theorem collatz_cycle_three : collatzIter 1 3 = 1 := by decide
 
