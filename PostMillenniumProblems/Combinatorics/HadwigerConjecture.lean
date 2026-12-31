@@ -8,6 +8,7 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
 import Mathlib.Combinatorics.SimpleGraph.Copy
 import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
 
 /-!
 # Hadwiger's Conjecture (Problem 16)
@@ -399,11 +400,8 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
     refine ⟨n, hn, cp, cp.injective, fun i => ?_⟩
     apply cp.toHom.map_adj
     simp only [cycleGraph]
-    refine ⟨?_, Or.inr (by ring)⟩
-    intro h
-    have h' := congrArg Fin.val h
-    simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)] at h'
-    omega
+    right
+    ring
   · intro h_free ⟨n, hn, f, hf_inj, hf_adj⟩
     apply h_free n hn
     refine ⟨{
