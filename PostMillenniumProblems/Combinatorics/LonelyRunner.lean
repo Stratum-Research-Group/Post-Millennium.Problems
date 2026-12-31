@@ -577,4 +577,44 @@ theorem lonelyRunner_seven_canonical :
   · have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 7 (by decide) (by decide) n
     norm_num at h ⊢; exact h
 
+/-- Stage 2 of the `k = 7` bounded check: every injective `v : Fin 7 → ℤ` with
+`1 ≤ v i ≤ 8` satisfies the `k = 7` Lonely Runner inequality (via `decide` over the
+8 possible omitted speeds in `{1, ..., 8}`). -/
+theorem lonelyRunner_seven_le_8 (v : Fin 7 → ℤ)
+    (hv : ∀ i : Fin 7, 1 ≤ v i ∧ v i ≤ 8) (hinj : Function.Injective v) :
+    ∃ t : ℝ, ∀ i : Fin 7, ∀ n : ℤ,
+      (1 : ℝ) / 8 ≤ |t * (v i : ℝ) - (n : ℝ)| := by
+  have hdec : ∀ m : Fin 8, ∃ q : Fin 17, 8 ≤ q.1 ∧
+      ∃ p : Fin 17, (p.1 : ℤ) < q.1 ∧
+        ∀ x : Fin 8, x ≠ m →
+          ((q.1 : ℤ) ≤ 8 * ((p.1 : ℤ) * ((x.1 : ℤ) + 1) % (q.1 : ℤ)) ∧
+            (q.1 : ℤ) ≤ 8 * ((q.1 : ℤ) - (p.1 : ℤ) * ((x.1 : ℤ) + 1) % (q.1 : ℤ))) := by
+    decide
+  let s : Finset (Fin 8) := Finset.univ.image (fun i : Fin 7 =>
+    ⟨(v i - 1).toNat, by have := (hv i).1; have := (hv i).2; omega⟩)
+  have hs_card : s.card = 7 := by
+    rw [Finset.card_image_of_injective _ (fun i j h => by
+      apply hinj
+      have h1 := (hv i).1; have h2 := (hv j).1
+      have hval := congrArg Fin.val h
+      dsimp at hval
+      omega)]
+    simp
+  have hne : (Finset.univ \ s).Nonempty := by
+    rw [← Finset.card_pos, Finset.card_sdiff_of_subset (Finset.subset_univ s), Finset.card_univ,
+      Fintype.card_fin, hs_card]
+    omega
+  obtain ⟨m, hm⟩ := hne
+  have hm_not : m ∉ s := (Finset.mem_sdiff.mp hm).2
+  obtain ⟨q, hq8, p, hpq, hcheck⟩ := hdec m
+  refine ⟨((p.1 : ℤ) : ℝ) / (q.1 : ℝ), fun i n => ?_⟩
+  let x : Fin 8 := ⟨(v i - 1).toNat, by have := (hv i).1; have := (hv i).2; omega⟩
+  have hx_ne : x ≠ m := fun h => hm_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
+  have hx_eq : ((x.1 : ℤ) + 1) = v i := by dsimp [x]; have := (hv i).1; omega
+  obtain ⟨h1, h2⟩ := hcheck x hx_ne
+  rw [hx_eq] at h1 h2
+  have hcert := lonelyRunner_rational_cert (k := 7) (q := q.1) (by omega) p.1 (v i) h1 h2 n
+  norm_num at hcert ⊢
+  exact hcert
+
 end PostMillenniumProblems.Combinatorics
