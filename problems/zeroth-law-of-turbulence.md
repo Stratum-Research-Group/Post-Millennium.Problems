@@ -16,12 +16,15 @@ Successor to the Navier–Stokes Existence and Smoothness problem, capturing the
 
 ## Current State
 
-**Nothing** in this repository.
+**Stated** in [`PostMillenniumProblems/PDE/ZerothLawOfTurbulence.lean`](../PostMillenniumProblems/PDE/ZerothLawOfTurbulence.lean) (`0` `sorry`s):
+
+- Formalized `GenericRegularity3DNS`, `ZerothLawOfTurbulence`, and `PostMillenniumProblem5`.
+- Proved (`sorry`-free): `kineticEnergy_nonneg`, `dissipationRate_nonneg`, `lerayHopf_bounds`, and `zeroth_law_implies_enstrophy_blowup` (the zeroth law forces enstrophy $\Omega_\nu \to +\infty$ as $\nu \to 0^+$).
 
 ## What Would Have to Be True to Finish
 
-A refereed, human-readable proof accepted by experts (per Baez's rules), together with any Lean 4 formalization.
+A refereed, human-readable proof accepted by experts (per Baez's rules), together with a concrete construction of `NavierStokes3DModel` and proofs of `GenericRegularity3DNS` and `ZerothLawOfTurbulence`.
 
 ## Lean File
 
-None yet.
+- [`PostMillenniumProblems/PDE/ZerothLawOfTurbulence.lean`](../PostMillenniumProblems/PDE/ZerothLawOfTurbulence.lean)
