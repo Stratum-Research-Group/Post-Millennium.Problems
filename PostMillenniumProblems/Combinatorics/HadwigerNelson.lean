@@ -323,4 +323,17 @@ theorem four_le_and_le_seven {k : ℕ}
     (hk : HadwigerNelsonChromaticNumber k) : 4 ≤ k ∧ k ≤ 7 :=
   ⟨four_le_of_HadwigerNelsonChromaticNumber hk, le_seven_of_HadwigerNelsonChromaticNumber hk⟩
 
+/-- Bridge for finite 5-chromatic unit-distance graphs (such as de Grey's 1581-vertex
+graph): if a finite configuration `f : Fin m → ℝ × ℝ` has no proper 4-coloring under
+`unitDist`, then any `k` realizing `HadwigerNelsonChromaticNumber k` satisfies `5 ≤ k`. -/
+theorem five_le_of_finite_non_four_colorable {m k : ℕ} (f : Fin m → ℝ × ℝ)
+    (hnf : ¬ ∃ c : Fin m → Fin 4, ∀ i j : Fin m, unitDist (f i) (f j) → c i ≠ c j)
+    (hk : HadwigerNelsonChromaticNumber k) : 5 ≤ k := by
+  by_contra hlt
+  have hk4 : k ≤ 4 := by omega
+  obtain ⟨c, hc⟩ := hk.1
+  apply hnf
+  refine ⟨fun i => Fin.castLE hk4 (c (f i)), fun i j hij heq => ?_⟩
+  exact hc (f i) (f j) hij (Fin.castLE_injective hk4 heq)
+
 end PostMillenniumProblems.Combinatorics
