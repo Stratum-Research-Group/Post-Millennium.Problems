@@ -54,4 +54,57 @@ theorem not_two_colorable :
   have hc23 : c p₂ ≠ c p₃ := hc p₂ p₃ h23
   omega
 
+/-- **Lower bound `χ(ℝ², 1) ≥ 4` (Moser spindle):** the unit-distance graph of `ℝ²` is not
+3-colorable, witnessed by the 7-vertex, 11-edge Moser spindle. -/
+theorem not_three_colorable :
+    ¬ ∃ c : ℝ × ℝ → Fin 3, IsUnitDistColoring 3 c := by
+  rintro ⟨c, hc⟩
+  let cosT : ℝ := 5 / 6
+  let sinT : ℝ := Real.sqrt 11 / 6
+  have h11 : Real.sqrt 11 ^ 2 = 11 := Real.sq_sqrt (by norm_num)
+  have h3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hcs : cosT ^ 2 + sinT ^ 2 = 1 := by
+    simp only [cosT, sinT]; nlinarith
+  let rot : ℝ × ℝ → ℝ × ℝ := fun p =>
+    (p.1 * cosT - p.2 * sinT, p.1 * sinT + p.2 * cosT)
+  have hrot_dist : ∀ p q : ℝ × ℝ, unitDist p q → unitDist (rot p) (rot q) := by
+    intro p q hpq
+    unfold unitDist at hpq ⊢
+    simp only [rot]
+    nlinarith
+  let p0 : ℝ × ℝ := (0, 0)
+  let p1 : ℝ × ℝ := (1, 0)
+  let p2 : ℝ × ℝ := (1 / 2, Real.sqrt 3 / 2)
+  let p3 : ℝ × ℝ := (3 / 2, Real.sqrt 3 / 2)
+  have hp01 : unitDist p0 p1 := by unfold unitDist; norm_num
+  have hp02 : unitDist p0 p2 := by unfold unitDist; simp only [p0, p2]; nlinarith
+  have hp12 : unitDist p1 p2 := by unfold unitDist; simp only [p1, p2]; nlinarith
+  have hp13 : unitDist p1 p3 := by unfold unitDist; simp only [p1, p3]; nlinarith
+  have hp23 : unitDist p2 p3 := by unfold unitDist; simp only [p2, p3]; norm_num
+  have hq01 : unitDist p0 (rot p1) := by
+    have : rot p0 = p0 := by simp [rot, p0]
+    rw [← this]; exact hrot_dist p0 p1 hp01
+  have hq02 : unitDist p0 (rot p2) := by
+    have : rot p0 = p0 := by simp [rot, p0]
+    rw [← this]; exact hrot_dist p0 p2 hp02
+  have hq12 : unitDist (rot p1) (rot p2) := hrot_dist p1 p2 hp12
+  have hq13 : unitDist (rot p1) (rot p3) := hrot_dist p1 p3 hp13
+  have hq23 : unitDist (rot p2) (rot p3) := hrot_dist p2 p3 hp23
+  have hp3q3 : unitDist p3 (rot p3) := by
+    unfold unitDist
+    simp only [rot, p3, cosT, sinT]
+    nlinarith
+  have c01 := hc _ _ hp01
+  have c02 := hc _ _ hp02
+  have c12 := hc _ _ hp12
+  have c13 := hc _ _ hp13
+  have c23 := hc _ _ hp23
+  have d01 := hc _ _ hq01
+  have d02 := hc _ _ hq02
+  have d12 := hc _ _ hq12
+  have d13 := hc _ _ hq13
+  have d23 := hc _ _ hq23
+  have cpq := hc _ _ hp3q3
+  omega
+
 end PostMillenniumProblems.Combinatorics
