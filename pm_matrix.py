@@ -92,7 +92,7 @@ ROWS = [
  ("Combinatorics", "graph minors",
   "Hadwiger's Conjecture", "non-(k-1)-colorable graph has K_k minor",
   "—", "Statement formalised",
-  "hadwiger_two and minor_k3_of_odd_cycle proved (distinct from row 13)"),
+  "hadwiger_two, odd_cycle_of_odd_closed_walk, and hadwiger_three proved (distinct from row 13)"),
  ("Analysis", "geometric measure theory",
   "Kakeya Conjecture", "Kakeya sets in R^n have dimension n",
   "—", "Statement shape formalised",

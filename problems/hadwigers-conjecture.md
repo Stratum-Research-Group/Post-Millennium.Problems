@@ -13,7 +13,7 @@ Open for $k = 5$ and $k = 6$ ($k = 4$ is equivalent to the Four-Color Theorem; $
 
 ## Current State
 
-**Nothing** (not yet formalised; $k = 2$ and $k = 3$ are the immediate footholds).
+**`k = 2` and `k = 3` proved** (`hadwiger_two`, `odd_closed_walk_of_not_two_colorable`, `odd_cycle_of_odd_closed_walk`, `minor_k3_of_odd_cycle`, and `hadwiger_three` proved `sorry`-free for arbitrary, including infinite, graphs). `k = 4` (Four-Color Theorem) and `k = 5, 6` remain open here.
 
 ## What Would Have to Be True to Finish
 
@@ -21,4 +21,4 @@ Formalisation of graph minors and the $k \le 3$ cases, plus a refereed, human-re
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Combinatorics/HadwigerConjecture.lean`](../PostMillenniumProblems/Combinatorics/HadwigerConjecture.lean)
