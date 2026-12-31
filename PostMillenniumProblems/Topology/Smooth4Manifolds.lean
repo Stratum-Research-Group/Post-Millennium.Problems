@@ -81,6 +81,35 @@ theorem b2_even_of_rokhlin (inv : FourManifoldInvariants) (h_rok : (16 : ℤ) �
   obtain ⟨b, hb⟩ := signature_add_b2_even inv
   exact ⟨b - a, by omega⟩
 
+/-- **Minimality of K3 under Rokhlin + $\frac{11}{8}$:**
+if $16 \mid \sigma$, $\sigma \neq 0$, and $8 b_2 \ge 11 |\sigma|$, then
+$b_2 \ge 22$, $b_2^+ \ge 3$, and $b_2^- \ge 3$. -/
+theorem elevenEighths_minimal_nonzero_signature (inv : FourManifoldInvariants)
+    (h_rok : (16 : ℤ) ∣ inv.signature) (h_nz : inv.signature ≠ 0)
+    (h118 : inv.satisfiesElevenEighths) :
+    22 ≤ inv.b2 ∧ 3 ≤ inv.b2Plus ∧ 3 ≤ inv.b2Minus := by
+  have h_abs16 : 16 ≤ |inv.signature| := by
+    obtain ⟨k, hk⟩ := h_rok
+    have hk0 : k ≠ 0 := fun h0 => h_nz (by rw [hk, h0, mul_zero])
+    rw [hk]
+    rcases le_or_gt 0 k with hk_pos | hk_neg
+    · rw [abs_of_nonneg (by omega)]
+      omega
+    · rw [abs_of_neg (by omega)]
+      omega
+  have hb2 : 22 ≤ (inv.b2 : ℤ) := by
+    have : 11 * 16 ≤ 8 * (inv.b2 : ℤ) := le_trans (by omega) h118
+    omega
+  have hb2_eq : (inv.b2 : ℤ) = (inv.b2Plus : ℤ) + (inv.b2Minus : ℤ) := by
+    unfold b2; omega
+  have hsig_eq : inv.signature = (inv.b2Plus : ℤ) - (inv.b2Minus : ℤ) := rfl
+  unfold satisfiesElevenEighths at h118
+  have hp' : 3 ≤ (inv.b2Plus : ℤ) := by
+    rcases abs_choice inv.signature with h_pos | h_neg <;> omega
+  have hm' : 3 ≤ (inv.b2Minus : ℤ) := by
+    rcases abs_choice inv.signature with h_pos | h_neg <;> omega
+  exact ⟨by omega, by omega, by omega⟩
+
 /-- **$\frac{11}{8}$ bound on $b_2^+$ and $b_2^-$:** if $8 b_2 \ge 11 |\sigma|$ and
 $16 \mid \sigma$, then $16 b_2^+ \ge 3 |\sigma|$ and $16 b_2^- \ge 3 |\sigma|$. -/
 theorem elevenEighths_implies_b2Plus_b2Minus_ge (inv : FourManifoldInvariants)
