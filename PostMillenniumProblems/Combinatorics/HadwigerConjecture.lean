@@ -418,10 +418,7 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
       rcases hij with h1 | h1
       · have : i = j + 1 := by rw [← h1]; simp [add_comm]
         subst this; exact (hf_adj j).symm
-      · have : j = i + 1 := by
-          have h' := congrArg (fun x => x + j + 1) h1
-          rw [sub_add_cancel, add_assoc (-1 : Fin _), add_neg_cancel_left] at h'
-          exact h'.symm
+      · have : j = i + 1 := by rw [← h1]; simp [add_comm]
         subst this; exact hf_adj i
 
 end PostMillenniumProblems.Combinatorics
