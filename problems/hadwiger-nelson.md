@@ -10,7 +10,7 @@ Currently $5 \le \chi(\mathbb{R}^2, 1) \le 7$; de Grey's 2018 construction of a 
 
 ## Current State
 
-**Statement formalised with $4 \le \chi(\mathbb{R}^2, 1) \le 7$ proved** (`not_two_colorable`, `not_three_colorable` via the Moser spindle, `seven_colorable` via a 7-coloring of the hexagonal lattice, and `four_le_of_HadwigerNelsonChromaticNumber` / `le_seven_of_HadwigerNelsonChromaticNumber`, all `sorry`-free). Raising the lower bound from $4$ to $5$ (de Grey's 1581-vertex graph or smaller 5-chromatic graphs) requires a large verified algebraic computation.
+**Statement formalised with $4 \le \chi(\mathbb{R}^2, 1) \le 7$ proved** (`not_two_colorable`, `not_three_colorable` via the Moser spindle, `seven_colorable` via a 7-coloring of the hexagonal lattice, `four_le_of_HadwigerNelsonChromaticNumber` and `le_seven_of_HadwigerNelsonChromaticNumber`, plus `five_le_of_finite_non_four_colorable`, which reduces the lower bound of 5 to exhibiting a finite configuration with no proper 4-coloring, all `sorry`-free). Supplying that configuration, de Grey's 1581-vertex graph or a smaller 5-chromatic graph, needs a large verified algebraic computation.
 
 ## What Would Have to Be True to Finish
 
