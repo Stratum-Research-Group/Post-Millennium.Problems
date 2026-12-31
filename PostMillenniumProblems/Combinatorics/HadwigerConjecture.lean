@@ -3,7 +3,10 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
+import Mathlib.Combinatorics.SimpleGraph.Bipartite
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
+import Mathlib.Combinatorics.SimpleGraph.Copy
+import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -378,5 +381,34 @@ theorem two_colorable_iff_no_odd_cycle {W : Type*} {G : SimpleGraph W} :
   ⟨no_odd_cycle_of_two_colorable, fun h => by
     by_contra hcol
     exact h (odd_cycle_of_odd_closed_walk (odd_closed_walk_of_not_two_colorable hcol))⟩
+
+/-- **Mathlib vocabulary translation:** `G.IsBipartite` iff `G` is `(cycleGraph (2 * n + 1)).Free`
+for all `n ≥ 1`. -/
+theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
+    G.IsBipartite ↔ ∀ n : ℕ, 1 ≤ n → (cycleGraph (2 * n + 1)).Free G := by
+  have h_bip : G.IsBipartite ↔ IsColorable G 2 := by
+    constructor
+    · rintro ⟨c⟩
+      exact ⟨c, fun u v huv => c.valid huv⟩
+    · rintro ⟨c, hc⟩
+      exact ⟨⟨c, fun {u v} huv => hc u v huv⟩⟩
+  rw [h_bip, two_colorable_iff_no_odd_cycle]
+  constructor
+  · intro h_no n hn ⟨cp⟩
+    apply h_no
+    refine ⟨n, hn, cp, cp.injective, fun i => ?_⟩
+    apply cp.map_rel
+    rw [cycleGraph_adj]
+    left
+    have h_ne : 2 * n + 1 ≠ 1 := by omega
+    simp [Fin.ext_iff]
+  · intro h_free ⟨n, hn, f, hf_inj, hf_adj⟩
+    apply h_free n hn
+    refine ⟨⟨⟨f, hf_inj⟩, ?_⟩⟩
+    intro i j hij
+    rw [cycleGraph_adj] at hij
+    rcases hij with h1 | h1
+    · subst h1; exact hf_adj i
+    · subst h1; exact (hf_adj j).symm
 
 end PostMillenniumProblems.Combinatorics
