@@ -22,7 +22,7 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 
 ## Post-Millennium Problems
 
-1. **Langlands Reciprocity and the Grand Riemann Hypothesis** — [`problems/langlands-reciprocity-grand-riemann-hypothesis.md`](problems/langlands-reciprocity-grand-riemann-hypothesis.md) (*Statement formalised in [`LanglandsGRH.lean`](PostMillenniumProblems/NumberTheory/LanglandsGRH.lean) over `LanglandsModel`; `riemannZetaModel`, `riemannZetaModel_reciprocity`, `grh_riemannZetaModel_iff`, and `grh_riemannZetaModel_iff_riemannHypothesis` proved*)
+1. **Langlands Reciprocity and the Grand Riemann Hypothesis** — [`problems/langlands-reciprocity-grand-riemann-hypothesis.md`](problems/langlands-reciprocity-grand-riemann-hypothesis.md) (*Statement formalised in [`LanglandsGRH.lean`](PostMillenniumProblems/NumberTheory/LanglandsGRH.lean) over `LanglandsModel`; `riemannZetaModel`, `riemannZetaModel_reciprocity`, `grh_riemannZetaModel_iff`, `grh_riemannZetaModel_iff_riemannHypothesis`, `dirichletCharModel`, and `dirichletCharModel_reciprocity` (`1 < Re s`) proved*)
 2. **Bloch–Kato Conjecture** — [`problems/bloch-kato.md`](problems/bloch-kato.md) (*Statement shape formalised in [`BlochKato.lean`](PostMillenniumProblems/ArithmeticGeometry/BlochKato.lean) over `BlochKatoModel`*)
 3. **Grothendieck's Pure Motives** — [`problems/grothendieck-pure-motives.md`](problems/grothendieck-pure-motives.md) (*supporting witness: `WeilDivisorClassGroup QuadricCone ≃+ ZMod 2` proved*)
 4. **Confinement and Chiral Symmetry Breaking** — [`problems/confinement-chiral-symmetry-breaking.md`](problems/confinement-chiral-symmetry-breaking.md) (*stated; Goldstone count proved*)

@@ -12,7 +12,7 @@ Successor to the Riemann Hypothesis, unifying analytic number theory, representa
 
 ## Current State
 
-**Statement formalised for the GRH half** (`LanglandsModel`, `LanglandsReciprocity`, `GrandRiemannHypothesis`, with `riemannZetaModel` instantiating the model over Mathlib's `riemannZeta`; `grh_riemannZetaModel_iff` reduces GRH for that model to the classical statement on the critical strip, and `grh_riemannZetaModel_iff_riemannHypothesis` ties it to Mathlib's `RiemannHypothesis`, `sorry`-free). The reciprocity half is not instantiated: the model carries a single motive and a single automorphic representation, both with `L`-function `riemannZeta`, so reciprocity holds trivially.
+**Statement formalised for the GRH half** (`LanglandsModel`, `LanglandsReciprocity`, `GrandRiemannHypothesis`, with `riemannZetaModel` instantiating the model over Mathlib's `riemannZeta`; `grh_riemannZetaModel_iff` reduces GRH for that model to the classical statement on the critical strip, and `grh_riemannZetaModel_iff_riemannHypothesis` ties it to Mathlib's `RiemannHypothesis`, `sorry`-free). For the reciprocity half, `dirichletCharModel` carries two genuinely different constructions — the Dirichlet `L`-series on the motive side and the Euler product over primes on the automorphic side — and `dirichletCharModel_reciprocity` proves their equality on the half-plane of convergence `1 < Re s` rather than holding by `rfl`; the global `LanglandsReciprocity dirichletCharModel` statement over all `s : ℂ` is still open in the formalisation.
 
 ## What Would Have to Be True to Finish
 
