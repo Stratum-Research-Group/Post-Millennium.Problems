@@ -1,0 +1,108 @@
+/-
+Copyright (c) 2026 Stratum Research Group. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Nicholas Charles Mynhardt
+-/
+import Mathlib.Data.Int.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+
+/-!
+# Geography and Botany of Smooth 4-Manifolds (Post-Millennium Problem 6)
+
+Formalizes the invariants and statement of John Baez's Post-Millennium Problem 6
+(<https://johncarlosbaez.wordpress.com/2026/12/30/post-millennium-problem-6/>):
+1. **Geography:** Prove or disprove the $\frac{11}{8}$-conjecture ($8 b_2(M) \ge 11 |\sigma(M)|$)
+   for smooth, closed, simply-connected 4-manifolds with even intersection form.
+2. **Botany:** Classify smooth, closed, simply-connected 4-manifolds with a given
+   intersection form up to diffeomorphism.
+
+Also proves (`sorry`-free) the arithmetic consequences of the $\frac{11}{8}$-bound
+with Rokhlin's theorem ($16 \mid \sigma$) and verifies sharpness on the K3 surface
+($b_2 = 22$, $\sigma = -16$, $b_2^+ = 3$, $b_2^- = 19$).
+-/
+
+namespace PostMillenniumProblems.Topology
+
+/-- Topological invariants $(b_2^+, b_2^-)$ of a closed, simply-connected 4-manifold. -/
+structure FourManifoldInvariants where
+  /-- Dimension of a maximal positive-definite subspace for the intersection form. -/
+  b2Plus : ℕ
+  /-- Dimension of a maximal negative-definite subspace for the intersection form. -/
+  b2Minus : ℕ
+  /-- Whether the intersection form is even (spin). -/
+  isEven : Bool
+
+namespace FourManifoldInvariants
+
+/-- Second Betti number $b_2 = b_2^+ + b_2^-$. -/
+def b2 (inv : FourManifoldInvariants) : ℕ := inv.b2Plus + inv.b2Minus
+
+/-- Signature $\sigma = b_2^+ - b_2^-$. -/
+def signature (inv : FourManifoldInvariants) : ℤ :=
+  (inv.b2Plus : ℤ) - (inv.b2Minus : ℤ)
+
+/-- The $\frac{11}{8}$-inequality $8 b_2 \ge 11 |\sigma|$. -/
+def satisfiesElevenEighths (inv : FourManifoldInvariants) : Prop :=
+  11 * |inv.signature| ≤ 8 * (inv.b2 : ℤ)
+
+/-- **Sharpness on K3:** the K3 surface ($b_2^+ = 3$, $b_2^- = 19$, even) satisfies
+$8 b_2 = 176 = 11 |\sigma|$ with equality. -/
+def k3Invariants : FourManifoldInvariants :=
+  { b2Plus := 3, b2Minus := 19, isEven := true }
+
+theorem k3_satisfies_elevenEighths :
+    11 * |k3Invariants.signature| = 8 * (k3Invariants.b2 : ℤ) := by
+  decide
+
+/-- **$\frac{11}{8}$ bound on $b_2^+$ and $b_2^-$:** if $8 b_2 \ge 11 |\sigma|$ and
+$16 \mid \sigma$, then $16 b_2^+ \ge 3 |\sigma|$ and $16 b_2^- \ge 3 |\sigma|$. -/
+theorem elevenEighths_implies_b2Plus_b2Minus_ge (inv : FourManifoldInvariants)
+    (h118 : inv.satisfiesElevenEighths) :
+    3 * |inv.signature| ≤ 16 * (inv.b2Plus : ℤ) ∧
+    3 * |inv.signature| ≤ 16 * (inv.b2Minus : ℤ) := by
+  have hb2 : (inv.b2 : ℤ) = (inv.b2Plus : ℤ) + (inv.b2Minus : ℤ) := by
+    unfold b2; omega
+  have hsig : inv.signature = (inv.b2Plus : ℤ) - (inv.b2Minus : ℤ) := rfl
+  have h118' : 11 * |inv.signature| ≤ 8 * ((inv.b2Plus : ℤ) + (inv.b2Minus : ℤ)) := by
+    rw [← hb2]; exact h118
+  rcases abs_choice inv.signature with h_pos | h_neg
+  · rw [h_pos] at h118' ⊢
+    rw [hsig] at h118' ⊢
+    exact ⟨by omega, by omega⟩
+  · rw [h_neg] at h118' ⊢
+    rw [hsig] at h118' ⊢
+    exact ⟨by omega, by omega⟩
+
+end FourManifoldInvariants
+
+section ProblemStatement
+
+/-- Abstract model of smooth, closed, simply-connected 4-manifolds with their
+intersection-form invariants and diffeomorphism relation. -/
+structure Smooth4ManifoldModel where
+  /-- Type of smooth, closed, simply-connected 4-manifolds. -/
+  Manifold : Type*
+  /-- Intersection-form invariants $(b_2^+, b_2^-, \text{isEven})$. -/
+  invariants : Manifold → FourManifoldInvariants
+  /-- Diffeomorphism equivalence relation. -/
+  isDiffeomorphic : Manifold → Manifold → Prop
+  /-- Smoothness implies Rokhlin's theorem: if the intersection form is even, $16 \mid \sigma$. -/
+  rokhlin : ∀ M : Manifold, (invariants M).isEven = true → (16 : ℤ) ∣ (invariants M).signature
+
+/-- **Geography ($\frac{11}{8}$-conjecture):** every smooth, closed, simply-connected
+4-manifold with even intersection form satisfies $8 b_2(M) \ge 11 |\sigma(M)|$. -/
+def ElevenEighthsConjecture (S : Smooth4ManifoldModel) : Prop :=
+  ∀ M : S.Manifold, (S.invariants M).isEven = true →
+    (S.invariants M).satisfiesElevenEighths
+
+/-- **Botany:** classification of smooth, closed, simply-connected 4-manifolds with
+given intersection-form invariants up to diffeomorphism. -/
+def BotanyClassification (S : Smooth4ManifoldModel) (InvClass : Type*)
+    (classify : S.Manifold → InvClass) : Prop :=
+  ∀ M₁ M₂ : S.Manifold, S.invariants M₁ = S.invariants M₂ →
+    (S.isDiffeomorphic M₁ M₂ ↔ classify M₁ = classify M₂)
+
+end ProblemStatement
+
+end PostMillenniumProblems.Topology

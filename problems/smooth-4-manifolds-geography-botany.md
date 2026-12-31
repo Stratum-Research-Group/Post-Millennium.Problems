@@ -13,12 +13,15 @@ Successor to the Poincaré Conjecture, addressing the classification of smooth s
 
 ## Current State
 
-**Nothing** in this repository.
+**Stated** in [`PostMillenniumProblems/Topology/Smooth4Manifolds.lean`](../PostMillenniumProblems/Topology/Smooth4Manifolds.lean) (`0` `sorry`s):
+
+- Formalized `FourManifoldInvariants`, `Smooth4ManifoldModel` (with Rokhlin's theorem $16 \mid \sigma$), `ElevenEighthsConjecture`, and `BotanyClassification`.
+- Proved (`sorry`-free): `k3_satisfies_elevenEighths` (sharpness of the $\frac{11}{8}$-bound on K3) and `elevenEighths_implies_b2Plus_b2Minus_ge` ($16 b_2^\pm \ge 3 |\sigma|$).
 
 ## What Would Have to Be True to Finish
 
-A refereed, human-readable proof accepted by experts (per Baez's rules), together with any Lean 4 formalization.
+A refereed, human-readable proof accepted by experts (per Baez's rules), together with a concrete construction of `Smooth4ManifoldModel` and proofs/disproofs of `ElevenEighthsConjecture` and `BotanyClassification`.
 
 ## Lean File
 
-None yet.
+- [`PostMillenniumProblems/Topology/Smooth4Manifolds.lean`](../PostMillenniumProblems/Topology/Smooth4Manifolds.lean)
