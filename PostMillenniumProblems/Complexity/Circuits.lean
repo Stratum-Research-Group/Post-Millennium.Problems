@@ -59,15 +59,64 @@ def Circuit.append {n a : ℕ} (c₁ : Circuit n a) : {b : ℕ} → Circuit n b 
   | 0, .nil => c₁
   | _ + 1, .cons g rest => .cons (g.weaken (Fin.natAdd a)) (c₁.append rest)
 
+/-- `Circuit.append` preserves the wires of `c₁` on `Fin.castAdd b i`. -/
+theorem Circuit.evalWires_append_castAdd {n a : ℕ} (c₁ : Circuit n a) :
+    ∀ {b : ℕ} (c₂ : Circuit n b) (inp : Fin n → Bool) (i : Fin a),
+      (c₁.append c₂).evalWires inp (Fin.castAdd b i) = c₁.evalWires inp i
+  | 0, .nil, _, _ => rfl
+  | b + 1, .cons g rest, inp, i => by
+    simp only [Circuit.append, Circuit.evalWires]
+    have hlt : (Fin.castAdd (b + 1) i).1 < a + b := by simp; omega
+    have hcast : Fin.castAdd (b + 1) i = Fin.castSucc (Fin.castAdd b i) := by
+      ext; simp
+    rw [hcast, Fin.snoc_castSucc]
+    exact Circuit.evalWires_append_castAdd c₁ rest inp i
+
+/-- `Circuit.append` evaluates `c₂`'s wires at `Fin.natAdd a j`. -/
+theorem Circuit.evalWires_append_natAdd {n a : ℕ} (c₁ : Circuit n a) :
+    ∀ {b : ℕ} (c₂ : Circuit n b) (inp : Fin n → Bool) (j : Fin b),
+      (c₁.append c₂).evalWires inp (Fin.natAdd a j) = c₂.evalWires inp j
+  | 0, .nil, _, j => Fin.elim0 j
+  | b + 1, .cons g rest, inp, j => by
+    simp only [Circuit.append, Circuit.evalWires]
+    refine Fin.lastCases ?_ ?_ j
+    · have hlast : Fin.natAdd a (Fin.last b) = Fin.last (a + b) := by ext; simp
+      rw [hlast]
+      erw [Fin.snoc_last, Fin.snoc_last]
+      rw [Gate.eval_weaken]
+      congr 1
+      funext i
+      exact Circuit.evalWires_append_natAdd c₁ rest inp i
+    · intro j'
+      have hcast : Fin.natAdd a (Fin.castSucc j') = Fin.castSucc (Fin.natAdd a j') := by
+        ext; simp
+      rw [hcast, Fin.snoc_castSucc, Fin.snoc_castSucc]
+      exact Circuit.evalWires_append_natAdd c₁ rest inp j'
+
 /-- Build a circuit of size `M` from a family of gates `∀ i : Fin M, Gate n i`. -/
 def Circuit.ofFn {n : ℕ} : {M : ℕ} → (∀ i : Fin M, Gate n i) → Circuit n M
   | 0, _ => .nil
   | M + 1, f =>
     .cons (f ⟨M, Nat.lt_succ_self M⟩) (Circuit.ofFn fun i => f ⟨i.1, Nat.lt_succ_of_lt i.2⟩)
 
-/-- Single-gate circuit of size `1`. -/
-def Circuit.ofGate {n m : ℕ} (g : Gate n m) : Circuit n (m + 1) → Circuit n (m + 1) :=
-  fun _ => .cons g (Circuit.ofFn fun _ => .const false)
+/-- Prefix characterization of `Circuit.ofFn`: wire `j < k ≤ M` depends only on the prefix `Fin k`. -/
+theorem Circuit.evalWires_ofFn_take {n : ℕ} :
+    ∀ {M : ℕ} (f : ∀ i : Fin M, Gate n i) (inp : Fin n → Bool)
+      {k : ℕ} (hk : k ≤ M) (j : Fin k),
+      (Circuit.ofFn f).evalWires inp ⟨j.1, Nat.lt_of_lt_of_le j.2 hk⟩ =
+        (Circuit.ofFn (fun i : Fin k => f ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩)).evalWires inp j
+  | 0, _, _, k, hk, j => by
+    have hk0 : k = 0 := Nat.eq_zero_of_le_zero hk
+    subst hk0; exact Fin.elim0 j
+  | M + 1, f, inp, k, hk, j => by
+    by_cases hkm : k = M + 1
+    · subst hkm; rfl
+    · have hk' : k ≤ M := Nat.lt_succ_iff.mp (lt_of_le_of_ne hk hkm)
+      have hcast : (⟨j.1, Nat.lt_of_lt_of_le j.2 hk⟩ : Fin (M + 1)) =
+          Fin.castSucc ⟨j.1, Nat.lt_of_lt_of_le j.2 hk'⟩ := by ext; rfl
+      simp only [Circuit.ofFn, Circuit.evalWires]
+      rw [hcast, Fin.snoc_castSucc]
+      exact Circuit.evalWires_ofFn_take (fun i => f ⟨i.1, Nat.lt_succ_of_lt i.2⟩) inp hk' j
 
 /-- Single-gate `const` circuit of size `1`. -/
 def Circuit.const1 (n : ℕ) (b : Bool) : Circuit n 1 :=
