@@ -540,9 +540,9 @@ theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
   have hc_eq : ((c.1 : ℕ) : ℤ) + 1 = v 2 := by dsimp [c]; have := (hv 2).1; have := (hv 2).2; omega
   obtain ⟨p, ⟨ha1, ha2⟩, ⟨hb1, hb2⟩, ⟨hc1, hc2⟩⟩ :=
     hdec a b c
-      (fun h => absurd (hinj (by have := congrArg Fin.val h; linarith [ha_eq, hb_eq])) (by decide))
-      (fun h => absurd (hinj (by have := congrArg Fin.val h; linarith [ha_eq, hc_eq])) (by decide))
-      (fun h => absurd (hinj (by have := congrArg Fin.val h; linarith [hb_eq, hc_eq])) (by decide))
+      (fun h => by have h01 : (0 : Fin 3) = 1 := hinj (by have := congrArg Fin.val h; linarith [ha_eq, hb_eq]); exact absurd h01 (by decide))
+      (fun h => by have h02 : (0 : Fin 3) = 2 := hinj (by have := congrArg Fin.val h; linarith [ha_eq, hc_eq]); exact absurd h02 (by decide))
+      (fun h => by have h12 : (1 : Fin 3) = 2 := hinj (by have := congrArg Fin.val h; linarith [hb_eq, hc_eq]); exact absurd h12 (by decide))
   rw [ha_eq] at ha1 ha2
   rw [hb_eq] at hb1 hb2
   rw [hc_eq] at hc1 hc2
