@@ -6,6 +6,7 @@ Authors: Nicholas Charles Mynhardt
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Analysis.Normed.Group.Basic
 import Mathlib.Data.Real.Basic
+import Mathlib.Tactic.FinCases
 
 /-!
 # Kakeya Conjecture (Problem 17)
