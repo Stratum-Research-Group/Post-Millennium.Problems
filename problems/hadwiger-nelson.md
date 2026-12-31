@@ -10,7 +10,7 @@ Currently $5 \le \chi(\mathbb{R}^2, 1) \le 7$; de Grey's 2018 construction of a 
 
 ## Current State
 
-**Nothing** (not yet formalised; de Grey's finite 5-chromatic graph is a finite object that can be formalised and checked in Lean).
+**Statement formalised with $4 \le \chi(\mathbb{R}^2, 1) \le 7$ proved** (`not_two_colorable`, `not_three_colorable` via the Moser spindle, `seven_colorable` via a 7-coloring of the hexagonal lattice, and `four_le_of_HadwigerNelsonChromaticNumber` / `le_seven_of_HadwigerNelsonChromaticNumber`, all `sorry`-free). Raising the lower bound from $4$ to $5$ (de Grey's 1581-vertex graph or smaller 5-chromatic graphs) requires a large verified algebraic computation.
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ A formalisation of the unit-distance chromatic number and de Grey's 5-chromatic 
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Combinatorics/HadwigerNelson.lean`](../PostMillenniumProblems/Combinatorics/HadwigerNelson.lean)

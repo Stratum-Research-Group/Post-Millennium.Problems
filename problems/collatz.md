@@ -10,7 +10,7 @@ One of the simplest-to-state open problems in number theory and discrete dynamic
 
 ## Current State
 
-**Nothing** (not yet formalised; verified-range checks can be stated and checked directly in Lean).
+**Statement formalised** (`CollatzConjecture`, plus `collatz_cycle_three`, `collatz_verified_le_10`, `collatz_verified_le_20` via `decide`, and `collatz_pow_two` proved `sorry`-free).
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ A formalisation of the statement and verified-range lemmas, plus a refereed, hum
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/NumberTheory/Collatz.lean`](../PostMillenniumProblems/NumberTheory/Collatz.lean)

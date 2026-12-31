@@ -11,7 +11,7 @@ A central open problem in extremal combinatorics; Gilmer's entropy argument (202
 
 ## Current State
 
-**Nothing** (not yet formalised; finite set combinatorics is well-supported in Mathlib).
+**Statement formalised** (`IsUnionClosed`, `FranklConjecture`, plus `frankl_singleton`, `frankl_of_singleton_mem`, and `frankl_of_pair_mem` proved `sorry`-free).
 
 ## What Would Have to Be True to Finish
 
@@ -19,4 +19,4 @@ A formalisation of the statement and entropy/combinatorial lower bounds, plus a 
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Combinatorics/UnionClosedSets.lean`](../PostMillenniumProblems/Combinatorics/UnionClosedSets.lean)

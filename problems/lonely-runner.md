@@ -10,7 +10,7 @@ Connects Diophantine approximation, view-obstruction problems, and chromatic num
 
 ## Current State
 
-**Statement formalised** (`LonelyRunnerConjecture` and `lonelyRunner_two` proved `sorry`-free; Rosenfeld's $k = 8$ finite check under an explicit velocity bound not yet formalised).
+**Statement formalised** (`LonelyRunnerConjecture`, plus `lonelyRunner_one` and `lonelyRunner_two` proved `sorry`-free; Rosenfeld's $k = 7$ moving-runner finite check under an explicit velocity bound not yet formalised).
 
 ## What Would Have to Be True to Finish
 
