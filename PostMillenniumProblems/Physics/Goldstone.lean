@@ -103,4 +103,74 @@ theorem goldstone_fails_without_stabilisation :
   refine ⟨0, 1, ContinuousLinearMap.id ℝ ℝ, ContinuousLinearMap.id ℝ ℝ, fun _ => 0,
     rfl, by simp, by simp⟩
 
+section HaagKastlerNet
+
+/-- A Haag–Kastler net of local observable algebras $\mathcal{A}(\mathcal{O}) \subseteq \mathcal{B}(\mathcal{H})$
+indexed by regions `Region`, equipped with isotony, a translation-invariant vacuum $\Omega$,
+a Hamiltonian $H$, and a locally generated one-parameter internal symmetry broken in $\Omega$. -/
+structure HaagKastlerNet (Region HSpace : Type*) [Preorder Region]
+    [NormedAddCommGroup HSpace] [InnerProductSpace ℝ HSpace] where
+  /-- Local algebra $\mathcal{A}(\mathcal{O})$ of observables localized in region $\mathcal{O}$. -/
+  localAlg : Region → Set (HSpace →L[ℝ] HSpace)
+  /-- Isotony: $\mathcal{O}_1 \le \mathcal{O}_2 \implies \mathcal{A}(\mathcal{O}_1) \subseteq \mathcal{A}(\mathcal{O}_2)$. -/
+  isotony : ∀ {O₁ O₂ : Region}, O₁ ≤ O₂ → localAlg O₁ ⊆ localAlg O₂
+  /-- Hamiltonian operator. -/
+  H : HSpace →L[ℝ] HSpace
+  /-- Vacuum state. -/
+  Ω : HSpace
+  /-- Vacuum has zero energy: $H\Omega = 0$. -/
+  H_vac : H Ω = 0
+  /-- Exhausting sequence of regions $B_R$ ($R \in \mathbb{N}$). -/
+  ball : ℕ → Region
+  /-- Local observable $A \in \mathcal{A}(\mathcal{O}_0)$. -/
+  O₀ : Region
+  A : HSpace →L[ℝ] HSpace
+  A_local : A ∈ localAlg O₀
+  /-- Symmetry variation $\delta A$ of $A$. -/
+  δA : HSpace →L[ℝ] HSpace
+  /-- Locally generated smeared charges $Q_R \in \mathcal{A}(B_R)$. -/
+  Q : ℕ → HSpace →L[ℝ] HSpace
+  Q_local : ∀ R : ℕ, Q R ∈ localAlg (ball R)
+  /-- Symmetry is broken in the vacuum: $\langle \Omega, \delta A\,\Omega \rangle \neq 0$. -/
+  broken : inner ℝ Ω (δA Ω) ≠ 0
+  /-- Charge-integrability / stabilisation:
+  $\langle \Omega, [Q_R, A]\,\Omega \rangle \to \langle \Omega, \delta A\,\Omega \rangle$. -/
+  stabilises : Tendsto (fun R => inner ℝ Ω ((Q R * A - A * Q R) Ω)) atTop (𝓝 (inner ℝ Ω (δA Ω)))
+
+/-- Every `HaagKastlerNet` induces a `GoldstoneData`. -/
+def HaagKastlerNet.toGoldstoneData {Region HSpace : Type*} [Preorder Region]
+    [NormedAddCommGroup HSpace] [InnerProductSpace ℝ HSpace]
+    (N : HaagKastlerNet Region HSpace) : GoldstoneData HSpace where
+  H := N.H
+  Ω := N.Ω
+  H_vac := N.H_vac
+  A := N.A
+  δA := N.δA
+  Q := N.Q
+  broken := N.broken
+  stabilises := N.stabilises
+
+/-- **Net-level Goldstone theorem (no mass gap):** in a Haag–Kastler net with a
+broken locally-generated symmetry whose smeared charge commutator stabilises,
+there is no mass gap in that channel. -/
+theorem haagKastler_goldstone_no_mass_gap {Region HSpace : Type*} [Preorder Region]
+    [NormedAddCommGroup HSpace] [InnerProductSpace ℝ HSpace]
+    (N : HaagKastlerNet Region HSpace) :
+    ¬ HasMassGapInChannel N.toGoldstoneData :=
+  goldstone_no_mass_gap N.toGoldstoneData
+
+/-- **Net-level state-space Goldstone theorem:** in a Haag–Kastler net with
+$Q_R \Omega$ bounded away from $0$ and $\|H (Q_R \Omega)\| \to 0$, there exist
+nonzero states $Q_R \Omega$ of arbitrarily small positive energy. -/
+theorem haagKastler_goldstone_arbitrarily_small_energy {Region HSpace : Type*} [Preorder Region]
+    [NormedAddCommGroup HSpace] [InnerProductSpace ℝ HSpace]
+    (N : HaagKastlerNet Region HSpace)
+    (h_nz : ∀ᶠ R in atTop, N.Q R N.Ω ≠ 0)
+    (h_norm_bdd : ∃ c : ℝ, 0 < c ∧ ∀ᶠ R in atTop, c ≤ ‖N.Q R N.Ω‖)
+    (h_conserved : Tendsto (fun R => ‖N.H (N.Q R N.Ω)‖) atTop (𝓝 0)) :
+    ∀ ε : ℝ, 0 < ε → ∃ R : ℕ, N.Q R N.Ω ≠ 0 ∧ ‖N.H (N.Q R N.Ω)‖ < ε * ‖N.Q R N.Ω‖ :=
+  goldstone_arbitrarily_small_energy N.toGoldstoneData h_nz h_norm_bdd h_conserved
+
+end HaagKastlerNet
+
 end PostMillenniumProblems.Physics
