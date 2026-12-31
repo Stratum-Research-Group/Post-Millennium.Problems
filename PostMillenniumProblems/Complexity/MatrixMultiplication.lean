@@ -5,7 +5,6 @@ Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Matrix.Mul
-import Mathlib.Data.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
@@ -28,8 +27,11 @@ def strassenMul {R : Type*} [Ring R] (A B : Matrix (Fin 2) (Fin 2) R) :
   let m5 := (A 0 0 + A 0 1) * B 1 1
   let m6 := (A 1 0 - A 0 0) * (B 0 0 + B 0 1)
   let m7 := (A 0 1 - A 1 1) * (B 1 0 + B 1 1)
-  !![m1 + m4 - m5 + m7, m3 + m5;
-     m2 + m4, m1 - m2 + m3 + m6]
+  Matrix.of fun i j => match i, j with
+  | 0, 0 => m1 + m4 - m5 + m7
+  | 0, 1 => m3 + m5
+  | 1, 0 => m2 + m4
+  | 1, 1 => m1 - m2 + m3 + m6
 
 /-- **Strassen's rank-7 identity:** `strassenMul A B = A * B` for all $2 \times 2$ matrices
 over any commutative ring `R`. -/
