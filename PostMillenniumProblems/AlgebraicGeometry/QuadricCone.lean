@@ -1700,7 +1700,7 @@ theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ c
     have h1 : ¬ (Order.height (⟨Q.asIdeal, Q.isPrime⟩ : PrimeSpectrum QuadricCone) ≤ 1) := by
       rw [Order.height_le_iff]
       push_neg
-      refine ⟨⟨2, ![⟨⊥, Ideal.isPrime_bot⟩, ⟨coneP_prime.asIdeal, coneP_prime.isPrime⟩, ⟨Q.asIdeal, Q.isPrime⟩], ?_⟩, ?_⟩
+      refine ⟨⟨2, ![⊥, ⟨coneP_prime.asIdeal, coneP_prime.isPrime⟩, ⟨Q.asIdeal, Q.isPrime⟩], ?_⟩, ?_⟩
       · intro i
         fin_cases i
         · exact lt_of_le_of_ne bot_le (fun h => by
