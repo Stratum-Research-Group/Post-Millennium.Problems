@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 Stratum Research Group. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Nicholas Charles Mynhardt
+-/
+import Mathlib.Data.Complex.Basic
+import Mathlib.Tactic.Linarith
+
+/-!
+# Langlands Reciprocity and the Grand Riemann Hypothesis (Post-Millennium Problem 1)
+
+Formalizes the statement of John Baez's Post-Millennium Problem 1
+(<https://johncarlosbaez.wordpress.com/2026/12/25/post-millennium-problem-1/>):
+1. **Langlands reciprocity:** for every irreducible motive $M$ in cohomology with
+   algebraic coefficients, there is an automorphic representation $\pi$ with matching
+   $L$-function $L(M, s) = L(\pi, s)$.
+2. **Grand Riemann Hypothesis:** every zero $s$ of an automorphic $L$-function
+   $L(\pi, s)$ in the critical strip $0 < \operatorname{Re}(s) < 1$ lies on the
+   critical line $\operatorname{Re}(s) = \frac{1}{2}$.
+-/
+
+namespace PostMillenniumProblems.NumberTheory
+
+/-- Abstract model of motives (in cohomology with algebraic coefficients) and
+automorphic representations with their $L$-functions. -/
+structure LanglandsModel where
+  /-- Type of irreducible motives in cohomology with algebraic coefficients. -/
+  Motive : Type*
+  /-- Type of automorphic representations. -/
+  AutomorphicRep : Type*
+  /-- $L$-function $L(M, s)$ of a motive. -/
+  motiveL : Motive → ℂ → ℂ
+  /-- $L$-function $L(\pi, s)$ of an automorphic representation. -/
+  automorphicL : AutomorphicRep → ℂ → ℂ
+
+/-- **Langlands reciprocity:** every irreducible motive $M$ has the same $L$-function
+as some automorphic representation $\pi$. -/
+def LanglandsReciprocity (L : LanglandsModel) : Prop :=
+  ∀ M : L.Motive, ∃ π : L.AutomorphicRep, ∀ s : ℂ, L.motiveL M s = L.automorphicL π s
+
+/-- **Grand Riemann Hypothesis:** every zero $s$ of $L(\pi, s)$ in the critical strip
+$0 < \operatorname{Re}(s) < 1$ satisfies $\operatorname{Re}(s) = \frac{1}{2}$. -/
+def GrandRiemannHypothesis (L : LanglandsModel) : Prop :=
+  ∀ (π : L.AutomorphicRep) (s : ℂ),
+    L.automorphicL π s = 0 → 0 < s.re → s.re < 1 → s.re = 1 / 2
+
+/-- **Post-Millennium Problem 1:** Langlands reciprocity and the Grand Riemann Hypothesis. -/
+def PostMillenniumProblem1 (L : LanglandsModel) : Prop :=
+  LanglandsReciprocity L ∧ GrandRiemannHypothesis L
+
+/-- Symmetry of the critical line under $s \mapsto 1 - s$: if $\operatorname{Re}(s) = \frac{1}{2}$,
+then $\operatorname{Re}(1 - s) = \frac{1}{2}$. -/
+lemma critical_line_symm {s : ℂ} (hs : s.re = 1 / 2) : (1 - s).re = 1 / 2 := by
+  simp [hs]
+  norm_num
+
+end PostMillenniumProblems.NumberTheory
