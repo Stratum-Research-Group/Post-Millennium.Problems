@@ -1719,4 +1719,8 @@ theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ c
   congr 1
   exact h_eq.symm
 
+/-- Since `2 • coneP_class = 0`, `coneP_class` is its own additive inverse. -/
+theorem neg_coneP_class : -coneP_class = coneP_class := by
+  rw [← eq_neg_iff_add_eq_zero.mp (by rw [← two_nsmul]; exact two_smul_coneP_eq_zero)]
+
 end AlgebraicGeometry.AlgebraicCycle
