@@ -342,7 +342,8 @@ theorem no_odd_cycle_of_two_colorable {W : Type*} {G : SimpleGraph W}
     induction k with
     | zero =>
       intro hk
-      simp [Fin.ext_iff]
+      have h0_lt : (c (f 0)).1 < 2 := (c (f 0)).2
+      simp [Nat.mod_eq_of_lt h0_lt]
     | succ k ih =>
       intro hk
       have hk' : k < 2 * n + 1 := by omega
