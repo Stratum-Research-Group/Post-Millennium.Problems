@@ -1,0 +1,43 @@
+/-
+Copyright (c) 2026 Stratum Research Group. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Nicholas Charles Mynhardt
+-/
+import Mathlib.Tactic.NormNum
+
+/-!
+# Collatz Conjecture (Problem 12)
+
+Formalizes the Collatz map $T(n)$, the Collatz conjecture, the $1 \to 4 \to 2 \to 1$ cycle,
+and a verified finite-range check for $1 \le n \le 10$.
+-/
+
+namespace PostMillenniumProblems.NumberTheory
+
+/-- One step of the Collatz map: `n / 2` if even, `3 * n + 1` if odd. -/
+def collatzStep (n : ℕ) : ℕ :=
+  if n % 2 = 0 then n / 2 else 3 * n + 1
+
+/-- `k`-fold iterate of `collatzStep`. -/
+def collatzIter (n k : ℕ) : ℕ :=
+  collatzStep^[k] n
+
+/-- **Collatz Conjecture:** every positive integer `n ≥ 1` eventually reaches `1`. -/
+def CollatzConjecture : Prop :=
+  ∀ n : ℕ, 1 ≤ n → ∃ k : ℕ, collatzIter n k = 1
+
+theorem collatzIter_zero (n : ℕ) : collatzIter n 0 = n := rfl
+
+theorem collatzIter_succ (n k : ℕ) :
+    collatzIter n (k + 1) = collatzStep (collatzIter n k) :=
+  Function.iterate_succ_apply' collatzStep k n
+
+/-- The $1 \to 4 \to 2 \to 1$ cycle. -/
+theorem collatz_cycle_three : collatzIter 1 3 = 1 := by decide
+
+/-- Verified finite range: every `1 ≤ n ≤ 10` reaches `1` within `20` steps. -/
+theorem collatz_verified_le_10 :
+    ∀ n : ℕ, 1 ≤ n → n ≤ 10 → ∃ k ≤ 20, collatzIter n k = 1 := by
+  decide
+
+end PostMillenniumProblems.NumberTheory

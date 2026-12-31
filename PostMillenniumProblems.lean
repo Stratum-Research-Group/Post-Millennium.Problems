@@ -7,4 +7,5 @@ import PostMillenniumProblems.Physics.ConfinementChiralSymmetry
 import PostMillenniumProblems.Physics.Goldstone
 import PostMillenniumProblems.NumberTheory.LanglandsGRH
 import PostMillenniumProblems.NumberTheory.BlochKato
+import PostMillenniumProblems.NumberTheory.Collatz
 import PostMillenniumProblems.Complexity.PvsNPSuccessor
