@@ -12,7 +12,7 @@ Successor to the Riemann Hypothesis, unifying analytic number theory, representa
 
 ## Current State
 
-**Statement shape formalised** (`LanglandsModel`, `LanglandsReciprocity`, `GrandRiemannHypothesis`, plus `critical_line_symm`, `critical_strip_symm`, and `grh_functional_eq_iff` in `LanglandsGRH.lean`, `sorry`-free; core automorphic/motivic L-function data are model parameters).
+**Statement formalised for the GRH half** (`LanglandsModel`, `LanglandsReciprocity`, `GrandRiemannHypothesis`, with `riemannZetaModel` instantiating the model over Mathlib's `riemannZeta`; `grh_riemannZetaModel_iff` reduces GRH for that model to the classical statement on the critical strip, and `grh_riemannZetaModel_iff_riemannHypothesis` ties it to Mathlib's `RiemannHypothesis`, `sorry`-free). The reciprocity half is not instantiated: the model carries a single motive and a single automorphic representation, both with `L`-function `riemannZeta`, so reciprocity holds trivially.
 
 ## What Would Have to Be True to Finish
 

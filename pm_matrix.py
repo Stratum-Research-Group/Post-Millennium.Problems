@@ -31,8 +31,8 @@ COLS = [(40, 245), (285, 520), (805, 390), (1195, 1185)]
 ROWS = [
  ("Number theory", "automorphic L-functions",
   "Langlands Reciprocity and the Grand\nRiemann Hypothesis", "reciprocity plus GRH for automorphic L-functions",
-  "Riemann Hypothesis", "Statement shape formalised",
-  "The statement plus critical_line_symm, critical_strip_symm, and grh_functional_eq_iff"),
+  "Riemann Hypothesis", "Statement formalised",
+  "riemannZetaModel over riemannZeta, grh_riemannZetaModel_iff, and grh_riemannZetaModel_iff_riemannHypothesis against Mathlib's RiemannHypothesis, plus critical_line_symm, critical_strip_symm, grh_functional_eq_iff"),
  ("Arithmetic geometry", "L-functions of motives",
   "Bloch-Kato Conjecture", "Tamagawa numbers at every integer point",
   "Birch and Swinnerton-Dyer\nconjecture", "Statement shape formalised",
