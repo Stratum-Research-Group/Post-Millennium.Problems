@@ -59,15 +59,15 @@ theorem collatz_verified_le_26 :
 `A < n ≤ B` reaches some `1 ≤ m ≤ A` within `K` steps, then every `1 ≤ n ≤ B` reaches `1`. -/
 theorem collatz_range_extend {A B K : ℕ}
     (hA : ∀ m : ℕ, 1 ≤ m → m ≤ A → ∃ k : ℕ, collatzIter m k = 1)
-    (hB : ∀ n : ℕ, A < n → n ≤ B → ∃ k₁ ≤ K, ∃ m ≤ A, 1 ≤ m ∧ collatzIter n k₁ = m) :
+    (hB : ∀ n : ℕ, A < n → n ≤ B → ∃ k₁ ≤ K, 1 ≤ collatzIter n k₁ ∧ collatzIter n k₁ ≤ A) :
     ∀ n : ℕ, 1 ≤ n → n ≤ B → ∃ k : ℕ, collatzIter n k = 1 := by
   intro n hn1 hnB
   by_cases hnA : n ≤ A
   · exact hA n hn1 hnA
-  · obtain ⟨k₁, _, m, hmA, hm1, hm_eq⟩ := hB n (by omega) hnB
-    obtain ⟨k₂, hk₂⟩ := hA m hm1 hmA
+  · obtain ⟨k₁, _, hm1, hmA⟩ := hB n (by omega) hnB
+    obtain ⟨k₂, hk₂⟩ := hA (collatzIter n k₁) hm1 hmA
     refine ⟨k₁ + k₂, ?_⟩
-    rw [collatzIter_add, hm_eq, hk₂]
+    rw [collatzIter_add, hk₂]
 
 /-- Verified range `[1, 50]` by extending `[1, 26]` via `collatz_range_extend`. -/
 theorem collatz_verified_le_50 :
@@ -76,7 +76,7 @@ theorem collatz_verified_le_50 :
     (fun m hm1 hm26 =>
       let ⟨k, _, hk⟩ := collatz_verified_le_26 m hm1 hm26
       ⟨k, hk⟩)
-    (by decide : ∀ n : ℕ, 26 < n → n ≤ 50 → ∃ k₁ ≤ 100, ∃ m ≤ 26, 1 ≤ m ∧ collatzIter n k₁ = m)
+    (by decide : ∀ n : ℕ, 26 < n → n ≤ 50 → ∃ k₁ ≤ 100, 1 ≤ collatzIter n k₁ ∧ collatzIter n k₁ ≤ 26)
 
 /-- Every power of two `2 ^ k` reaches `1` in `k` Collatz steps. -/
 theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
