@@ -509,7 +509,6 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
             _ = |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
                 congr 1
                 field_simp
-                ring
         rw [mul_div_assoc, key]
 
 end PostMillenniumProblems.Combinatorics
