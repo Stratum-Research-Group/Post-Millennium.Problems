@@ -3,7 +3,8 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.Data.Int.Basic
+import Mathlib.Geometry.Manifold.Diffeomorph
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -244,6 +245,19 @@ theorem rokhlin_connectedSum_model (S : Smooth4ManifoldModel) (M₁ M₂ : S.Man
 homeomorphic to $S^4$ is diffeomorphic to $S^4$. -/
 def SmoothPoincare4D (S : Smooth4ManifoldModel) (sphere4 : S.Manifold) : Prop :=
   ∀ M : S.Manifold, S.isHomeomorphic M sphere4 → S.isDiffeomorphic M sphere4
+
+/-- **Smooth Poincaré Conjecture in Dimension 4** (concrete statement using Mathlib's
+`Homeomorph` and `Diffeomorph` on smooth 4-manifolds): every smooth closed 4-manifold
+homeomorphic to `S⁴` is diffeomorphic to `S⁴`. -/
+def SmoothPoincare4DConcrete (S4 : Type*) [TopologicalSpace S4]
+    [ChartedSpace (EuclideanSpace ℝ (Fin 4)) S4]
+    [IsManifold (modelWithCornersSelf ℝ (EuclideanSpace ℝ (Fin 4))) ⊤ S4] : Prop :=
+  ∀ (M : Type*) [TopologicalSpace M]
+    [ChartedSpace (EuclideanSpace ℝ (Fin 4)) M]
+    [IsManifold (modelWithCornersSelf ℝ (EuclideanSpace ℝ (Fin 4))) ⊤ M],
+    Nonempty (M ≃ₜ S4) →
+    Nonempty (Diffeomorph (modelWithCornersSelf ℝ (EuclideanSpace ℝ (Fin 4)))
+      (modelWithCornersSelf ℝ (EuclideanSpace ℝ (Fin 4))) M S4 ⊤)
 
 end ProblemStatement
 
