@@ -29,6 +29,13 @@ structure HigherSignatureModel where
   /-- Homotopy equivalence of pairs `(M₁, f₁) ≃ (M₂, f₂)`. -/
   isHomotopyEquiv : ∀ {M₁ M₂ : Manifold} {G : Group},
     ClassifyingMap M₁ G → ClassifyingMap M₂ G → Prop
+  /-- Ordinary signature `σ(M) ∈ ℚ`. -/
+  signature : Manifold → ℚ
+  /-- Degree-0 unit class `1 ∈ H⁰(Bπ; ℚ)`. -/
+  degreeZeroClass : ∀ G : Group, CohomologyClass G
+  /-- At degree 0, the higher signature recovers the ordinary signature. -/
+  higherSig_degreeZero : ∀ {M : Manifold} {G : Group} (f : ClassifyingMap M G),
+    higherSig f (degreeZeroClass G) = signature M
 
 /-- **Novikov Conjecture:** higher signatures are homotopy invariants. -/
 def NovikovConjecture (N : HigherSignatureModel) : Prop :=
@@ -36,5 +43,15 @@ def NovikovConjecture (N : HigherSignatureModel) : Prop :=
     (f₁ : N.ClassifyingMap M₁ G) (f₂ : N.ClassifyingMap M₂ G)
     (x : N.CohomologyClass G),
     N.isHomotopyEquiv f₁ f₂ → N.higherSig f₁ x = N.higherSig f₂ x
+
+/-- **Degree-0 specialization:** `NovikovConjecture` implies homotopy invariance of the
+ordinary signature. -/
+theorem novikov_implies_signature_homotopy_invariant (N : HigherSignatureModel)
+    (hN : NovikovConjecture N) {M₁ M₂ : N.Manifold} {G : N.Group}
+    (f₁ : N.ClassifyingMap M₁ G) (f₂ : N.ClassifyingMap M₂ G)
+    (heq : N.isHomotopyEquiv f₁ f₂) :
+    N.signature M₁ = N.signature M₂ := by
+  rw [← N.higherSig_degreeZero f₁, ← N.higherSig_degreeZero f₂]
+  exact hN f₁ f₂ (N.degreeZeroClass G) heq
 
 end PostMillenniumProblems.Topology
