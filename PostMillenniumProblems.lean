@@ -16,3 +16,6 @@ import PostMillenniumProblems.Combinatorics.UnionClosedSets
 import PostMillenniumProblems.Combinatorics.LonelyRunner
 import PostMillenniumProblems.Combinatorics.HadwigerNelson
 import PostMillenniumProblems.Combinatorics.HadwigerConjecture
+import PostMillenniumProblems.Combinatorics.BunkbedConjecture
+import PostMillenniumProblems.Analysis.Kakeya
+import PostMillenniumProblems.Geometry.InscribedSquare
