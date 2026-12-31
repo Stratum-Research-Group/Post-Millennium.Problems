@@ -1678,4 +1678,38 @@ theorem nontrivial_weilDivisorClassGroup_quadricCone :
     exact (smul_eq_zero.mp this).resolve_left (by norm_num)
   exact hx_ne (Subtype.ext hx0)
 
+/-- `coneP_prime` is the unique height-1 prime of `QuadricCone` containing `coneX`. -/
+theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ coneP_prime) :
+    coneX ∉ Q.asIdeal := by
+  intro hx
+  have hz2 : coneZ ^ 2 ∈ Q.asIdeal := by
+    rw [show coneZ ^ 2 = coneX * coneY from coneZ_sq.symm]
+    exact Q.asIdeal.mul_mem_right coneY hx
+  have hz : coneZ ∈ Q.asIdeal := Q.isPrime.mem_of_pow_mem 2 hz2
+  have hle : coneP_prime.asIdeal ≤ Q.asIdeal := by
+    change Ideal.span {coneX, coneZ} ≤ Q.asIdeal
+    rw [Ideal.span_le]
+    rintro x (rfl | rfl)
+    · exact hx
+    · exact hz
+  have h_eq : coneP_prime.asIdeal = Q.asIdeal := by
+    by_contra hne
+    have hlt : coneP_prime.asIdeal < Q.asIdeal := lt_of_le_of_ne hle hne
+    have h2 : (2 : WithBot ℕ∞) ≤ Q.asIdeal.height := by
+      rw [Ideal.le_height_iff]
+      refine ⟨⟨2, ![⊥, coneP_prime.asIdeal, Q.asIdeal], ?_, ?_⟩, rfl⟩
+      · intro i
+        fin_cases i
+        · exact Ideal.bot_prime
+        · exact coneP_prime.isPrime
+        · exact Q.isPrime
+      · intro i j hij
+        fin_cases i <;> fin_cases j <;> simp at hij ⊢
+        · exact bot_lt_iff_ne_bot.mpr coneP_prime.ne_bot
+        · exact lt_trans (bot_lt_iff_ne_bot.mpr coneP_prime.ne_bot) hlt
+        · exact hlt
+    have hQ1 : Q.asIdeal.height = 1 := Q.height_eq_one
+    omega
+  exact hQ (HeightOnePrime.ext h_eq.symm)
+
 end AlgebraicGeometry.AlgebraicCycle
