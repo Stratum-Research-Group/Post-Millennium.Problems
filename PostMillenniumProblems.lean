@@ -11,3 +11,4 @@ import PostMillenniumProblems.NumberTheory.Collatz
 import PostMillenniumProblems.Complexity.PvsNPSuccessor
 import PostMillenniumProblems.Combinatorics.UnionClosedSets
 import PostMillenniumProblems.Combinatorics.LonelyRunner
+import PostMillenniumProblems.Combinatorics.HadwigerNelson
