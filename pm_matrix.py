@@ -87,7 +87,7 @@ ROWS = [
   "Solved 1995; flt_of_four_and_odd_prime and flt_of_odd_prime reduction proved (odd primes remain)"),
  ("Algebraic complexity", "bilinear complexity",
   "Matrix Multiplication Exponent", "is omega = 2?",
-  "—", "Statement formalised",
+  "—", "Supporting formalisation complete",
   "Strassen's 7-product identity strassenMul_eq_mul proved over any Ring R (Winograd lower bound open)"),
  ("Combinatorics", "graph minors",
   "Hadwiger's Conjecture", "non-(k-1)-colorable graph has K_k minor",
