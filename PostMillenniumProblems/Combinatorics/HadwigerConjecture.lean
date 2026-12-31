@@ -409,10 +409,10 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
       injective' := hf_inj
     }⟩
     simp only [cycleGraph] at hij
-    rcases hij.2 with h1 | h1
-    · have : j = i + 1 := by linear_combination -h1
+    rcases hij with h1 | h1
+    · have : j = i + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
       subst this; exact hf_adj i
-    · have : i = j + 1 := by linear_combination h1
+    · have : i = j + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
       subst this; exact (hf_adj j).symm
 
 end PostMillenniumProblems.Combinatorics
