@@ -10,7 +10,7 @@ Open in full generality; known for smooth, piecewise-smooth, and convex Jordan c
 
 ## Current State
 
-**Nothing** (not yet formalised).
+**Statement formalised** (`IsSquare` and `InscribedSquareConjecture` in `InscribedSquare.lean`, `sorry`-free).
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ Formalisation of Jordan curves and inscribed squares, plus a refereed, human-rea
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Geometry/InscribedSquare.lean`](../PostMillenniumProblems/Geometry/InscribedSquare.lean)

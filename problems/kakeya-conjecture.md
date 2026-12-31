@@ -10,7 +10,7 @@ Solved in $\mathbb{R}^2$ (Davies) and solved in $\mathbb{R}^3$ by Hong Wang and 
 
 ## Current State
 
-**Nothing** (not yet formalised; Besicovitch's construction and the planar case are the footholds).
+**Statement shape formalised** (`IsKakeyaSet`, `KakeyaConjecture` parameterized by an unconstrained `hausdorffDim` function since Mathlib lacks Hausdorff dimension, plus the `n = 1` sanity check `kakeya_one_contains_unit_interval`, `sorry`-free). Besicovitch's measure-zero construction and the planar case remain open here.
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ Formalisation of the statement and planar/Besicovitch results, plus a refereed p
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Analysis/Kakeya.lean`](../PostMillenniumProblems/Analysis/Kakeya.lean)

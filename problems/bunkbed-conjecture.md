@@ -10,7 +10,7 @@ For a finite graph $G$, let $G \square K_2$ be its bunkbed graph with layers $G_
 
 ## Current State
 
-**Nothing** (not yet formalised; the finite counterexample graph is the target).
+**Statement shape formalised** (`bunkbedGraph` via `SimpleGraph.fromRel` and `BunkbedConjecture` parameterized by an unconstrained `connProb` function since Mathlib lacks bond percolation, `sorry`-free). The finite counterexample remains to be formalised.
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ Formalisation of the bunkbed percolation model and verification of the finite co
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Combinatorics/BunkbedConjecture.lean`](../PostMillenniumProblems/Combinatorics/BunkbedConjecture.lean)
