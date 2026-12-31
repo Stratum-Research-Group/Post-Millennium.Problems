@@ -329,4 +329,53 @@ theorem hadwiger_three : HadwigerConjecture 3 := by
     odd_cycle_of_odd_closed_walk (odd_closed_walk_of_not_two_colorable hcol)
   exact minor_k3_of_odd_cycle hn f hf_inj hf_adj
 
+/-- A 2-colorable graph contains no odd cycle. -/
+theorem no_odd_cycle_of_two_colorable {W : Type*} {G : SimpleGraph W}
+    (hcol : IsColorable G 2) :
+    ¬ ∃ n : ℕ, 1 ≤ n ∧ ∃ f : Fin (2 * n + 1) → W,
+      Function.Injective f ∧ ∀ i : Fin (2 * n + 1), G.Adj (f i) (f (i + 1)) := by
+  rintro ⟨n, hn, f, _, hf_adj⟩
+  obtain ⟨c, hc⟩ := hcol
+  have h_parity : ∀ k : ℕ, (hk : k < 2 * n + 1) →
+      (c (f ⟨k, hk⟩)).1 = ((c (f 0)).1 + k) % 2 := by
+    intro k
+    induction k with
+    | zero =>
+      intro hk
+      simp [Fin.ext_iff]
+    | succ k ih =>
+      intro hk
+      have hk' : k < 2 * n + 1 := by omega
+      have ihk := ih hk'
+      have hadj : G.Adj (f ⟨k, hk'⟩) (f ⟨k + 1, hk⟩) := by
+        have h_eq : (⟨k, hk'⟩ : Fin (2 * n + 1)) + 1 = ⟨k + 1, hk⟩ := Fin.ext (by
+          simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+            Nat.mod_eq_of_lt hk])
+        rw [← h_eq]
+        exact hf_adj ⟨k, hk'⟩
+      have hne := hc _ _ hadj
+      have hne_val : (c (f ⟨k, hk'⟩)).1 ≠ (c (f ⟨k + 1, hk⟩)).1 := fun h => hne (Fin.ext h)
+      have hk1_lt : (c (f ⟨k + 1, hk⟩)).1 < 2 := (c _).2
+      have hk0_lt : (c (f ⟨k, hk'⟩)).1 < 2 := (c _).2
+      omega
+  have h_last := h_parity (2 * n) (by omega)
+  have h_adj_last : G.Adj (f ⟨2 * n, by omega⟩) (f 0) := by
+    have h_eq : (⟨2 * n, by omega⟩ : Fin (2 * n + 1)) + 1 = 0 := Fin.ext (by
+      simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)])
+    rw [← h_eq]
+    exact hf_adj ⟨2 * n, by omega⟩
+  have hne := hc _ _ h_adj_last
+  have hne_val : (c (f ⟨2 * n, by omega⟩)).1 ≠ (c (f 0)).1 := fun h => hne (Fin.ext h)
+  have h0_lt : (c (f 0)).1 < 2 := (c (f 0)).2
+  omega
+
+/-- **Bipartite characterization:** a graph is 2-colorable iff it contains no odd cycle. -/
+theorem two_colorable_iff_no_odd_cycle {W : Type*} {G : SimpleGraph W} :
+    IsColorable G 2 ↔
+      ¬ ∃ n : ℕ, 1 ≤ n ∧ ∃ f : Fin (2 * n + 1) → W,
+        Function.Injective f ∧ ∀ i : Fin (2 * n + 1), G.Adj (f i) (f (i + 1)) :=
+  ⟨no_odd_cycle_of_two_colorable, fun h => by
+    by_contra hcol
+    exact h (odd_cycle_of_odd_closed_walk (odd_closed_walk_of_not_two_colorable hcol))⟩
+
 end PostMillenniumProblems.Combinatorics
