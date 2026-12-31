@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Data.Real.Basic
+import Mathlib.Algebra.Order.Round
+import Mathlib.Tactic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -149,5 +151,127 @@ theorem lonelyRunner_two (v : Fin 2 → ℤ) (hv0 : ∀ i : Fin 2, v i ≠ 0) :
       rw [h']; exact ht1 n
     · have h' : (v 1 : ℝ) = -((v 1).natAbs : ℝ) := by exact_mod_cast h
       rw [h', h_abs_sign]; exact ht1 (-n)
+
+/-- Package a ratio with a possibly negative denominator as `p / q` with `q > 0`. -/
+private lemma ratio_of_mul {t : ℝ} {p q : ℤ} (hq : q ≠ 0) (h : t * (q : ℝ) = (p : ℝ)) :
+    ∃ p' q' : ℤ, 0 < q' ∧ (p' : ℝ) / (q' : ℝ) = t := by
+  rcases lt_trichotomy q 0 with hlt | heq | hgt
+  · have hq' : ((-q : ℤ)) ≠ 0 := by omega
+    refine ⟨-p, -q, by omega, ?_⟩
+    rw [div_eq_iff (by exact_mod_cast hq')]
+    push_cast
+    rw [mul_neg, h]
+  · exact absurd heq hq
+  · refine ⟨p, q, hgt, ?_⟩
+    rw [div_eq_iff (by exact_mod_cast hq)]
+    exact h.symm
+
+/-- If `t * v` is at exact distance `1/(k+1)` from an integer, then `t` is rational. -/
+private lemma rat_of_abs_eq {k : ℕ} {v : ℤ} (hv : v ≠ 0) {t : ℝ} {n : ℤ}
+    (h : |t * (v : ℝ) - (n : ℝ)| = 1 / ((k : ℝ) + 1)) :
+    ∃ p q : ℤ, 0 < q ∧ (p : ℝ) / (q : ℝ) = t := by
+  have hk1 : ((k : ℤ) + 1) ≠ 0 := by omega
+  have hq : ((k : ℤ) + 1) * v ≠ 0 := mul_ne_zero hk1 (by exact_mod_cast hv)
+  have hcpos : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
+  have hmul : ((k : ℝ) + 1) * (1 / ((k : ℝ) + 1)) = 1 := by field_simp
+  have key : ∀ s : ℝ, t * (v : ℝ) = (n : ℝ) + s → s = 1 / ((k : ℝ) + 1) →
+      t * ((((k : ℤ) + 1) * v : ℤ) : ℝ) = ((((k : ℤ) + 1) * n + 1 : ℤ) : ℝ) := by
+    intro s hs hs'
+    subst hs'
+    push_cast
+    nlinarith [hs, hmul]
+  have key2 : ∀ s : ℝ, t * (v : ℝ) = (n : ℝ) + s → s = -(1 / ((k : ℝ) + 1)) →
+      t * ((((k : ℤ) + 1) * v : ℤ) : ℝ) = ((((k : ℤ) + 1) * n - 1 : ℤ) : ℝ) := by
+    intro s hs hs'
+    subst hs'
+    push_cast
+    nlinarith [hs, hmul]
+  rcases (abs_eq hcpos.le).mp h with h | h
+  · have hs : t * (v : ℝ) = (n : ℝ) + 1 / ((k : ℝ) + 1) := by linarith
+    exact ratio_of_mul hq (key _ hs rfl)
+  · have hs : t * (v : ℝ) = (n : ℝ) + -(1 / ((k : ℝ) + 1)) := by linarith
+    exact ratio_of_mul hq (key2 _ hs rfl)
+
+/-- If some real `t` witnesses the lonely-runner inequality for a fixed speed set, then some
+rational `t` does. -/
+theorem exists_rat_of_exists_real {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (hv : ∀ i, v i ≠ 0)
+    (h : ∃ t : ℝ, ∀ (i : Fin k) (n : ℤ), 1 / ((k : ℝ) + 1) ≤ |t * (v i : ℝ) - (n : ℝ)|) :
+    ∃ p q : ℤ, 0 < q ∧ ∀ (i : Fin k) (n : ℤ),
+      1 / ((k : ℝ) + 1) ≤ |((p : ℝ) / (q : ℝ)) * (v i : ℝ) - (n : ℝ)| := by
+  classical
+  obtain ⟨t₀, ht₀⟩ := h
+  by_cases hrat : ∃ p q : ℤ, 0 < q ∧ (p : ℝ) / (q : ℝ) = t₀
+  · obtain ⟨p, q, hq, hpq⟩ := hrat
+    exact ⟨p, q, hq, fun i n => by rw [hpq]; exact ht₀ i n⟩
+  · push_neg at hrat
+    have hstrict : ∀ (i : Fin k) (n : ℤ),
+        1 / ((k : ℝ) + 1) < |t₀ * (v i : ℝ) - (n : ℝ)| := by
+      intro i n
+      rcases lt_or_eq_of_le (ht₀ i n) with hlt | heq
+      · exact hlt
+      · obtain ⟨p, q, hq, hpq⟩ := rat_of_abs_eq (hv i) heq.symm
+        exact absurd hpq (hrat p q hq)
+    have hex : ∀ i : Fin k, ∃ e : ℝ, 0 < e ∧
+        ∀ n : ℤ, 1 / ((k : ℝ) + 1) + e ≤ |t₀ * (v i : ℝ) - (n : ℝ)| := by
+      intro i
+      refine ⟨|t₀ * (v i : ℝ) - ((round (t₀ * (v i : ℝ)) : ℤ) : ℝ)| - 1 / ((k : ℝ) + 1),
+        by linarith [hstrict i (round (t₀ * (v i : ℝ)))], ?_⟩
+      intro n
+      have := round_le (t₀ * (v i : ℝ)) n
+      linarith
+    choose ε hεpos hεle using hex
+    have hdex : ∀ i : Fin k, ∃ d : ℝ, 0 < d ∧ d * |(v i : ℝ)| ≤ ε i / 2 := by
+      intro i
+      refine ⟨ε i / (2 * (|(v i : ℝ)| + 1)), div_pos (hεpos i) (by positivity), ?_⟩
+      have hε := hεpos i
+      have habs : (0:ℝ) ≤ |(v i : ℝ)| := abs_nonneg _
+      have hb : (0:ℝ) < 2 * (|(v i : ℝ)| + 1) := by positivity
+      field_simp
+      nlinarith
+    choose d hdpos hdle using hdex
+    set D : Finset ℝ := Finset.univ.image d with hDdef
+    have hDne : D.Nonempty := ⟨d ⟨0, by omega⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
+    have hDpos : ∀ x ∈ D, 0 < x := by
+      intro x hx
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
+      exact hdpos i
+    set δ : ℝ := D.min' hDne with hδdef
+    have hδpos : 0 < δ := hDpos δ (Finset.min'_mem D hDne)
+    have hδle : ∀ i : Fin k, δ ≤ d i := by
+      intro i
+      exact Finset.min'_le D (d i) (Finset.mem_image_of_mem _ (Finset.mem_univ i))
+    obtain ⟨r, hr1, hr2⟩ := exists_rat_btwn (show t₀ - δ < t₀ + δ by linarith)
+    have hrcast : ((r.num : ℝ) / (r.den : ℝ)) = (r : ℝ) := by
+      have h1 : ((r.num : ℝ) / (r.den : ℝ)) = ((r.num : ℚ) / (r.den : ℚ) : ℚ) := by
+        push_cast; ring
+      rw [h1, Rat.num_div_den]
+    refine ⟨r.num, (r.den : ℤ), by exact_mod_cast r.pos, ?_⟩
+    have hval : ((r.num : ℝ) / (((r.den : ℤ)) : ℝ)) = (r : ℝ) := by
+      push_cast
+      exact hrcast
+    intro i n
+    rw [hval]
+    have hclose : |(r : ℝ) - t₀| < δ := by
+      rw [abs_lt]; constructor <;> linarith
+    have h2 : |(r : ℝ) - t₀| * |(v i : ℝ)| ≤ ε i / 2 := by
+      have h1 := hδle i
+      have h3 := hdle i
+      have h4 : |(r : ℝ) - t₀| ≤ δ := le_of_lt hclose
+      have h5 : (0:ℝ) ≤ |(v i : ℝ)| := abs_nonneg _
+      nlinarith
+    have htri : |t₀ * (v i : ℝ) - (n : ℝ)| ≤
+        |(r : ℝ) * (v i : ℝ) - (n : ℝ)| + |((r : ℝ) - t₀) * (v i : ℝ)| := by
+      have hA : t₀ * (v i : ℝ) - (n : ℝ) =
+          ((r : ℝ) * (v i : ℝ) - (n : ℝ)) + (-(((r : ℝ) - t₀) * (v i : ℝ))) := by ring
+      calc |t₀ * (v i : ℝ) - (n : ℝ)|
+          = |((r : ℝ) * (v i : ℝ) - (n : ℝ)) + (-(((r : ℝ) - t₀) * (v i : ℝ)))| := by rw [hA]
+        _ ≤ |(r : ℝ) * (v i : ℝ) - (n : ℝ)| + |((r : ℝ) - t₀) * (v i : ℝ)| := by
+          have h := abs_add (((r : ℝ) * (v i : ℝ) - (n : ℝ)) + (-(((r : ℝ) - t₀) * (v i : ℝ))))
+            (((r : ℝ) - t₀) * (v i : ℝ))
+          simpa [add_comm, add_left_comm, add_assoc] using h
+    rw [abs_mul] at htri
+    have step : 1 / ((k : ℝ) + 1) + ε i / 2 ≤ |(r : ℝ) * (v i : ℝ) - (n : ℝ)| := by
+      linarith [hεle i n, htri, h2]
+    linarith [hεpos i, step]
 
 end PostMillenniumProblems.Combinatorics
