@@ -463,4 +463,44 @@ theorem exists_rat_bounded {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (hv : �
       _ = (p.2 : ℝ) * ((k : ℝ) + 1) - 1 := hfac2 _
       _ = ((k : ℝ) + 1) * (p.2 : ℝ) - 1 := by ring
 
+/-- Rational certificate for the Lonely Runner inequality at `t = p / q`: checking
+`q ≤ (k + 1) * (p * v % q)` and `q ≤ (k + 1) * (q - p * v % q)` suffices for all `n : ℤ`. -/
+lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
+    (h1 : (q : ℤ) ≤ ((k : ℤ) + 1) * (p * v % (q : ℤ)))
+    (h2 : (q : ℤ) ≤ ((k : ℤ) + 1) * ((q : ℤ) - p * v % (q : ℤ))) :
+    ∀ n : ℤ, (1 : ℝ) / ((k : ℝ) + 1) ≤ |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
+  intro n
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hkR : (0 : ℝ) < (k : ℝ) + 1 := by positivity
+  have hdiv : (p * v : ℤ) = (q : ℤ) * (p * v / (q : ℤ)) + p * v % (q : ℤ) :=
+    (Int.mul_ediv_add_emod (p * v) q).symm
+  have hsub : p * v - n * (q : ℤ) = (q : ℤ) * (p * v / (q : ℤ) - n) + p * v % (q : ℤ) := by
+    rw [hdiv]; ring
+  have habs : (q : ℤ) ≤ ((k : ℤ) + 1) * |p * v - n * (q : ℤ)| := by
+    by_cases hle : n ≤ p * v / (q : ℤ)
+    · have hmul : 0 ≤ (q : ℤ) * (p * v / (q : ℤ) - n) := mul_nonneg (by omega) (by omega)
+      have hge : p * v % (q : ℤ) ≤ p * v - n * (q : ℤ) := by rw [hsub]; linarith
+      rw [abs_of_nonneg (by
+        have : 0 ≤ p * v % (q : ℤ) := Int.emod_nonneg _ (by exact_mod_cast hq.ne')
+        linarith)]
+      nlinarith
+    · have hmul : (q : ℤ) * (p * v / (q : ℤ) - n) ≤ -(q : ℤ) := by
+        have : p * v / (q : ℤ) - n ≤ -1 := by omega
+        nlinarith
+      have hge : (q : ℤ) - p * v % (q : ℤ) ≤ -(p * v - n * (q : ℤ)) := by rw [hsub]; linarith
+      rw [abs_of_nonpos (by
+        have : p * v % (q : ℤ) < (q : ℤ) := Int.emod_lt_of_pos _ (by exact_mod_cast hq)
+        linarith)]
+      nlinarith
+  have habsR : (q : ℝ) ≤ ((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| := by
+    exact_mod_cast habs
+  rw [div_le_iff₀ hkR]
+  calc (1 : ℝ) = (q : ℝ) / (q : ℝ) := (div_self hqR.ne').symm
+    _ ≤ (((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)|) / (q : ℝ) :=
+        div_le_div_of_nonneg_right habsR hqR.le
+    _ = ((k : ℝ) + 1) * |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
+        rw [mul_div_assoc, ← abs_of_pos hqR, ← abs_div]
+        congr 2
+        rw [sub_div, mul_div_cancel_right₀ _ hqR.ne', mul_div_right_comm]
+
 end PostMillenniumProblems.Combinatorics
