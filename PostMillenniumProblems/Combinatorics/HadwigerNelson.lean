@@ -336,4 +336,176 @@ theorem five_le_of_finite_non_four_colorable {m k : ℕ} (f : Fin m → ℝ × �
   refine ⟨fun i => Fin.castLE hk4 (c (f i)), fun i j hij heq => ?_⟩
   exact hc (f i) (f j) hij (Fin.castLE_injective hk4 heq)
 
+/-- A literal `(v, b)` asserts that variable `v` has truth value `b`. -/
+abbrev SatLit := ℕ × Bool
+
+/-- A clause is a disjunction of literals. -/
+abbrev SatClause := List SatLit
+
+/-- A CNF formula is a conjunction of clauses. -/
+abbrev SatCNF := List SatClause
+
+/-- Evaluate a literal under an assignment `σ`. -/
+def evalSatLit (σ : ℕ → Bool) (l : SatLit) : Bool :=
+  σ l.1 == l.2
+
+/-- Evaluate a clause under an assignment `σ`. -/
+def evalSatClause (σ : ℕ → Bool) (c : SatClause) : Bool :=
+  c.any (evalSatLit σ)
+
+/-- Evaluate a CNF formula under an assignment `σ`. -/
+def evalSatCNF (σ : ℕ → Bool) (F : SatCNF) : Bool :=
+  F.all (evalSatClause σ)
+
+/-- Check if a partial assignment `a` (list of `(var, val)`) is consistent with `σ`. -/
+def assignAgrees (σ : ℕ → Bool) (a : List SatLit) : Bool :=
+  a.all (evalSatLit σ)
+
+/-- Status of a clause under a partial assignment `a`:
+`none` if already satisfied, `some []` if falsified (conflict),
+`some [l]` if unit, or `some (_ :: _ :: _)` if unresolved. -/
+def reduceClause (a : List SatLit) : SatClause → Option SatClause
+  | [] => some []
+  | l :: ls =>
+    if a.any (fun p => p.1 == l.1 && p.2 == l.2) then none
+    else if a.any (fun p => p.1 == l.1 && p.2 != l.2) then reduceClause a ls
+    else match reduceClause a ls with
+      | none => none
+      | some rest => some (l :: rest)
+
+private lemma reduceClause_sound {σ : ℕ → Bool} {a : List SatLit} {c : SatClause}
+    (ha : assignAgrees σ a = true) (hc : evalSatClause σ c = true) :
+    reduceClause a c = none ∨ ∃ r, reduceClause a c = some r ∧ evalSatClause σ r = true := by
+  induction c with
+  | nil => simp [evalSatClause] at hc
+  | cons l ls ih =>
+    simp only [evalSatClause, List.any_cons, Bool.or_eq_true] at hc
+    simp only [reduceClause]
+    split_ifs with h1 h2
+    · left; rfl
+    · simp only [List.any_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h2
+      obtain ⟨p, hp, hp1, hp2⟩ := h2
+      simp only [assignAgrees, List.all_eq_true] at ha
+      have hpa := ha p hp
+      simp only [evalSatLit, beq_iff_eq] at hpa
+      rcases hc with hl | hls
+      · simp only [evalSatLit, beq_iff_eq] at hl
+        rw [hp1] at hpa
+        exact absurd (hpa.symm.trans hl) hp2
+      · exact ih hls
+    · cases hrec : reduceClause a ls with
+      | none => left; rfl
+      | some rest =>
+        right
+        refine ⟨l :: rest, rfl, ?_⟩
+        simp only [evalSatClause, List.any_cons, Bool.or_eq_true]
+        rcases hc with hl | hls
+        · left; exact hl
+        · right
+          rcases ih hls with hnone | ⟨r', hr', hev⟩
+          · rw [hnone] at hrec; cases hrec
+          · rw [hr'] at hrec; cases hrec; exact hev
+
+/-- One RUP propagation pass over `F` under partial assignment `a`:
+returns `none` if a conflict (`some []`) is found, `some a'` if a unit literal was added,
+or `some a` if no unit clause was found. -/
+def rupPass (a : List SatLit) : SatCNF → Option (List SatLit)
+  | [] => some a
+  | c :: cs =>
+    match reduceClause a c with
+    | some [] => none
+    | some [l] => rupPass (l :: a) cs
+    | _ => rupPass a cs
+
+private lemma rupPass_sound {σ : ℕ → Bool} {a : List SatLit} {F : SatCNF}
+    (ha : assignAgrees σ a = true) (hF : evalSatCNF σ F = true) :
+    ∃ a', rupPass a F = some a' ∧ assignAgrees σ a' = true := by
+  induction F generalizing a with
+  | nil => exact ⟨a, rfl, ha⟩
+  | cons c cs ih =>
+    simp only [evalSatCNF, List.all_cons, Bool.and_eq_true] at hF
+    simp only [rupPass]
+    rcases reduceClause_sound ha hF.1 with hnone | ⟨r, hr, hev⟩
+    · rw [hnone]; exact ih ha hF.2
+    · rw [hr]
+      cases r with
+      | nil => simp [evalSatClause] at hev
+      | cons l ls =>
+        cases ls with
+        | nil =>
+          simp only [evalSatClause, List.any_cons, List.any_nil, Bool.or_false] at hev
+          have ha' : assignAgrees σ (l :: a) = true := by
+            simp only [assignAgrees, List.all_cons, Bool.and_eq_true, List.all_eq_true]
+            exact ⟨hev, fun x hx => List.all_eq_true.mp ha x hx⟩
+          exact ih ha' hF.2
+        | cons l2 ls2 => exact ih ha hF.2
+
+/-- Run up to `fuel` RUP passes on `F` starting from `a`; returns `true` iff a conflict is reached. -/
+def rupLoop (F : SatCNF) (a : List SatLit) : ℕ → Bool
+  | 0 => false
+  | fuel + 1 =>
+    match rupPass a F with
+    | none => true
+    | some a' => rupLoop F a' fuel
+
+private lemma rupLoop_sound {σ : ℕ → Bool} {F : SatCNF} {a : List SatLit} {fuel : ℕ}
+    (ha : assignAgrees σ a = true) (hF : evalSatCNF σ F = true) :
+    rupLoop F a fuel = false := by
+  induction fuel generalizing a with
+  | zero => rfl
+  | succ n ih =>
+    simp only [rupLoop]
+    obtain ⟨a', ha', hag⟩ := rupPass_sound ha hF
+    rw [ha']
+    exact ih hag
+
+/-- Check that clause `c` is RUP-implied by `F` within `fuel` passes. -/
+def rupImplies (F : SatCNF) (c : SatClause) (fuel : ℕ) : Bool :=
+  rupLoop F (c.map (fun l => (l.1, !l.2))) fuel
+
+private lemma rupImplies_sound {σ : ℕ → Bool} {F : SatCNF} {c : SatClause} {fuel : ℕ}
+    (hF : evalSatCNF σ F = true) (hrup : rupImplies F c fuel = true) :
+    evalSatClause σ c = true := by
+  by_contra hc
+  have hc' : evalSatClause σ c = false := Bool.eq_false_iff.mpr hc
+  have ha : assignAgrees σ (c.map (fun l => (l.1, !l.2))) = true := by
+    simp only [assignAgrees, List.all_map, List.all_eq_true, Function.comp_apply, evalSatLit]
+    intro l hl
+    simp only [evalSatClause, List.any_eq_false, evalSatLit, beq_eq_false_iff_ne, ne_eq] at hc'
+    have := hc' l hl
+    cases hσ : σ l.1 <;> cases hb : l.2 <;> simp_all
+  have hfalse := rupLoop_sound (fuel := fuel) ha hF
+  rw [rupImplies] at hrup
+  rw [hrup] at hfalse
+  cases hfalse
+
+/-- Check a RUP unsatisfiability proof `proof` for `F` with `fuel` passes per step. -/
+def checkRUP (F : SatCNF) (proof : List SatClause) (fuel : ℕ) : Bool :=
+  match proof with
+  | [] => false
+  | c :: cs =>
+    if rupImplies F c fuel then
+      if c.isEmpty then true else checkRUP (c :: F) cs fuel
+    else false
+
+/-- **Soundness of the RUP clausal unsatisfiability checker:** if `checkRUP F proof fuel = true`,
+then `F` has no satisfying assignment. -/
+theorem checkRUP_unsat (F : SatCNF) (proof : List SatClause) (fuel : ℕ)
+    (h : checkRUP F proof fuel = true) : ¬ ∃ σ : ℕ → Bool, evalSatCNF σ F = true := by
+  rintro ⟨σ, hσ⟩
+  induction proof generalizing F with
+  | nil => simp [checkRUP] at h
+  | cons c cs ih =>
+    simp only [checkRUP] at h
+    split_ifs at h with h1 h2
+    · have hc : evalSatClause σ c = true := rupImplies_sound hσ h1
+      cases c with
+      | nil => simp [evalSatClause] at hc
+      | cons _ _ => simp at h2
+    · have hc : evalSatClause σ c = true := rupImplies_sound hσ h1
+      have hσ' : evalSatCNF σ (c :: F) = true := by
+        simp only [evalSatCNF, List.all_cons, Bool.and_eq_true, List.all_eq_true]
+        exact ⟨hc, fun x hx => List.all_eq_true.mp hσ x hx⟩
+      exact ih (c :: F) h hσ'
+
 end PostMillenniumProblems.Combinatorics
