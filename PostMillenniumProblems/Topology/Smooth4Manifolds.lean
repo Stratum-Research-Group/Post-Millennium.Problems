@@ -158,7 +158,8 @@ theorem signature_connectedSum (inv₁ inv₂ : FourManifoldInvariants) :
     (connectedSum inv₁ inv₂).signature = inv₁.signature + inv₂.signature := by
   simp [signature, connectedSum]; omega
 
-/-- The $\frac{11}{8}$-inequality is preserved under connected sum. -/
+/-- The $\frac{11}{8}$-inequality is preserved at the level of invariants under `connectedSum`
+(given additivity of $b_2^\pm$). -/
 theorem satisfiesElevenEighths_connectedSum {inv₁ inv₂ : FourManifoldInvariants}
     (h₁ : inv₁.satisfiesElevenEighths) (h₂ : inv₂.satisfiesElevenEighths) :
     (connectedSum inv₁ inv₂).satisfiesElevenEighths := by
