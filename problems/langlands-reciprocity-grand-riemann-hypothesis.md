@@ -12,7 +12,7 @@ Successor to the Riemann Hypothesis, unifying analytic number theory, representa
 
 ## Current State
 
-**Nothing** in this repository.
+**Statement shape formalised** (`LanglandsModel`, `LanglandsReciprocity`, `GrandRiemannHypothesis`, plus `critical_line_symm`, `critical_strip_symm`, and `grh_functional_eq_iff` in `LanglandsGRH.lean`, `sorry`-free; core automorphic/motivic L-function data are model parameters).
 
 ## What Would Have to Be True to Finish
 
@@ -20,4 +20,4 @@ A refereed, human-readable proof accepted by experts (per Baez's rules), togethe
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/NumberTheory/LanglandsGRH.lean`](../PostMillenniumProblems/NumberTheory/LanglandsGRH.lean)

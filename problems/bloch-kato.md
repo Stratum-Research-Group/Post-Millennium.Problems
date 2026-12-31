@@ -12,7 +12,7 @@ Successor to the Birch and Swinnerton-Dyer Conjecture, generalising it from elli
 
 ## Current State
 
-**Nothing** in this repository.
+**Statement shape formalised** (`BlochKatoModel`, `BlochKatoRankConjecture`, and `BlochKatoLeadingCoeffConjecture` in `BlochKato.lean`, `sorry`-free; core motivic L-function, rank, and Tamagawa data are model parameters).
 
 ## What Would Have to Be True to Finish
 
@@ -20,4 +20,4 @@ A refereed, human-readable proof accepted by experts (per Baez's rules), togethe
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/NumberTheory/BlochKato.lean`](../PostMillenniumProblems/NumberTheory/BlochKato.lean)
