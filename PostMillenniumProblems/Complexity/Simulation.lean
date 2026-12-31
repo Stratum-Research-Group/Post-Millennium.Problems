@@ -120,4 +120,79 @@ theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) 
   rw [Nat.mul_assoc]
   omega
 
+/-- If the `Option`-iterated `TM2.step` reaches `some c'` in `t` steps, then `finTM2StepN`
+reaches `c'` in `t` steps. -/
+theorem finTM2StepN_eq_of_iterate (tm : FinTM2) (t : ℕ) (c c' : TM2.Cfg tm.Γ tm.Λ tm.σ)
+    (h : (flip Option.bind (TM2.step tm.m))^[t] (some c) = some c') :
+    finTM2StepN tm t c = c' := by
+  induction t generalizing c with
+  | zero =>
+    simp only [Function.iterate_zero, id_eq, Option.some.injEq] at h
+    exact h
+  | succ t ih =>
+    rw [Function.iterate_succ_apply] at h
+    simp only [flip, Option.bind_some] at h
+    cases hstep : TM2.step tm.m c with
+    | none =>
+      rw [hstep] at h
+      have hnone : ∀ n, (flip Option.bind (TM2.step tm.m))^[n] none = none := by
+        intro n
+        induction n with
+        | zero => rfl
+        | succ n ihn => rw [Function.iterate_succ_apply, flip, Option.bind_none, ihn]
+      rw [hnone] at h
+      cases h
+    | some c₁ =>
+      rw [hstep] at h
+      simp only [finTM2StepN, finTM2Step, hstep, Option.getD_some]
+      exact ih c₁ h
+
+/-- `haltList` is a fixed point of `finTM2StepN`. -/
+theorem finTM2StepN_haltList (tm : FinTM2) (t : ℕ) (out : List (tm.Γ tm.k₁)) :
+    finTM2StepN tm t (haltList tm out) = haltList tm out := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    simp only [finTM2StepN, finTM2Step, haltList, TM2.step, Option.getD]
+    exact ih
+
+/-- Additive law for `finTM2StepN`. -/
+theorem finTM2StepN_add (tm : FinTM2) (a b : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
+    finTM2StepN tm (a + b) c = finTM2StepN tm b (finTM2StepN tm a c) := by
+  induction a generalizing c with
+  | zero => simp [finTM2StepN]
+  | succ a ih =>
+    rw [Nat.succ_add]
+    simp only [finTM2StepN]
+    exact ih (finTM2Step tm c)
+
+/-- Bridge from `TM2OutputsInTime` to `finTM2StepN`: if `tm` outputs `out` within `m` steps,
+then the padded run at time `m` is `haltList tm out`. -/
+theorem finTM2StepN_of_outputsInTime (tm : FinTM2) (l : List (tm.Γ tm.k₀))
+    (out : List (tm.Γ tm.k₁)) (m : ℕ) (h : TM2OutputsInTime tm l (some out) m) :
+    finTM2StepN tm m (initList tm l) = haltList tm out := by
+  rcases h with ⟨⟨steps, hiter⟩, hle⟩
+  have h1 := finTM2StepN_eq_of_iterate tm steps (initList tm l) (haltList tm out) hiter
+  have hadd : steps + (m - steps) = m := Nat.add_sub_of_le hle
+  rw [← hadd]
+  erw [finTM2StepN_add, h1, finTM2StepN_haltList]
+
+/-- Width bound from `initList tm l` (safe whether `tm.k₀ = tm.k₁` or `tm.k₀ ≠ tm.k₁`). -/
+theorem finTM2_width_le_initList (tm : FinTM2) (t : ℕ) (l : List (tm.Γ tm.k₀)) :
+    ((finTM2StepN tm t (initList tm l)).stk tm.k₀).length +
+      ((finTM2StepN tm t (initList tm l)).stk tm.k₁).length ≤
+      2 * l.length + 2 * t * finTM2MaxPush tm := by
+  have hw := finTM2_width_le tm t (initList tm l)
+  have hk₀ : ((initList tm l).stk tm.k₀).length = l.length := by
+    simp [initList]
+  have hk₁ : ((initList tm l).stk tm.k₁).length ≤ l.length := by
+    by_cases h : tm.k₁ = tm.k₀
+    · simp [initList, h]
+      have hlen : ∀ {α β : Type} (heq : α = β) (x : List α),
+          (cast (congrArg List heq) x).length = x.length := by
+        rintro α _ rfl x; rfl
+      rw [hlen (congrArg tm.Γ h.symm)]
+    · simp [initList, h]
+  omega
+
 end PostMillenniumProblems.Complexity
