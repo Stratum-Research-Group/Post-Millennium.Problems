@@ -143,6 +143,31 @@ theorem elevenEighths_implies_b2Plus_b2Minus_ge (inv : FourManifoldInvariants)
     rw [hsig] at h118' ⊢
     exact ⟨by omega, by omega⟩
 
+/-- Connected sum of intersection-form invariants: $b_2^\pm$ add, and the form is even
+iff both summands are even. -/
+def connectedSum (inv₁ inv₂ : FourManifoldInvariants) : FourManifoldInvariants where
+  b2Plus := inv₁.b2Plus + inv₂.b2Plus
+  b2Minus := inv₁.b2Minus + inv₂.b2Minus
+  isEven := inv₁.isEven && inv₂.isEven
+
+theorem b2_connectedSum (inv₁ inv₂ : FourManifoldInvariants) :
+    (connectedSum inv₁ inv₂).b2 = inv₁.b2 + inv₂.b2 := by
+  simp [b2, connectedSum]; omega
+
+theorem signature_connectedSum (inv₁ inv₂ : FourManifoldInvariants) :
+    (connectedSum inv₁ inv₂).signature = inv₁.signature + inv₂.signature := by
+  simp [signature, connectedSum]; omega
+
+/-- The $\frac{11}{8}$-inequality is preserved under connected sum. -/
+theorem satisfiesElevenEighths_connectedSum {inv₁ inv₂ : FourManifoldInvariants}
+    (h₁ : inv₁.satisfiesElevenEighths) (h₂ : inv₂.satisfiesElevenEighths) :
+    (connectedSum inv₁ inv₂).satisfiesElevenEighths := by
+  unfold satisfiesElevenEighths at *
+  rw [b2_connectedSum, signature_connectedSum]
+  have h_abs : |inv₁.signature + inv₂.signature| ≤ |inv₁.signature| + |inv₂.signature| :=
+    abs_add_le _ _
+  omega
+
 end FourManifoldInvariants
 
 section ProblemStatement
