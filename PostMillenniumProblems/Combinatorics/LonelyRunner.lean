@@ -497,18 +497,24 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
   have habsR : (q : ℝ) ≤ ((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| := by
     exact_mod_cast habs
   rw [div_le_iff₀ hkR]
-  calc (1 : ℝ) = (q : ℝ) / (q : ℝ) := (div_self hqR.ne').symm
-    _ ≤ (((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)|) / (q : ℝ) :=
-        div_le_div_of_nonneg_right habsR hqR.le
-    _ = ((k : ℝ) + 1) * |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
-        have key : |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / (q : ℝ)
-            = |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
-          calc |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / (q : ℝ)
-              = |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / |(q : ℝ)| := by rw [abs_of_pos hqR]
-            _ = |((p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)) / (q : ℝ)| := (abs_div _ _).symm
-            _ = |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
-                congr 1
-                field_simp
-        rw [mul_div_assoc, key]
+  have key : |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / (q : ℝ)
+      = |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
+    calc |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / (q : ℝ)
+        = |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / |(q : ℝ)| := by rw [abs_of_pos hqR]
+      _ = |((p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)) / (q : ℝ)| := (abs_div _ _).symm
+      _ = |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
+          have h : ((p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)) / (q : ℝ)
+              = ((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ) := by
+            field_simp
+          rw [h]
+  have h2 : (((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)|) / (q : ℝ)
+      = ((k : ℝ) + 1) * |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
+    rw [mul_div_assoc, key]
+  have h1 : (q : ℝ) / (q : ℝ)
+      ≤ (((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)|) / (q : ℝ) :=
+    div_le_div_of_nonneg_right habsR hqR.le
+  rw [div_self hqR.ne'] at h1
+  rw [h2] at h1
+  nlinarith [h1]
 
 end PostMillenniumProblems.Combinatorics
