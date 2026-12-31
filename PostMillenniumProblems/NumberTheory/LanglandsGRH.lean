@@ -285,4 +285,30 @@ theorem dirichletLZeroSet_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN : M
   · have hs1 : s ≠ 1 := by intro h; rw [h] at h1; simp at h1
     rw [DirichletCharacter.LFunction_changeLevel hMN χ (.inr hs1), hs0, zero_mul]
 
+/-- Every Dirichlet character `χ` has the same nontrivial zeros in `0 < Re s < 1` as its
+associated primitive character `χ.primitiveCharacter`. -/
+theorem dirichletLZeroSet_eq_primitive {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
+    [NeZero χ.conductor] :
+    dirichletLZeroSet χ = dirichletLZeroSet χ.primitiveCharacter := by
+  have h := dirichletLZeroSet_changeLevel χ.conductor_dvd_level χ.primitiveCharacter
+  rwa [DirichletCharacter.changeLevel_primitiveCharacter] at h
+
+/-- **General functional-equation symmetry of `dirichletLZeroSet`:** for any Dirichlet
+character `χ` (not necessarily primitive), `s ↦ 1 - s` maps `dirichletLZeroSet χ` into
+`dirichletLZeroSet χ⁻¹`. -/
+theorem dirichletLZeroSet_symm_general {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
+    {s : ℂ} (hs : s ∈ dirichletLZeroSet χ) :
+    1 - s ∈ dirichletLZeroSet χ⁻¹ := by
+  haveI : NeZero χ.conductor := ⟨fun h => NeZero.ne N (eq_zero_of_zero_dvd (h ▸ χ.conductor_dvd_level))⟩
+  haveI : NeZero χ⁻¹.conductor := ⟨fun h => NeZero.ne N (eq_zero_of_zero_dvd (h ▸ χ⁻¹.conductor_dvd_level))⟩
+  rw [dirichletLZeroSet_eq_primitive χ] at hs
+  have hsym := dirichletLZeroSet_symm (DirichletCharacter.primitiveCharacter_isPrimitive χ) hs
+  have hprim_inv : (χ⁻¹).primitiveCharacter =
+      DirichletCharacter.changeLevel (dvd_of_eq χ.conductor_inv.symm) (χ.primitiveCharacter)⁻¹ := by
+    apply DirichletCharacter.changeLevel_injective χ⁻¹.conductor_dvd_level
+    rw [DirichletCharacter.changeLevel_primitiveCharacter, map_inv, map_inv,
+      ← DirichletCharacter.changeLevel_trans, DirichletCharacter.changeLevel_primitiveCharacter]
+  rw [dirichletLZeroSet_eq_primitive χ⁻¹, hprim_inv]
+  rwa [dirichletLZeroSet_changeLevel]
+
 end PostMillenniumProblems.NumberTheory
