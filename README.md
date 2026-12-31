@@ -1,4 +1,20 @@
+<p align="center">
+  <img src="assets/post_millennium_problems_logo.jpg" alt="Post-Millennium Problems — Stratum Research Group" width="700" />
+</p>
+
 # Post-Millennium Problems
+
+**Formalization of Post-Millennium Problems in Lean 4 & Mathlib**  
+*Developed and maintained by **Stratum Research Group**.*
+
+[![Lean 4](https://img.shields.io/badge/Lean-4-blue.svg)](lean-toolchain)
+[![Mathlib4](https://img.shields.io/badge/Mathlib-4-3776AB.svg)](lakefile.toml)
+[![Problems](https://img.shields.io/badge/Problems-7%20Millennium%20Targets-2ea44f.svg)](problems/)
+[![Organization](https://img.shields.io/badge/Owner-Stratum%20Research%20Group-black.svg)](https://github.com/Stratum-Research-Group/Post-Millennium.Problems)
+
+---
+
+## Overview
 
 Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post-Millennium Problems](https://johncarlosbaez.wordpress.com/2026/12/21/post-millennium-problems/) series. The repository begins with the quadric cone Weil divisor class group witness (related to algebraic cycles / motives).
 
