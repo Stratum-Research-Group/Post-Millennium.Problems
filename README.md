@@ -14,6 +14,8 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 6. **Geography and Botany of Smooth 4-Manifolds** — [`problems/smooth-4-manifolds-geography-botany.md`](problems/smooth-4-manifolds-geography-botany.md) (*nothing*)
 7. **P vs NP Successor** — [`problems/p-vs-np-successor.md`](problems/p-vs-np-successor.md) (*pending Baez's 7th post*)
 
+![Post-Millennium Problems](post-millennium-matrix.png)
+
 ### Supporting Formalizations
 
 - **Weil Divisor Class Group of the Quadric Cone** — [`problems/weil-divisor-class-group-quadric-cone.md`](problems/weil-divisor-class-group-quadric-cone.md) (*partial proof*)
