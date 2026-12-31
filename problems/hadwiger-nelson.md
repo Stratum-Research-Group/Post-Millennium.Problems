@@ -10,7 +10,7 @@ Currently $5 \le \chi(\mathbb{R}^2, 1) \le 7$; de Grey's 2018 construction of a 
 
 ## Current State
 
-**Statement formalised with $4 \le \chi(\mathbb{R}^2, 1) \le 7$ proved** (`not_two_colorable`, `not_three_colorable` via the Moser spindle, `seven_colorable` via a 7-coloring of the hexagonal lattice, `four_le_of_HadwigerNelsonChromaticNumber` and `le_seven_of_HadwigerNelsonChromaticNumber`, plus `five_le_of_finite_non_four_colorable`, which reduces the lower bound of 5 to exhibiting a finite configuration with no proper 4-coloring, and the soundness-proved RUP clausal unsatisfiability checker `checkRUP` / `checkRUP_unsat`, all `sorry`-free). Supplying that configuration (e.g. Parts's 449-vertex 5-chromatic graph or de Grey's 1581-vertex graph), its unit-distance edge verification, and its RUP/DRAT proof certificate remains open.
+**Statement formalised with $4 \le \chi(\mathbb{R}^2, 1) \le 7$ proved** (`not_two_colorable`, `not_three_colorable` via the Moser spindle, `seven_colorable` via a 7-coloring of the hexagonal lattice, `four_le_of_HadwigerNelsonChromaticNumber` and `le_seven_of_HadwigerNelsonChromaticNumber`, plus `five_le_of_finite_non_four_colorable`, which reduces the lower bound of 5 to exhibiting a finite configuration with no proper 4-coloring, and the soundness-proved RUP/DRAT clausal unsatisfiability checkers `checkRUP` / `checkRUP_unsat` and `checkDRAT` / `checkDRAT_unsat`, all `sorry`-free). Supplying that configuration (e.g. Parts's 449-vertex 5-chromatic graph or de Grey's 1581-vertex graph), its unit-distance edge verification, and its RUP/DRAT proof certificate remains open.
 
 ## What Would Have to Be True to Finish
 
