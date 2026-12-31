@@ -7,6 +7,7 @@ import Mathlib.Data.Complex.Basic
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -162,5 +163,14 @@ Euler product theorem for Dirichlet `L`-series. -/
 theorem dirichletCharModel_reciprocityOnConvergence (N : ℕ) :
     LanglandsReciprocityOnConvergence (dirichletCharModel N) :=
   fun χ => ⟨χ, fun s hs => dirichletCharModel_reciprocity χ hs⟩
+
+/-- Mathlib's meromorphic continuation `DirichletCharacter.LFunction χ s` agrees with both
+the Dirichlet `L`-series and the Euler product over primes on `1 < Re s`. -/
+theorem dirichletCharLFunction_eq_eulerProduct {N : ℕ} [NeZero N]
+    (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : 1 < s.re) :
+    DirichletCharacter.LFunction χ s =
+      ∏' p : Nat.Primes, (1 - χ p * (p : ℂ) ^ (-s))⁻¹ := by
+  rw [DirichletCharacter.LFunction_eq_LSeries χ hs]
+  exact (DirichletCharacter.LSeries_eulerProduct_tprod χ hs).symm
 
 end PostMillenniumProblems.NumberTheory
