@@ -729,31 +729,48 @@ theorem embedZ42_sub (a b : Fin 12 → ℤ) :
     rw [← Complex.sub_im, hsub]
   exact Prod.ext hre him
 
+/-- Cyclotomic polynomial `Φ₄₂(X)` over `ℤ`. -/
+noncomputable def phi42 : Polynomial ℤ :=
+  Polynomial.X ^ 12 + Polynomial.X ^ 11 - Polynomial.X ^ 9 - Polynomial.X ^ 8 +
+    Polynomial.X ^ 6 - Polynomial.X ^ 4 - Polynomial.X ^ 3 + Polynomial.X + 1
+
+/-- One reduction step modulo `Φ₄₂` at degree `deg`. -/
+noncomputable def z42PolyStep (deg : ℕ) (p : Polynomial ℤ) : Polynomial ℤ :=
+  p - Polynomial.C (p.coeff deg) * Polynomial.X ^ (deg - 12) * phi42
+
+/-- Fuel-driven reduction of `p` from `deg` down `n` steps modulo `Φ₄₂`. -/
+noncomputable def z42PolyReduceAux : ℕ → ℕ → Polynomial ℤ → Polynomial ℤ
+  | 0, _, p => p
+  | n + 1, deg, p => z42PolyReduceAux n (deg - 1) (z42PolyStep deg p)
+
+/-- Convert `s21 : Fin 21 → ℤ` to `Polynomial ℤ`. -/
+noncomputable def z42ToPoly (s21 : Fin 21 → ℤ) : Polynomial ℤ :=
+  ∑ i : Fin 21, Polynomial.C (s21 i) * Polynomial.X ^ (i : ℕ)
+
 /-- Computable check that `∑ k l, d k * d l * ζ₄₂^(k + 42 - l) = 2401` by reducing
 mod `ζ₄₂^21 = -1` and `Φ₄₂(ζ₄₂) = 0`. -/
-def z42NormSqEq49Sq (d : Fin 12 → ℤ) : Bool :=
+noncomputable def z42NormSqEq49Sq (d : Fin 12 → ℤ) : Bool :=
   let s42 : Fin 42 → ℤ := fun m =>
     ∑ k : Fin 12, ∑ l : Fin 12, if (k.1 + 42 - l.1) % 42 == m.1 then d k * d l else 0
   let s21 : Fin 21 → ℤ := fun m => s42 ⟨m.1, by omega⟩ - s42 ⟨m.1 + 21, by omega⟩
-  -- Reduce degree 20 down to degree 11 using Φ₄₂(X) = X¹² + X¹¹ - X⁹ - X⁸ + X⁶ - X⁴ - X³ + X + 1
-  let rec reduce (deg : ℕ) (p : Fin 21 → ℤ) : Fin 21 → ℤ :=
-    if h : deg < 12 then p
-    else if h21 : 21 ≤ deg then p
-    else
-      let c := p ⟨deg, by omega⟩
-      let p' : Fin 21 → ℤ := fun i =>
-        if i.1 == deg then 0
-        else if i.1 == deg - 1 then p i - c
-        else if i.1 == deg - 3 then p i + c
-        else if i.1 == deg - 4 then p i + c
-        else if i.1 == deg - 6 then p i - c
-        else if i.1 == deg - 8 then p i + c
-        else if i.1 == deg - 9 then p i + c
-        else if i.1 == deg - 11 then p i - c
-        else if i.1 == deg - 12 then p i - c
-        else p i
-      reduce (deg - 1) p'
-  let res := reduce 20 s21
-  decide (res ⟨0, by omega⟩ == 2401 ∧ ∀ i : Fin 21, i.1 ≠ 0 → res i == 0)
+  let res := z42PolyReduceAux 9 20 (z42ToPoly s21)
+  decide (res = Polynomial.C 2401)
+
+private lemma phi42_eval : phi42.eval₂ (Int.castRingHom ℂ) ζ₄₂ = 0 := by
+  simpa [phi42] using phi42_root
+
+private lemma z42PolyStep_eval (deg : ℕ) (p : Polynomial ℤ) :
+    (z42PolyStep deg p).eval₂ (Int.castRingHom ℂ) ζ₄₂ =
+      p.eval₂ (Int.castRingHom ℂ) ζ₄₂ := by
+  simp [z42PolyStep, phi42_eval, mul_assoc]
+
+private lemma z42PolyReduceAux_eval (n deg : ℕ) (p : Polynomial ℤ) :
+    (z42PolyReduceAux n deg p).eval₂ (Int.castRingHom ℂ) ζ₄₂ =
+      p.eval₂ (Int.castRingHom ℂ) ζ₄₂ := by
+  induction n generalizing deg p with
+  | zero => rfl
+  | succ k ih =>
+    simp only [z42PolyReduceAux]
+    rw [ih, z42PolyStep_eval]
 
 end PostMillenniumProblems.Combinatorics
