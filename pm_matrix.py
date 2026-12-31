@@ -60,7 +60,7 @@ ROWS = [
  ("Topology", "surgery & K-theory",
   "Novikov Conjecture", "higher signatures are homotopy invariants",
   "—", "Statement shape formalised",
-  "HigherSignatureModel and NovikovConjecture stated"),
+  "HigherSignatureModel, NovikovConjecture, and novikov_implies_signature_homotopy_invariant"),
  ("Topology", "smooth 4-manifolds",
   "Smooth Poincaré Conjecture in 4D", "every smooth homotopy 4-sphere is S^4",
   "Poincaré Conjecture", "Statement shape formalised",

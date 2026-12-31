@@ -12,7 +12,7 @@ Generalizes the Hirzebruch signature theorem and homotopy invariance of the ordi
 
 ## Current State
 
-**Statement shape formalised** (`HigherSignatureModel` and `NovikovConjecture` in `NovikovConjecture.lean`, with `CohomologyClass`, `ClassifyingMap`, `higherSig`, and `isHomotopyEquiv` as unconstrained parameters, `sorry`-free).
+**Statement shape formalised** (`HigherSignatureModel`, `NovikovConjecture`, and `novikov_implies_signature_homotopy_invariant` in `NovikovConjecture.lean`, with `CohomologyClass`, `ClassifyingMap`, `higherSig`, `isHomotopyEquiv`, and `signature` as model parameters, `sorry`-free).
 
 ## What Would Have to Be True to Finish
 
