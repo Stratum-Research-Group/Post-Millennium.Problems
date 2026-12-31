@@ -50,6 +50,11 @@ theorem collatz_verified_le_20 :
     ∀ n : ℕ, 1 ≤ n → n ≤ 20 → ∃ k ≤ 25, collatzIter n k = 1 := by
   decide
 
+/-- Verified finite range: every `1 ≤ n ≤ 26` reaches `1` within `25` steps. -/
+theorem collatz_verified_le_26 :
+    ∀ n : ℕ, 1 ≤ n → n ≤ 26 → ∃ k ≤ 25, collatzIter n k = 1 := by
+  decide
+
 /-- Every power of two `2 ^ k` reaches `1` in `k` Collatz steps. -/
 theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
   induction k with
