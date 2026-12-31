@@ -1,11 +1,22 @@
 # Post-Millennium Problems
 
-Formalization of Post-Millennium Problems in Lean 4. The repository begins with the quadric cone Weil divisor class group problem.
+Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post-Millennium Problems](https://johncarlosbaez.wordpress.com/2026/12/21/post-millennium-problems/) series. The repository begins with the quadric cone Weil divisor class group witness (related to algebraic cycles / motives).
+
+> **Note on Baez's rules:** Per John Baez's announcement, a Lean proof alone does not count as a solution to a Post-Millennium Problem; a refereed, human-readable paper accepted by experts is required. This repository formalizes problem statements and supporting/related results in Lean 4.
 
 ## Post-Millennium Problems
 
-1. **Weil Divisor Class Group of the Quadric Cone** — [`problems/weil-divisor-class-group-quadric-cone.md`](problems/weil-divisor-class-group-quadric-cone.md) (*partial proof*)
-2. **Additional problems** — to be added as formalizations are prepared.
+1. **Langlands Reciprocity and the Grand Riemann Hypothesis** — [`problems/langlands-reciprocity-grand-riemann-hypothesis.md`](problems/langlands-reciprocity-grand-riemann-hypothesis.md) (*nothing*)
+2. **Bloch–Kato Conjecture** — [`problems/bloch-kato.md`](problems/bloch-kato.md) (*nothing*)
+3. **Grothendieck's Pure Motives** — [`problems/grothendieck-pure-motives.md`](problems/grothendieck-pure-motives.md) (*supporting witness: quadric cone*)
+4. **Confinement and Chiral Symmetry Breaking** — [`problems/confinement-chiral-symmetry-breaking.md`](problems/confinement-chiral-symmetry-breaking.md) (*nothing*)
+5. **The Zeroth Law of Turbulence** — [`problems/zeroth-law-of-turbulence.md`](problems/zeroth-law-of-turbulence.md) (*nothing*)
+6. **Geography and Botany of Smooth 4-Manifolds** — [`problems/smooth-4-manifolds-geography-botany.md`](problems/smooth-4-manifolds-geography-botany.md) (*nothing*)
+7. **P vs NP Successor** — [`problems/p-vs-np-successor.md`](problems/p-vs-np-successor.md) (*pending Baez's 7th post*)
+
+### Supporting Formalizations
+
+- **Weil Divisor Class Group of the Quadric Cone** — [`problems/weil-divisor-class-group-quadric-cone.md`](problems/weil-divisor-class-group-quadric-cone.md) (*partial proof*)
 
 ## Contents
 
