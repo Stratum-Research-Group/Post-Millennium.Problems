@@ -10,15 +10,13 @@ The quadric cone is normal (hence regular in codimension one) but not a UFD. It 
 
 ## Current State
 
-**Partial proof** in [`PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean`](../PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean):
+**Proved (`sorry`-free)** in [`PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean`](../PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean):
 
-- **Proved (`sorry`-free):** `mem_quadricCone_iff_fixed`, `IsIntegrallyClosed QuadricCone`, `IsRegularInCodimensionOne QuadricCone`, `coneP_isPrime`, `coneP_not_isPrincipal`, `coneP_height_eq_one`, and `two_smul_coneP_eq_zero`.
-- **Open (`sorry`):** `regularPrincipalDivisor_eq_zero_imp_const` and `nontrivial_weilDivisorClassGroup_quadricCone`.
+- `mem_quadricCone_iff_fixed`, `IsIntegrallyClosed QuadricCone`, `IsRegularInCodimensionOne QuadricCone`, `coneP_isPrime`, `coneP_not_isPrincipal`, `coneP_height_eq_one`, `regularPrincipalDivisor_coneX`, `two_smul_coneP_eq_zero`, `regularPrincipalDivisor_eq_zero_imp_const`, and `nontrivial_weilDivisorClassGroup_quadricCone`.
 
 ## What Remains to Finish
 
-1. Close `regularPrincipalDivisor_eq_zero_imp_const`: show that if `regularPrincipalDivisor g = 0` for $g = p/q$ coprime in $\mathbb{Q}[u, v]$, then $p^2, q^2 \in \mathrm{QuadricCone}$ cannot have a prime factor $h$ (which would yield a height-1 prime $Q_h = (h) \cap \mathrm{QuadricCone}$ with nonzero order), so $p, q \in \mathbb{Q}[u, v]^\times = \mathbb{Q}^\times$.
-2. Close `nontrivial_weilDivisorClassGroup_quadricCone`: deduce from `regularPrincipalDivisor f = [coneP]` and `two_smul_coneP_eq_zero` that $(f/u)^2 = c \in \mathbb{Q}^\times$ in $\mathrm{Frac}(\mathbb{Q}[u, v])$, contradicting anti-invariance under $(u, v) \mapsto (-u, -v)$.
+Nothing; all declarations in `QuadricCone.lean` are proved without `sorry`.
 
 ## Lean File
 

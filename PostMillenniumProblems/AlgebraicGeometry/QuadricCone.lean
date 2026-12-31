@@ -698,16 +698,90 @@ lemma regularOrderAt_algebraMap (P : Ideal QuadricCone) [P.IsPrime] (hheight : P
   change ((nr + nd2 : ℕ) : ℤ) - (nd2 : ℤ) = (nr : ℤ)
   omega
 
-/-- `div(coneX) = 2 • [coneP]`, so `2 • [coneP] = 0` in `WeilDivisorClassGroup QuadricCone`. -/
-theorem two_smul_coneP_eq_zero :
-    (2 : ℤ) • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) : WeilDivisorClassGroup QuadricCone) = 0 := by
-  have h2 : (2 : ℤ) • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) :
-      WeilDivisorClassGroup QuadricCone) =
-      QuotientAddGroup.mk (Finsupp.single coneP_prime 2) := by
-    rw [← QuotientAddGroup.mk_zsmul, Finsupp.smul_single, smul_eq_mul, mul_one]
-  rw [h2, QuotientAddGroup.eq_zero_iff]
-  apply AddSubgroup.subset_closure
-  refine ⟨coneX_unit, Finsupp.ext fun Q => ?_⟩
+lemma regularOrderAt_mul (P : Ideal QuadricCone) [P.IsPrime] (hheight : P.height = 1)
+    (u v : (FractionRing QuadricCone)ˣ) :
+    regularOrderAt P hheight (u * v) = regularOrderAt P hheight u + regularOrderAt P hheight v := by
+  haveI : IsDiscreteValuationRing (Localization.AtPrime P) :=
+    IsRegularInCodimensionOne.dvr_at_heightOne P hheight
+  simp only [regularOrderAt]
+  set ndu := Classical.choose (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) u.val)
+  set ndv := Classical.choose (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) v.val)
+  set nduv := Classical.choose (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) (u * v).val)
+  have hu : IsLocalization.mk' (FractionRing QuadricCone) ndu.1 ndu.2 = u.val :=
+    Classical.choose_spec (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) u.val)
+  have hv : IsLocalization.mk' (FractionRing QuadricCone) ndv.1 ndv.2 = v.val :=
+    Classical.choose_spec (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) v.val)
+  have huv : IsLocalization.mk' (FractionRing QuadricCone) nduv.1 nduv.2 = (u * v).val :=
+    Classical.choose_spec (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) (u * v).val)
+  have h_eq : nduv.1 * ndu.2.val * ndv.2.val = ndu.1 * ndv.1 * nduv.2.val := by
+    apply IsFractionRing.injective QuadricCone (FractionRing QuadricCone)
+    simp only [map_mul]
+    have h1 := IsLocalization.mk'_spec (FractionRing QuadricCone) ndu.1 ndu.2
+    have h2 := IsLocalization.mk'_spec (FractionRing QuadricCone) ndv.1 ndv.2
+    have h3 := IsLocalization.mk'_spec (FractionRing QuadricCone) nduv.1 nduv.2
+    rw [hu] at h1; rw [hv] at h2; rw [huv, Units.val_mul] at h3
+    calc algebraMap _ _ nduv.1 * algebraMap _ _ ndu.2.val * algebraMap _ _ ndv.2.val
+        = (u.val * v.val * algebraMap _ _ nduv.2.val) * algebraMap _ _ ndu.2.val *
+            algebraMap _ _ ndv.2.val := by rw [h3]
+      _ = (u.val * algebraMap _ _ ndu.2.val) * (v.val * algebraMap _ _ ndv.2.val) *
+            algebraMap _ _ nduv.2.val := by ring
+      _ = algebraMap _ _ ndu.1 * algebraMap _ _ ndv.1 * algebraMap _ _ nduv.2.val := by
+            rw [h1, h2]
+  have h_nz : ∀ x : QuadricCone, x ≠ 0 → algebraMap QuadricCone (Localization.AtPrime P) x ≠ 0 :=
+    fun x hx => IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors (Localization.AtPrime P)
+      P.primeCompl_le_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hx)
+  have hu1 : ndu.1 ≠ 0 := fun h0 => u.ne_zero (by rw [← hu, h0, IsLocalization.mk'_zero])
+  have hv1 : ndv.1 ≠ 0 := fun h0 => v.ne_zero (by rw [← hv, h0, IsLocalization.mk'_zero])
+  have huv1 : nduv.1 ≠ 0 := fun h0 => (u * v).ne_zero (by rw [← huv, h0, IsLocalization.mk'_zero])
+  obtain ⟨au1, hau1⟩ := WithTop.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr (h_nz ndu.1 hu1))
+  obtain ⟨au2, hau2⟩ := WithTop.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr
+      (h_nz ndu.2.val (nonZeroDivisors.ne_zero ndu.2.property)))
+  obtain ⟨av1, hav1⟩ := WithTop.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr (h_nz ndv.1 hv1))
+  obtain ⟨av2, hav2⟩ := WithTop.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr
+      (h_nz ndv.2.val (nonZeroDivisors.ne_zero ndv.2.property)))
+  obtain ⟨auv1, hauv1⟩ := WithTop.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr (h_nz nduv.1 huv1))
+  obtain ⟨auv2, hauv2⟩ := WithTop.ne_top_iff_exists.mp
+    (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr
+      (h_nz nduv.2.val (nonZeroDivisors.ne_zero nduv.2.property)))
+  have h_val : (auv1 : ℕ∞) + au2 + av2 = (au1 : ℕ∞) + av1 + auv2 := by
+    have h_alg_eq : algebraMap QuadricCone (Localization.AtPrime P) nduv.1 *
+          algebraMap QuadricCone (Localization.AtPrime P) ndu.2.val *
+          algebraMap QuadricCone (Localization.AtPrime P) ndv.2.val =
+        algebraMap QuadricCone (Localization.AtPrime P) ndu.1 *
+          algebraMap QuadricCone (Localization.AtPrime P) ndv.1 *
+          algebraMap QuadricCone (Localization.AtPrime P) nduv.2.val := by
+      simp only [← map_mul, h_eq]
+    have h_add := congrArg (IsDiscreteValuationRing.addVal (Localization.AtPrime P)) h_alg_eq
+    rw [IsDiscreteValuationRing.addVal_mul, IsDiscreteValuationRing.addVal_mul,
+      IsDiscreteValuationRing.addVal_mul, IsDiscreteValuationRing.addVal_mul] at h_add
+    rwa [← hauv1, ← hau2, ← hav2, ← hau1, ← hav1, ← hauv2] at h_add
+  norm_cast at h_val
+  rw [← hauv1, ← hauv2, ← hau1, ← hau2, ← hav1, ← hav2]
+  change ((auv1 : ℤ) - auv2) = ((au1 : ℤ) - au2) + ((av1 : ℤ) - av2)
+  omega
+
+lemma regularOrderAt_one (P : Ideal QuadricCone) [P.IsPrime] (hheight : P.height = 1) :
+    regularOrderAt P hheight 1 = 0 := by
+  haveI : IsDiscreteValuationRing (Localization.AtPrime P) :=
+    IsRegularInCodimensionOne.dvr_at_heightOne P hheight
+  have h1 : (1 : (FractionRing QuadricCone)ˣ) = Units.mk0
+      (algebraMap QuadricCone (FractionRing QuadricCone) 1)
+      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero one_ne_zero)) := by
+    ext; simp
+  rw [h1, regularOrderAt_algebraMap P hheight 1 one_ne_zero, map_one,
+    IsDiscreteValuationRing.addVal_one]
+  rfl
+
+/-- `div(coneX) = 2 • [coneP]`. -/
+lemma regularPrincipalDivisor_coneX :
+    regularPrincipalDivisor coneX_unit = Finsupp.single coneP_prime 2 := by
+  refine Finsupp.ext fun Q => ?_
   change regularOrderAt Q.asIdeal Q.height_eq_one coneX_unit = Finsupp.single coneP_prime 2 Q
   by_cases hQ : Q = coneP_prime
   · subst hQ
@@ -885,6 +959,16 @@ theorem two_smul_coneP_eq_zero :
       IsDiscreteValuationRing.addVal_eq_zero_iff.mpr hu]
     rfl
 
+/-- `2 • [coneP] = 0` in `WeilDivisorClassGroup QuadricCone`. -/
+theorem two_smul_coneP_eq_zero :
+    (2 : ℤ) • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) : WeilDivisorClassGroup QuadricCone) = 0 := by
+  have h2 : (2 : ℤ) • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) :
+      WeilDivisorClassGroup QuadricCone) =
+      QuotientAddGroup.mk (Finsupp.single coneP_prime 2) := by
+    rw [← QuotientAddGroup.mk_zsmul, Finsupp.smul_single, smul_eq_mul, mul_one]
+  rw [h2, QuotientAddGroup.eq_zero_iff]
+  exact AddSubgroup.subset_closure ⟨coneX_unit, regularPrincipalDivisor_coneX⟩
+
 attribute [local instance] UniqueFactorizationMonoid.toGCDMonoid
 
 /-- A rational function on `QuadricCone` with trivial divisor is a nonzero constant in `ℚˣ`. -/
@@ -1045,7 +1129,391 @@ theorem regularPrincipalDivisor_eq_zero_imp_const (g : (FractionRing QuadricCone
       _ = (q * (uq : MvPolynomial (Fin 2) ℚ)) ^ 2 := by rw [huq]
       _ = q ^ 2 * (uq : MvPolynomial (Fin 2) ℚ) ^ 2 := by ring
       _ = q ^ 2 := by rw [hu2, mul_one]
-  sorry
+  let p2 : QuadricCone := ⟨p ^ 2, hp2_mem⟩
+  let q2 : QuadricCone := ⟨q ^ 2, hq2_mem⟩
+  have hp_ne' : p ≠ 0 := fun h0 => hp_ne (by rw [hp, h0, mul_zero])
+  have hq_ne' : q ≠ 0 := fun h0 => hq_ne (by rw [hq, h0, mul_zero])
+  have hp2_ne : p2 ≠ 0 := fun h0 => pow_ne_zero 2 hp_ne' (congrArg Subtype.val h0)
+  have hq2_ne : q2 ≠ 0 := fun h0 => pow_ne_zero 2 hq_ne' (congrArg Subtype.val h0)
+  let p2_unit : (FractionRing QuadricCone)ˣ :=
+    Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) p2)
+      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hp2_ne))
+  let q2_unit : (FractionRing QuadricCone)ˣ :=
+    Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) q2)
+      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hq2_ne))
+  have hg2_eq : g ^ 2 * q2_unit = p2_unit := by
+    apply Units.ext
+    apply hφ_inj
+    simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, p2_unit, q2_unit,
+      Units.val_mk0, IsFractionRing.lift_algebraMap]
+    have h_pq : φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q =
+        algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p := by
+      have h_d : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) d ≠ 0 :=
+        IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hd_ne)
+      have h_mul : φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+          (d * q) = algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+          (d * p) := by
+        rw [← hp, ← hq, ← hnd]
+        exact IsLocalization.mk'_spec (FractionRing (MvPolynomial (Fin 2) ℚ)) nd.1 nd.2
+      rw [map_mul, map_mul] at h_mul
+      exact mul_left_cancel₀ h_d (by linear_combination h_mul)
+    have hq2_eq : incl q2 =
+        (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q) ^ 2 :=
+      map_pow (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))) q 2
+    have hp2_eq : incl p2 =
+        (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p) ^ 2 :=
+      map_pow (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))) p 2
+    rw [IsFractionRing.lift_algebraMap, IsFractionRing.lift_algebraMap, hq2_eq, hp2_eq, ← h_pq]
+    ring
+  -- Helper: if `h` is irreducible in `ℚ[u, v]`, `Q_h = (h) ∩ QuadricCone` is a height-1 prime,
+  -- so `hg` rules out any irreducible `h` dividing `q` (and not `p`) or `p` (and not `q`).
+  have h_no_irr : ∀ (a b : MvPolynomial (Fin 2) ℚ)
+      (ha2 : a ^ 2 ∈ Algebra.adjoin ℚ
+        ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)))
+      (hb2 : b ^ 2 ∈ Algebra.adjoin ℚ
+        ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)))
+      (ha_ne : a ≠ 0) (hb_ne : b ≠ 0) (h_rel : IsRelPrime a b)
+      (h_ord : ∀ (Q : Ideal QuadricCone) [Q.IsPrime] (hQ : Q.height = 1),
+        regularOrderAt Q hQ (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) ⟨a ^ 2, ha2⟩)
+          (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+            (mem_nonZeroDivisors_of_ne_zero (fun h0 => pow_ne_zero 2 ha_ne (congrArg Subtype.val h0))))) =
+        regularOrderAt Q hQ (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) ⟨b ^ 2, hb2⟩)
+          (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+            (mem_nonZeroDivisors_of_ne_zero (fun h0 => pow_ne_zero 2 hb_ne (congrArg Subtype.val h0)))))),
+      IsUnit b := by
+    intro a b ha2 hb2 ha_ne hb_ne h_rel h_ord
+    by_contra hb_nu
+    obtain ⟨h, h_irr, h_dvd_b⟩ := WfDvdMonoid.exists_irreducible_factor hb_nu hb_ne
+    have h_prime : Prime h := UniqueFactorizationMonoid.irreducible_iff_prime.mp h_irr
+    have h_ndvd_a : ¬ h ∣ a := fun hda => h_irr.not_isUnit (h_rel hda h_dvd_b)
+    let Q_h : Ideal QuadricCone := (Ideal.span {h}).comap (Subalgebra.val _).toRingHom
+    haveI hQ_prime : Q_h.IsPrime := by
+      haveI : (Ideal.span {h}).IsPrime := (Ideal.span_singleton_prime h_prime.ne_zero).mpr h_prime
+      exact Ideal.IsPrime.comap (Subalgebra.val _).toRingHom
+    have hQ_ht : Q_h.height = 1 := by
+      have h_hc_mem : h * coneSignInv h ∈
+          Algebra.adjoin ℚ ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)) := by
+        rw [mem_quadricCone_iff_fixed, map_mul, h_inv_id, mul_comm]
+      let hc : QuadricCone := ⟨h * coneSignInv h, h_hc_mem⟩
+      have h_hc_ne : hc ≠ 0 := fun h0 => by
+        have h0' : h * coneSignInv h = 0 := congrArg Subtype.val h0
+        rcases mul_eq_zero.mp h0' with h1 | h2
+        · exact h_prime.ne_zero h1
+        · exact h_prime.ne_zero (by simpa [h_inv_id] using congrArg coneSignInv h2)
+      have hQ_ne_bot : Q_h ≠ ⊥ := fun h0 => by
+        have h_in : hc ∈ Q_h := by
+          dsimp only [Q_h]
+          erw [Ideal.mem_comap, Ideal.mem_span_singleton]
+          exact dvd_mul_right h _
+        rw [h0, Ideal.mem_bot] at h_in
+        exact h_hc_ne h_in
+      have h1 : 1 ≤ Q_h.height := by
+        rw [PrimeSpectrum.height_eq_orderHeight ⟨Q_h, hQ_prime⟩]
+        by_contra hlt
+        rw [not_le, Order.lt_one_iff, Order.height_eq_zero] at hlt
+        have h_lt : (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum QuadricCone) < ⟨Q_h, hQ_prime⟩ :=
+          lt_of_le_of_ne (show (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum QuadricCone) ≤
+            ⟨Q_h, hQ_prime⟩ from bot_le) (fun h0 => hQ_ne_bot (congrArg PrimeSpectrum.asIdeal h0).symm)
+        exact not_le_of_gt h_lt (hlt h_lt.le)
+      have hle : Q_h.height ≤ 1 := by
+        rw [PrimeSpectrum.height_eq_orderHeight ⟨Q_h, hQ_prime⟩, Order.height_le_iff]
+        intro s hs
+        by_contra h_len
+        rw [not_le] at h_len
+        norm_cast at h_len
+        let Q := s ⟨1, by omega⟩
+        have hQ_bot : (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum QuadricCone) < Q := by
+          refine lt_of_le_of_lt (show (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum QuadricCone) ≤
+            s ⟨0, by omega⟩ from bot_le) ?_
+          exact s.strictMono (Fin.mk_lt_mk.mpr (by omega))
+        have hQ_lt : Q < ⟨Q_h, hQ_prime⟩ :=
+          lt_of_lt_of_le (s.strictMono (Fin.mk_lt_mk.mpr (by omega))) hs
+        obtain ⟨f, hfQ, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+          (fun h0 => hQ_bot.ne' (PrimeSpectrum.ext h0))
+        have hfQ_h : f ∈ Q_h := (show Q.asIdeal ≤ Q_h from hQ_lt.le) hfQ
+        have hf_val0 : f.val ≠ 0 := fun h0 => hf0 (Subtype.ext h0)
+        have h_fin : FiniteMultiplicity h f.val :=
+          FiniteMultiplicity.of_prime_left h_prime hf_val0
+        let k := multiplicity h f.val
+        obtain ⟨r, hfr, hr_ndvd⟩ := h_fin.exists_eq_pow_mul_and_not_dvd
+        have hk_pos : 1 ≤ k := by
+          by_contra hk0
+          rw [not_le, Nat.lt_one_iff] at hk0
+          change f.val = h ^ k * r at hfr
+          rw [hk0, pow_zero, one_mul] at hfr
+          dsimp only [Q_h] at hfQ_h
+          erw [Ideal.mem_comap, Ideal.mem_span_singleton] at hfQ_h
+          exact hr_ndvd (hfr ▸ hfQ_h)
+        have hQ_le : Q_h ≤ Q.asIdeal := by
+          by_cases h_assoc : Associated h (coneSignInv h)
+          · have hh2_mem : h ^ 2 ∈ Algebra.adjoin ℚ
+                ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)) := by
+              rw [mem_quadricCone_iff_fixed]
+              obtain ⟨uh, huh⟩ := h_assoc
+              have huh_s := congrArg coneSignInv huh
+              rw [map_mul, h_inv_id] at huh_s
+              have huh_fix : coneSignInv (uh : MvPolynomial (Fin 2) ℚ) =
+                  (uh : MvPolynomial (Fin 2) ℚ) := by
+                have hdeg : (uh : MvPolynomial (Fin 2) ℚ).totalDegree = 0 :=
+                  (MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp uh.isUnit).2
+                rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hdeg]
+                simp [coneSignInv]
+              rw [huh_fix] at huh_s
+              have huh2 : h * (uh : MvPolynomial (Fin 2) ℚ) ^ 2 = h := by
+                calc h * (uh : MvPolynomial (Fin 2) ℚ) ^ 2
+                    = (h * (uh : MvPolynomial (Fin 2) ℚ)) * (uh : MvPolynomial (Fin 2) ℚ) := by ring
+                  _ = coneSignInv h * (uh : MvPolynomial (Fin 2) ℚ) := by rw [huh]
+                  _ = h := huh_s
+              have hu2 : (uh : MvPolynomial (Fin 2) ℚ) ^ 2 = 1 :=
+                mul_left_cancel₀ h_prime.ne_zero (by rw [huh2, mul_one])
+              calc coneSignInv (h ^ 2) = (coneSignInv h) ^ 2 := map_pow _ _ _
+                _ = (h * (uh : MvPolynomial (Fin 2) ℚ)) ^ 2 := by rw [huh]
+                _ = h ^ 2 * (uh : MvPolynomial (Fin 2) ℚ) ^ 2 := by ring
+                _ = h ^ 2 := by rw [hu2, mul_one]
+            have hr2_mem : r ^ 2 ∈ Algebra.adjoin ℚ
+                ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)) := by
+              rw [mem_quadricCone_iff_fixed]
+              have hf2 : coneSignInv (f.val ^ 2) = f.val ^ 2 := by
+                rw [map_pow, (mem_quadricCone_iff_fixed f.val).mp f.property]
+              have hh2k : coneSignInv (h ^ (2 * k)) = h ^ (2 * k) := by
+                rw [map_pow]
+                have h2_fix : coneSignInv (h ^ 2) = h ^ 2 :=
+                  (mem_quadricCone_iff_fixed (h ^ 2)).mp hh2_mem
+                calc (coneSignInv h) ^ (2 * k) = (coneSignInv (h ^ 2)) ^ k := by
+                      rw [pow_mul, map_pow]
+                  _ = (h ^ 2) ^ k := by rw [h2_fix]
+                  _ = h ^ (2 * k) := by rw [← pow_mul]
+              have h_eq : h ^ (2 * k) * coneSignInv (r ^ 2) = h ^ (2 * k) * r ^ 2 := by
+                calc h ^ (2 * k) * coneSignInv (r ^ 2)
+                    = coneSignInv (h ^ (2 * k)) * coneSignInv (r ^ 2) := by rw [hh2k]
+                  _ = coneSignInv ((h ^ k * r) ^ 2) := by rw [← map_mul]; ring_nf
+                  _ = coneSignInv (f.val ^ 2) := by rw [← hfr]
+                  _ = f.val ^ 2 := hf2
+                  _ = h ^ (2 * k) * r ^ 2 := by rw [hfr]; ring
+              exact mul_left_cancel₀ (pow_ne_zero _ h_prime.ne_zero) h_eq
+            let h2 : QuadricCone := ⟨h ^ 2, hh2_mem⟩
+            let r2 : QuadricCone := ⟨r ^ 2, hr2_mem⟩
+            have hf2_eq : f ^ 2 = h2 ^ k * r2 := by
+              apply Subtype.ext
+              change f.val ^ 2 = (h ^ 2) ^ k * r ^ 2
+              rw [hfr, mul_pow, ← pow_mul]
+              ring
+            have hf2Q : h2 ^ k * r2 ∈ Q.asIdeal :=
+              hf2_eq ▸ (sq f ▸ Ideal.mul_mem_left Q.asIdeal f hfQ)
+            have hh2Q : h2 ∈ Q.asIdeal := by
+              rcases Q.isPrime.mem_or_mem hf2Q with hk | hr2Q
+              · exact Q.isPrime.mem_of_pow_mem k hk
+              · exfalso
+                have hr2Qh : r2 ∈ Q_h := (show Q.asIdeal ≤ Q_h from hQ_lt.le) hr2Q
+                dsimp only [Q_h] at hr2Qh
+                erw [Ideal.mem_comap, Ideal.mem_span_singleton] at hr2Qh
+                exact hr_ndvd (h_prime.dvd_of_dvd_pow hr2Qh)
+            intro x hx
+            dsimp only [Q_h] at hx
+            erw [Ideal.mem_comap, Ideal.mem_span_singleton] at hx
+            obtain ⟨y, hy⟩ := hx
+            have hy' : x.val = h * y := hy
+            have hy2_mem : y ^ 2 ∈ Algebra.adjoin ℚ
+                ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)) := by
+              rw [mem_quadricCone_iff_fixed]
+              have hx2 : coneSignInv (x.val ^ 2) = x.val ^ 2 := by
+                rw [map_pow, (mem_quadricCone_iff_fixed x.val).mp x.property]
+              have hh2_fix : coneSignInv (h ^ 2) = h ^ 2 :=
+                (mem_quadricCone_iff_fixed (h ^ 2)).mp hh2_mem
+              have h_eq : h ^ 2 * coneSignInv (y ^ 2) = h ^ 2 * y ^ 2 := by
+                calc h ^ 2 * coneSignInv (y ^ 2)
+                    = coneSignInv (h ^ 2) * coneSignInv (y ^ 2) := by rw [hh2_fix]
+                  _ = coneSignInv ((h * y) ^ 2) := by rw [← map_mul]; ring_nf
+                  _ = coneSignInv (x.val ^ 2) := by rw [hy']
+                  _ = x.val ^ 2 := hx2
+                  _ = h ^ 2 * y ^ 2 := by rw [hy']; ring
+              exact mul_left_cancel₀ (pow_ne_zero 2 h_prime.ne_zero) h_eq
+            have hx2_eq : x ^ 2 = h2 * ⟨y ^ 2, hy2_mem⟩ := by
+              apply Subtype.ext
+              change x.val ^ 2 = h ^ 2 * y ^ 2
+              rw [hy']; ring
+            exact Q.isPrime.mem_of_pow_mem 2
+              (hx2_eq ▸ Ideal.mul_mem_right _ Q.asIdeal hh2Q)
+          · have h_prime_inv : Prime (coneSignInv h) :=
+              MulEquiv.prime_iff coneSignInv.toMulEquiv |>.mpr h_prime
+            have h_rel_inv : IsRelPrime (coneSignInv h) h := by
+              intro z hz1 hz2
+              by_contra hzu
+              obtain ⟨w, hw⟩ := hz2
+              obtain ⟨u, hu⟩ := (h_prime.irreducible.isUnit_or_isUnit hw).resolve_left hzu
+              have hz_assoc_h : Associated z h := associated_of_dvd_dvd ⟨w, hw⟩ ⟨(u⁻¹ : (MvPolynomial (Fin 2) ℚ)ˣ), by
+                rw [hw, ← hu, mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one]⟩
+              obtain ⟨w', hw'⟩ := hz1
+              obtain ⟨u', hu'⟩ := (h_prime_inv.irreducible.isUnit_or_isUnit hw').resolve_left hzu
+              have hz_assoc_inv : Associated z (coneSignInv h) :=
+                associated_of_dvd_dvd ⟨w', hw'⟩ ⟨(u'⁻¹ : (MvPolynomial (Fin 2) ℚ)ˣ), by
+                  rw [hw', ← hu', mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one]⟩
+              exact h_assoc (hz_assoc_h.symm.trans hz_assoc_inv)
+            -- `(coneSignInv h) ^ k ∣ r`
+            have h_dvd_f : (coneSignInv h) ^ k ∣ f.val := by
+              have h1 : coneSignInv (h ^ k) ∣ coneSignInv f.val :=
+                map_dvd coneSignInv ⟨r, hfr⟩
+              rwa [map_pow, (mem_quadricCone_iff_fixed f.val).mp f.property] at h1
+            have h_dvd_r : (coneSignInv h) ^ k ∣ r := by
+              rw [hfr] at h_dvd_f
+              have h_rel_k : IsRelPrime ((coneSignInv h) ^ k) (h ^ k) :=
+                h_rel_inv.pow_left.pow_right
+              exact h_rel_k.dvd_of_dvd_mul_left h_dvd_f
+            obtain ⟨r', hr'⟩ := h_dvd_r
+            have hr'_mem : r' ∈ Algebra.adjoin ℚ
+                ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)) := by
+              rw [mem_quadricCone_iff_fixed]
+              have h_eq : (h * coneSignInv h) ^ k * coneSignInv r' = (h * coneSignInv h) ^ k * r' := by
+                calc (h * coneSignInv h) ^ k * coneSignInv r'
+                    = coneSignInv ((h * coneSignInv h) ^ k) * coneSignInv r' := by
+                      rw [(mem_quadricCone_iff_fixed ((h * coneSignInv h) ^ k)).mp
+                        (Subalgebra.pow_mem _ h_hc_mem k)]
+                  _ = coneSignInv ((h * coneSignInv h) ^ k * r') := (map_mul _ _ _).symm
+                  _ = coneSignInv f.val := by
+                      congr 1
+                      rw [hfr, hr', mul_pow]
+                      ring
+                  _ = f.val := (mem_quadricCone_iff_fixed f.val).mp f.property
+                  _ = (h * coneSignInv h) ^ k * r' := by rw [hfr, hr', mul_pow]; ring
+              exact mul_left_cancel₀ (pow_ne_zero k (fun h0 => h_hc_ne (Subtype.ext h0))) h_eq
+            have hf_eq' : f = hc ^ k * ⟨r', hr'_mem⟩ := by
+              apply Subtype.ext
+              change f.val = (h * coneSignInv h) ^ k * r'
+              rw [hfr, hr', mul_pow]; ring
+            have hhcQ : hc ∈ Q.asIdeal := by
+              have hfQ' : hc ^ k * ⟨r', hr'_mem⟩ ∈ Q.asIdeal := hf_eq' ▸ hfQ
+              rcases Q.isPrime.mem_or_mem hfQ' with hk | hr'Q
+              · exact Q.isPrime.mem_of_pow_mem k hk
+              · exfalso
+                have hr'Qh : (⟨r', hr'_mem⟩ : QuadricCone) ∈ Q_h :=
+                  (show Q.asIdeal ≤ Q_h from hQ_lt.le) hr'Q
+                dsimp only [Q_h] at hr'Qh
+                erw [Ideal.mem_comap, Ideal.mem_span_singleton] at hr'Qh
+                exact hr_ndvd (hr' ▸ dvd_mul_of_dvd_right hr'Qh _)
+            intro x hx
+            dsimp only [Q_h] at hx
+            erw [Ideal.mem_comap, Ideal.mem_span_singleton] at hx
+            have hx_inv : coneSignInv h ∣ x.val := by
+              have h1 := map_dvd coneSignInv hx
+              change coneSignInv h ∣ coneSignInv x.val at h1
+              rwa [(mem_quadricCone_iff_fixed x.val).mp x.property] at h1
+            have h_hc_dvd : h * coneSignInv h ∣ x.val :=
+              h_rel_inv.symm.mul_dvd hx hx_inv
+            obtain ⟨y, hy⟩ := h_hc_dvd
+            have hy_mem : y ∈ Algebra.adjoin ℚ
+                ({coneU ^ 2, coneV ^ 2, coneU * coneV} : Set (MvPolynomial (Fin 2) ℚ)) := by
+              rw [mem_quadricCone_iff_fixed]
+              have h_eq : (h * coneSignInv h) * coneSignInv y = (h * coneSignInv h) * y := by
+                calc (h * coneSignInv h) * coneSignInv y
+                    = coneSignInv (h * coneSignInv h) * coneSignInv y := by
+                      rw [(mem_quadricCone_iff_fixed _).mp h_hc_mem]
+                  _ = coneSignInv ((h * coneSignInv h) * y) := (map_mul _ _ _).symm
+                  _ = coneSignInv x.val := congrArg coneSignInv hy.symm
+                  _ = x.val := (mem_quadricCone_iff_fixed x.val).mp x.property
+                  _ = (h * coneSignInv h) * y := hy
+              exact mul_left_cancel₀ (fun h0 => h_hc_ne (Subtype.ext h0)) h_eq
+            have hx_eq : x = hc * ⟨y, hy_mem⟩ := Subtype.ext hy
+            exact hx_eq ▸ Ideal.mul_mem_right _ Q.asIdeal hhcQ
+        exact not_le_of_gt hQ_lt hQ_le
+      exact le_antisymm hle h1
+    have ha2_not_mem : (⟨a ^ 2, ha2⟩ : QuadricCone) ∉ Q_h := by
+      intro hmem
+      dsimp only [Q_h] at hmem
+      erw [Ideal.mem_comap, Ideal.mem_span_singleton] at hmem
+      exact h_ndvd_a (h_prime.dvd_of_dvd_pow hmem)
+    have hb2_mem : (⟨b ^ 2, hb2⟩ : QuadricCone) ∈ Q_h := by
+      dsimp only [Q_h]
+      erw [Ideal.mem_comap, Ideal.mem_span_singleton]
+      exact dvd_pow h_dvd_b (by norm_num)
+    haveI : IsDiscreteValuationRing (Localization.AtPrime Q_h) :=
+      IsRegularInCodimensionOne.dvr_at_heightOne Q_h hQ_ht
+    have ha_unit : IsUnit (algebraMap QuadricCone (Localization.AtPrime Q_h) ⟨a ^ 2, ha2⟩) :=
+      (IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime Q_h) Q_h ⟨a ^ 2, ha2⟩).mpr
+        ha2_not_mem
+    have ha_ord : regularOrderAt Q_h hQ_ht
+        (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) ⟨a ^ 2, ha2⟩)
+          (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero
+            (fun h0 => pow_ne_zero 2 ha_ne (congrArg Subtype.val h0))))) = 0 := by
+      rw [regularOrderAt_algebraMap Q_h hQ_ht ⟨a ^ 2, ha2⟩
+          (fun h0 => pow_ne_zero 2 ha_ne (congrArg Subtype.val h0)),
+        IsDiscreteValuationRing.addVal_eq_zero_iff.mpr ha_unit]
+      rfl
+    have hb_nonunit : ¬ IsUnit (algebraMap QuadricCone (Localization.AtPrime Q_h) ⟨b ^ 2, hb2⟩) :=
+      fun hu => ((IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime Q_h) Q_h
+        ⟨b ^ 2, hb2⟩).mp hu) hb2_mem
+    have hb_ord_pos : 0 < regularOrderAt Q_h hQ_ht
+        (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) ⟨b ^ 2, hb2⟩)
+          (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero
+            (fun h0 => pow_ne_zero 2 hb_ne (congrArg Subtype.val h0))))) := by
+      rw [regularOrderAt_algebraMap Q_h hQ_ht ⟨b ^ 2, hb2⟩
+          (fun h0 => pow_ne_zero 2 hb_ne (congrArg Subtype.val h0))]
+      have hb_loc : algebraMap QuadricCone (Localization.AtPrime Q_h) ⟨b ^ 2, hb2⟩ ≠ 0 :=
+        IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors (Localization.AtPrime Q_h)
+          Q_h.primeCompl_le_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero
+            (fun h0 => pow_ne_zero 2 hb_ne (congrArg Subtype.val h0)))
+      obtain ⟨nb, hnb⟩ := WithTop.ne_top_iff_exists.mp
+        (IsDiscreteValuationRing.addVal_eq_top_iff.not.mpr hb_loc)
+      have hnb_ne0 : nb ≠ 0 := by
+        intro h0
+        rw [h0] at hnb
+        exact hb_nonunit (IsDiscreteValuationRing.addVal_eq_zero_iff.mp hnb.symm)
+      rw [← hnb]
+      change 0 < (nb : ℤ)
+      omega
+    linarith [h_ord Q_h hQ_ht]
+  have h_ord_eq : ∀ (Q : Ideal QuadricCone) [Q.IsPrime] (hQ : Q.height = 1),
+      regularOrderAt Q hQ p2_unit = regularOrderAt Q hQ q2_unit := by
+    intro Q hQp hQ
+    have hg0 : regularOrderAt Q hQ g = 0 := by
+      have h := congrArg (fun D : WeilDivisor QuadricCone => D ⟨Q, hQp, hQ⟩) hg
+      exact h
+    have h1 := congrArg (regularOrderAt Q hQ) hg2_eq
+    rw [regularOrderAt_mul, sq, regularOrderAt_mul, hg0] at h1
+    linarith
+  have hq_unit : IsUnit q :=
+    h_no_irr p q hp2_mem hq2_mem hp_ne' hq_ne' hpq_rel h_ord_eq
+  have hp_unit : IsUnit p :=
+    h_no_irr q p hq2_mem hp2_mem hq_ne' hp_ne' hpq_rel.symm
+      (fun Q hQp hQ => (h_ord_eq Q hQ).symm)
+  have hp_deg : p.totalDegree = 0 := (MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp hp_unit).2
+  have hq_deg : q.totalDegree = 0 := (MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp hq_unit).2
+  have hp_C := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hp_deg
+  have hq_C := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hq_deg
+  have hcp_ne : p.coeff 0 ≠ 0 := fun h0 => hp_ne' (by rw [hp_C, h0, map_zero])
+  have hcq_ne : q.coeff 0 ≠ 0 := fun h0 => hq_ne' (by rw [hq_C, h0, map_zero])
+  refine ⟨Units.mk0 (p.coeff 0 / q.coeff 0) (div_ne_zero hcp_ne hcq_ne), ?_⟩
+  apply hφ_inj
+  have h_pq : φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q =
+      algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p := by
+    have h_d : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) d ≠ 0 :=
+      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hd_ne)
+    have h_mul : φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+        (d * q) = algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+        (d * p) := by
+      rw [← hp, ← hq, ← hnd]
+      exact IsLocalization.mk'_spec (FractionRing (MvPolynomial (Fin 2) ℚ)) nd.1 nd.2
+    rw [map_mul, map_mul] at h_mul
+    exact mul_left_cancel₀ h_d (by linear_combination h_mul)
+  have hq_frac : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q ≠ 0 :=
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hq_ne')
+  apply mul_right_cancel₀ hq_frac
+  have h_alg : ∀ r : ℚ, φ (algebraMap ℚ (FractionRing QuadricCone) r) =
+      algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+        (MvPolynomial.C r) := by
+    intro r
+    change φ (algebraMap QuadricCone (FractionRing QuadricCone) (algebraMap ℚ QuadricCone r)) = _
+    rw [IsFractionRing.lift_algebraMap]
+    rfl
+  calc φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q
+      = algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p := h_pq
+    _ = algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+          (MvPolynomial.C (p.coeff 0)) := by rw [← hp_C]
+    _ = algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+          (MvPolynomial.C (p.coeff 0 / q.coeff 0) * MvPolynomial.C (q.coeff 0)) := by
+        rw [← MvPolynomial.C_mul, div_mul_cancel₀ _ hcq_ne]
+    _ = φ (algebraMap ℚ (FractionRing QuadricCone) (p.coeff 0 / q.coeff 0)) *
+          algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q := by
+        rw [map_mul, ← h_alg, ← hq_C]
 
 /-- `WeilDivisorClassGroup QuadricCone` is nontrivial (the class of `coneP` is nonzero). -/
 theorem nontrivial_weilDivisorClassGroup_quadricCone :
@@ -1053,6 +1521,160 @@ theorem nontrivial_weilDivisorClassGroup_quadricCone :
   refine ⟨⟨QuotientAddGroup.mk (Finsupp.single coneP_prime 1), 0, ?_⟩⟩
   intro h0
   rw [QuotientAddGroup.eq_zero_iff] at h0
-  sorry
+  -- Unpack `Finsupp.single coneP_prime 1 = regularPrincipalDivisor f`
+  have h_range : ∀ D ∈ regularPrincipalDivisorSubgroup QuadricCone,
+      ∃ f : (FractionRing QuadricCone)ˣ, regularPrincipalDivisor f = D := by
+    intro D hD
+    induction hD using AddSubgroup.closure_induction with
+    | mem x hx => exact hx
+    | zero =>
+      refine ⟨1, Finsupp.ext fun Q => ?_⟩
+      change regularOrderAt Q.asIdeal Q.height_eq_one 1 = 0
+      haveI := Q.isPrime
+      exact regularOrderAt_one Q.asIdeal Q.height_eq_one
+    | add x y _ _ ihx ihy =>
+      obtain ⟨fx, hfx⟩ := ihx
+      obtain ⟨fy, hfy⟩ := ihy
+      refine ⟨fx * fy, Finsupp.ext fun Q => ?_⟩
+      haveI := Q.isPrime
+      change regularOrderAt Q.asIdeal Q.height_eq_one (fx * fy) = x Q + y Q
+      rw [regularOrderAt_mul, ← hfx, ← hfy]
+      rfl
+    | neg x _ ihx =>
+      obtain ⟨fx, hfx⟩ := ihx
+      refine ⟨fx⁻¹, Finsupp.ext fun Q => ?_⟩
+      haveI := Q.isPrime
+      change regularOrderAt Q.asIdeal Q.height_eq_one (fx⁻¹) = -x Q
+      have h_inv : regularOrderAt Q.asIdeal Q.height_eq_one (fx⁻¹) +
+          regularOrderAt Q.asIdeal Q.height_eq_one fx = 0 := by
+        rw [← regularOrderAt_mul, inv_mul_cancel, regularOrderAt_one]
+      have : regularOrderAt Q.asIdeal Q.height_eq_one fx = x Q := by rw [← hfx]; rfl
+      linarith
+  obtain ⟨f, hf⟩ := h_range _ h0
+  have h_triv : regularPrincipalDivisor (f ^ 2 * coneX_unit⁻¹) = 0 := by
+    ext Q
+    haveI := Q.isPrime
+    change regularOrderAt Q.asIdeal Q.height_eq_one (f ^ 2 * coneX_unit⁻¹) = 0
+    rw [regularOrderAt_mul, sq, regularOrderAt_mul]
+    have hfQ : regularOrderAt Q.asIdeal Q.height_eq_one f = Finsupp.single coneP_prime 1 Q := by
+      rw [← hf]; rfl
+    have hxQ : regularOrderAt Q.asIdeal Q.height_eq_one coneX_unit =
+        Finsupp.single coneP_prime 2 Q := by
+      rw [← regularPrincipalDivisor_coneX]
+      rfl
+    have h_inv : regularOrderAt Q.asIdeal Q.height_eq_one (coneX_unit⁻¹) =
+        -regularOrderAt Q.asIdeal Q.height_eq_one coneX_unit := by
+      have h1 : regularOrderAt Q.asIdeal Q.height_eq_one (coneX_unit⁻¹) +
+          regularOrderAt Q.asIdeal Q.height_eq_one coneX_unit = 0 := by
+        rw [← regularOrderAt_mul, inv_mul_cancel, regularOrderAt_one]
+      linarith
+    rw [h_inv, hfQ, hxQ]
+    by_cases hQ : Q = coneP_prime
+    · subst hQ; simp
+    · simp [hQ]
+  obtain ⟨c, hc⟩ := regularPrincipalDivisor_eq_zero_imp_const (f ^ 2 * coneX_unit⁻¹) h_triv
+  let incl : QuadricCone →+* FractionRing (MvPolynomial (Fin 2) ℚ) :=
+    (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))).comp
+      (Subalgebra.val _).toRingHom
+  have h_inj : Function.Injective incl :=
+    fun _ _ h => Subtype.ext
+      (IsFractionRing.injective (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) h)
+  let φ : FractionRing QuadricCone →+* FractionRing (MvPolynomial (Fin 2) ℚ) :=
+    IsFractionRing.lift h_inj
+  let w : FractionRing (MvPolynomial (Fin 2) ℚ) :=
+    φ f.val / algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) coneU
+  have hw2 : w ^ 2 =
+      algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+        (MvPolynomial.C (c : ℚ)) := by
+    have h_fc : f.val ^ 2 = algebraMap ℚ (FractionRing QuadricCone) c * coneX_unit.val := by
+      have hc' : (f ^ 2).val * (coneX_unit⁻¹).val = algebraMap ℚ (FractionRing QuadricCone) c := hc
+      calc f.val ^ 2 = (f ^ 2).val * ((coneX_unit⁻¹).val * coneX_unit.val) := by
+            rw [← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one, Units.val_pow_eq_pow_val]
+        _ = ((f ^ 2).val * (coneX_unit⁻¹).val) * coneX_unit.val := by ring
+        _ = algebraMap ℚ (FractionRing QuadricCone) c * coneX_unit.val := by rw [hc']
+    have h_phi := congrArg φ h_fc
+    rw [map_pow, map_mul] at h_phi
+    have h_alg_c : φ (algebraMap ℚ (FractionRing QuadricCone) c) =
+        algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+          (MvPolynomial.C (c : ℚ)) := by
+      change φ (algebraMap QuadricCone (FractionRing QuadricCone) (algebraMap ℚ QuadricCone c)) = _
+      rw [IsFractionRing.lift_algebraMap]
+      rfl
+    have h_phi_x : φ coneX_unit.val =
+        (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) coneU) ^ 2 := by
+      change φ (algebraMap QuadricCone (FractionRing QuadricCone) coneX) = _
+      rw [IsFractionRing.lift_algebraMap]
+      change incl coneX = _
+      simp only [incl, RingHom.coe_comp, Function.comp_apply]
+      rw [← map_pow]
+      rfl
+    have hu_ne : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+        coneU ≠ 0 :=
+      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero (X_ne_zero 0))
+    rw [h_alg_c, h_phi_x] at h_phi
+    dsimp only [w]
+    rw [div_pow, h_phi, mul_div_cancel_right₀ _ (pow_ne_zero 2 hu_ne)]
+  have hw_int : _root_.IsIntegral (MvPolynomial (Fin 2) ℚ) w :=
+    ⟨Polynomial.X ^ 2 - Polynomial.C (MvPolynomial.C (c : ℚ)),
+      Polynomial.monic_X_pow_sub_C (MvPolynomial.C (c : ℚ)) (by norm_num), by simp [hw2]⟩
+  obtain ⟨w₀, hw₀⟩ := (IsIntegrallyClosed.isIntegral_iff (R := MvPolynomial (Fin 2) ℚ)
+    (K := FractionRing (MvPolynomial (Fin 2) ℚ))).mp hw_int
+  have hw₀_unit : IsUnit w₀ := by
+    have h_eq : w₀ ^ 2 = MvPolynomial.C (c : ℚ) := by
+      apply IsFractionRing.injective (MvPolynomial (Fin 2) ℚ)
+        (FractionRing (MvPolynomial (Fin 2) ℚ))
+      rw [map_pow, hw₀, hw2]
+    exact isUnit_of_dvd_one ⟨w₀ * MvPolynomial.C ((c⁻¹ : ℚˣ) : ℚ), by
+      rw [← mul_assoc, ← sq, h_eq, ← MvPolynomial.C_mul, Units.mul_inv, map_one]⟩
+  have hw₀_deg : w₀.totalDegree = 0 := (MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp hw₀_unit).2
+  have hw₀_C := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hw₀_deg
+  have hw₀_fix : coneSignInv w₀ = w₀ := by
+    have h_eq := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hw₀_deg
+    conv_lhs => rw [h_eq]
+    simp [coneSignInv]
+    exact h_eq.symm
+  obtain ⟨nd_f, hnd_f⟩ := IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) f.val
+  have hx_ne : nd_f.1 ≠ 0 := fun h0' => f.ne_zero (by rw [← hnd_f]; simp [h0'])
+  have h_eq_mv : nd_f.1.val = nd_f.2.val.val * (w₀ * coneU) := by
+    apply IsFractionRing.injective (MvPolynomial (Fin 2) ℚ)
+      (FractionRing (MvPolynomial (Fin 2) ℚ))
+    have h1 : φ f.val * incl nd_f.2.val = incl nd_f.1 := by
+      have h_eq' : φ (f.val * algebraMap QuadricCone (FractionRing QuadricCone) nd_f.2.val) =
+          incl nd_f.1 := by
+        rw [← hnd_f, IsLocalization.mk'_spec (FractionRing QuadricCone) nd_f.1 nd_f.2,
+          IsFractionRing.lift_algebraMap]
+      rwa [map_mul, IsFractionRing.lift_algebraMap] at h_eq'
+    have hu_ne : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
+        coneU ≠ 0 :=
+      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero (X_ne_zero 0))
+    have hw_mul : φ f.val = algebraMap (MvPolynomial (Fin 2) ℚ)
+        (FractionRing (MvPolynomial (Fin 2) ℚ)) (w₀ * coneU) := by
+      rw [map_mul, hw₀]
+      exact (div_mul_cancel₀ _ hu_ne).symm
+    rw [hw_mul] at h1
+    change algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) (w₀ * coneU) *
+        algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) nd_f.2.val.val =
+      algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) nd_f.1.val at h1
+    rw [← map_mul, mul_comm (w₀ * coneU) nd_f.2.val.val] at h1
+    exact h1.symm
+  have h_neg : nd_f.1.val = -nd_f.1.val := by
+    calc nd_f.1.val = coneSignInv nd_f.1.val :=
+          ((mem_quadricCone_iff_fixed nd_f.1.val).mp nd_f.1.property).symm
+      _ = coneSignInv (nd_f.2.val.val * (w₀ * coneU)) := by rw [h_eq_mv]
+      _ = coneSignInv nd_f.2.val.val * (coneSignInv w₀ * coneSignInv coneU) := by
+          rw [map_mul, map_mul]
+      _ = nd_f.2.val.val * (w₀ * (-coneU)) := by
+          rw [(mem_quadricCone_iff_fixed nd_f.2.val.val).mp nd_f.2.val.property, hw₀_fix,
+            show coneSignInv coneU = -coneU by simp [coneU, coneSignInv]]
+      _ = -(nd_f.2.val.val * (w₀ * coneU)) := by ring
+      _ = -nd_f.1.val := by rw [← h_eq_mv]
+  have hx0 : nd_f.1.val = 0 := by
+    have : (2 : ℚ) • nd_f.1.val = 0 := by
+      rw [two_smul]
+      exact eq_neg_iff_add_eq_zero.mp h_neg
+    exact (smul_eq_zero.mp this).resolve_left (by norm_num)
+  exact hx_ne (Subtype.ext hx0)
 
 end AlgebraicGeometry.AlgebraicCycle

@@ -8,7 +8,7 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 
 1. **Langlands Reciprocity and the Grand Riemann Hypothesis** — [`problems/langlands-reciprocity-grand-riemann-hypothesis.md`](problems/langlands-reciprocity-grand-riemann-hypothesis.md) (*nothing*)
 2. **Bloch–Kato Conjecture** — [`problems/bloch-kato.md`](problems/bloch-kato.md) (*nothing*)
-3. **Grothendieck's Pure Motives** — [`problems/grothendieck-pure-motives.md`](problems/grothendieck-pure-motives.md) (*supporting witness: quadric cone*)
+3. **Grothendieck's Pure Motives** — [`problems/grothendieck-pure-motives.md`](problems/grothendieck-pure-motives.md) (*supporting witness: quadric cone, proved*)
 4. **Confinement and Chiral Symmetry Breaking** — [`problems/confinement-chiral-symmetry-breaking.md`](problems/confinement-chiral-symmetry-breaking.md) (*nothing*)
 5. **The Zeroth Law of Turbulence** — [`problems/zeroth-law-of-turbulence.md`](problems/zeroth-law-of-turbulence.md) (*nothing*)
 6. **Geography and Botany of Smooth 4-Manifolds** — [`problems/smooth-4-manifolds-geography-botany.md`](problems/smooth-4-manifolds-geography-botany.md) (*nothing*)
@@ -18,7 +18,7 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 
 ### Supporting Formalizations
 
-- **Weil Divisor Class Group of the Quadric Cone** — [`problems/weil-divisor-class-group-quadric-cone.md`](problems/weil-divisor-class-group-quadric-cone.md) (*partial proof*)
+- **Weil Divisor Class Group of the Quadric Cone** — [`problems/weil-divisor-class-group-quadric-cone.md`](problems/weil-divisor-class-group-quadric-cone.md) (*proved*)
 
 ## Contents
 
@@ -35,8 +35,7 @@ In `PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean`:
   - `mem_quadricCone_iff_fixed`: membership in `QuadricCone` is equivalence to invariance under `coneSignInv` ($(u, v) \mapsto (-u, -v)$).
   - `IsIntegrallyClosed QuadricCone` and `IsRegularInCodimensionOne QuadricCone`.
   - `coneP_isPrime`, `mem_coneP_iff`, `coneP_not_isPrincipal`, `coneP_height_eq_one`.
-  - `two_smul_coneP_eq_zero`: $2 \cdot [\mathrm{coneP}] = 0$ in `WeilDivisorClassGroup QuadricCone`.
-- **Open (`sorry`):**
+  - `regularPrincipalDivisor_coneX` and `two_smul_coneP_eq_zero`: $2 \cdot [\mathrm{coneP}] = 0$ in `WeilDivisorClassGroup QuadricCone`.
   - `regularPrincipalDivisor_eq_zero_imp_const`: a rational function on `QuadricCone` with trivial principal divisor is a nonzero constant in $\mathbb{Q}^\times$.
   - `nontrivial_weilDivisorClassGroup_quadricCone`: `Nontrivial (WeilDivisorClassGroup QuadricCone)`.
 
