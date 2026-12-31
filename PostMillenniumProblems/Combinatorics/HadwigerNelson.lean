@@ -471,7 +471,7 @@ private lemma rupImplies_sound {σ : ℕ → Bool} {F : SatCNF} {c : SatClause} 
   have ha : assignAgrees σ (c.map (fun l => (l.1, !l.2))) = true := by
     simp only [assignAgrees, List.all_map, List.all_eq_true, Function.comp_apply, evalSatLit]
     intro l hl
-    simp only [evalSatClause, List.any_eq_false, evalSatLit, beq_eq_false_iff_ne, ne_eq] at hc'
+    simp only [evalSatClause, List.any_eq_false, evalSatLit] at hc'
     have := hc' l hl
     cases hσ : σ l.1 <;> cases hb : l.2 <;> simp_all
   have hfalse := rupLoop_sound (fuel := fuel) ha hF
