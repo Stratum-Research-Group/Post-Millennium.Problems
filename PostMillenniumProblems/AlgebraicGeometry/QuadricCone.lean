@@ -2051,4 +2051,237 @@ noncomputable instance uniqueFactorizationMonoid_locAwayConeX :
     UniqueFactorizationMonoid (Localization.Away coneX) :=
   MulEquiv.uniqueFactorizationMonoid locAwayConeXEquivPolyAway.toMulEquiv inferInstance
 
+lemma class_eq_zsmul_coneP (Q : HeightOnePrime QuadricCone) :
+    ∃ m : ℤ, (QuotientAddGroup.mk (Finsupp.single Q 1) : WeilDivisorClassGroup QuadricCone) =
+      m • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) : WeilDivisorClassGroup QuadricCone) := by
+  by_cases hQ : Q = coneP_prime
+  · subst hQ; exact ⟨1, by simp⟩
+  haveI := Q.isPrime
+  have hdisj : Disjoint (Submonoid.powers coneX : Set QuadricCone) (Q.asIdeal : Set QuadricCone) := by
+    rw [Set.disjoint_left]
+    rintro _ ⟨n, rfl⟩ hn
+    exact coneX_not_mem_of_ne_coneP Q hQ (Q.isPrime.mem_of_pow_mem n hn)
+  haveI hprime : (Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal).IsPrime :=
+    IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers coneX)
+      (Localization.Away coneX) Q.asIdeal Q.isPrime hdisj
+  have hheight : (Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal).height = 1 := by
+    rw [IsLocalization.height_map_of_disjoint (Submonoid.powers coneX) Q.asIdeal hdisj]
+    exact Q.height_eq_one
+  haveI : IsDomain (Localization.Away coneX) :=
+    IsLocalization.isDomain_localization
+      (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero))
+  have hprin : Submodule.IsPrincipal (Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal) :=
+    UniqueFactorizationMonoid.isPrincipal_of_height_eq_one hheight
+  obtain ⟨g, hg⟩ := hprin
+  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers coneX) g
+  have ha_span : Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal =
+      Ideal.span {algebraMap QuadricCone (Localization.Away coneX) a} := by
+    rw [hg]
+    exact Ideal.span_singleton_eq_span_singleton.mpr
+      ⟨(IsLocalization.map_units (Localization.Away coneX) s).unit,
+        IsLocalization.mk'_spec (Localization.Away coneX) a s⟩
+  have ha_ne : a ≠ 0 := by
+    rintro rfl
+    rw [map_zero, Ideal.span_singleton_zero] at ha_span
+    have hbot : Q.asIdeal = ⊥ := by
+      rw [← IsLocalization.under_map_of_isPrime_disjoint (Submonoid.powers coneX)
+        (Localization.Away coneX) Q.isPrime hdisj, Ideal.under_def, ha_span,
+        Ideal.comap_bot_of_injective _
+        (IsLocalization.injective (Localization.Away coneX)
+          (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero)))]
+    have h0 := Q.height_eq_one
+    rw [hbot, Ideal.height_bot] at h0
+    exact zero_ne_one h0
+  have ha_mem : a ∈ Q.asIdeal := by
+    rw [← IsLocalization.under_map_of_isPrime_disjoint (Submonoid.powers coneX)
+      (Localization.Away coneX) Q.isPrime hdisj, Ideal.under_def, Ideal.mem_comap, ha_span]
+    exact Ideal.subset_span rfl
+  have ha_frac_ne : algebraMap QuadricCone (FractionRing QuadricCone) a ≠ 0 := by
+    intro h0
+    exact ha_ne (IsFractionRing.injective QuadricCone (FractionRing QuadricCone)
+      (by rw [h0, map_zero]))
+  let a_unit : (FractionRing QuadricCone)ˣ :=
+    Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) a) ha_frac_ne
+  let m : ℤ := regularPrincipalDivisor a_unit coneP_prime
+  have hdiv_Q : regularPrincipalDivisor a_unit Q = 1 := by
+    change regularOrderAt Q.asIdeal Q.height_eq_one a_unit = 1
+    rw [regularOrderAt_algebraMap Q.asIdeal Q.height_eq_one a ha_ne]
+    letI : IsDiscreteValuationRing (Localization.AtPrime Q.asIdeal) :=
+      (inferInstance : IsRegularInCodimensionOne QuadricCone).dvr_at_heightOne Q.asIdeal Q.height_eq_one
+    have ha_loc_ne : algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) a ≠ 0 := by
+      intro h0
+      exact ha_ne (IsLocalization.injective (Localization.AtPrime Q.asIdeal)
+        Q.asIdeal.primeCompl_le_nonZeroDivisors (by rw [h0, map_zero]))
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp
+      ((IsDiscreteValuationRing.addVal_eq_top_iff).not.mpr ha_loc_ne)
+    obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (Localization.AtPrime Q.asIdeal)
+    have hmax : IsLocalRing.maximalIdeal (Localization.AtPrime Q.asIdeal) = Ideal.span {ϖ} :=
+      hϖ.maximalIdeal_eq
+    have hdvd1 : ϖ ∣ algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) a := by
+      rw [← Ideal.mem_span_singleton, ← hmax, ← IsLocalization.AtPrime.map_eq_maximalIdeal Q.asIdeal]
+      exact Ideal.mem_map_of_mem _ ha_mem
+    have hle1 : 1 ≤ n := by
+      have h1 : IsDiscreteValuationRing.addVal (Localization.AtPrime Q.asIdeal) ϖ =
+          ((1 : ℕ) : WithTop ℕ) := by
+        simpa using hϖ.addVal_pow 1
+      have hd := IsDiscreteValuationRing.addVal_le_iff_dvd.mpr hdvd1
+      rw [h1, ← hn] at hd
+      exact WithTop.coe_le_coe.mp hd
+    have hndvd2 : ¬ (ϖ ^ 2 ∣ algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) a) := by
+      intro hdvd2
+      have hmax_le : IsLocalRing.maximalIdeal (Localization.AtPrime Q.asIdeal) ≤
+          Ideal.span {ϖ ^ 2} := by
+        have hx_unit : IsUnit (algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) coneX) := by
+          rw [IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime Q.asIdeal) Q.asIdeal]
+          exact coneX_not_mem_of_ne_coneP Q hQ
+        let φ : Localization.Away coneX →+* Localization.AtPrime Q.asIdeal :=
+          IsLocalization.Away.lift coneX hx_unit
+        have hcomp : φ.comp (algebraMap QuadricCone (Localization.Away coneX)) =
+            algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) :=
+          IsLocalization.Away.lift_comp coneX hx_unit
+        rw [← IsLocalization.AtPrime.map_eq_maximalIdeal Q.asIdeal, ← hcomp, ← Ideal.map_map,
+          ha_span, Ideal.map_span]
+        rw [Ideal.span_le]
+        rintro _ ⟨_, rfl, rfl⟩
+        have hφa : φ (algebraMap QuadricCone (Localization.Away coneX) a) =
+            algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) a :=
+          DFunLike.congr_fun hcomp a
+        rw [hφa, SetLike.mem_coe, Ideal.mem_span_singleton]
+        exact hdvd2
+      have hϖ_mem : ϖ ∈ Ideal.span {ϖ ^ 2} := hmax_le (by rw [hmax]; exact Ideal.subset_span rfl)
+      rw [Ideal.mem_span_singleton] at hϖ_mem
+      obtain ⟨r, hr⟩ := hϖ_mem
+      have hϖ_ne : ϖ ≠ 0 := hϖ.ne_zero
+      have h1 : ϖ * (r * ϖ) = ϖ := by
+        calc ϖ * (r * ϖ) = ϖ ^ 2 * r := by ring
+          _ = ϖ := hr.symm
+      have hunit : IsUnit ϖ := isUnit_iff_exists_inv.mpr ⟨r * ϖ, by
+        rw [mul_comm]
+        apply mul_left_cancel₀ hϖ_ne
+        rw [h1, mul_one]⟩
+      exact hϖ.not_isUnit hunit
+    have hlt2 : n < 2 := by
+      by_contra hge2
+      have hge2' : 2 ≤ n := not_lt.mp hge2
+      have h2 : IsDiscreteValuationRing.addVal (Localization.AtPrime Q.asIdeal) (ϖ ^ 2) ≤
+          IsDiscreteValuationRing.addVal (Localization.AtPrime Q.asIdeal)
+            (algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) a) := by
+        rw [hϖ.addVal_pow 2, ← hn]
+        exact WithTop.coe_le_coe.mpr hge2'
+      exact hndvd2 (IsDiscreteValuationRing.addVal_le_iff_dvd.mp h2)
+    have hn_eq : n = 1 := by omega
+    rw [← hn, hn_eq]
+    rfl
+  have hdiv_other : ∀ Q' : HeightOnePrime QuadricCone, Q' ≠ Q → Q' ≠ coneP_prime →
+      regularPrincipalDivisor a_unit Q' = 0 := by
+    intro Q' hQ'Q hQ'P
+    have ha_not_Q' : a ∉ Q'.asIdeal := by
+      intro haQ'
+      have hdisj' : Disjoint (Submonoid.powers coneX : Set QuadricCone) (Q'.asIdeal : Set QuadricCone) := by
+        rw [Set.disjoint_left]
+        rintro _ ⟨n, rfl⟩ hn
+        exact coneX_not_mem_of_ne_coneP Q' hQ'P (Q'.isPrime.mem_of_pow_mem n hn)
+      have hle_map : Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal ≤
+          Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q'.asIdeal := by
+        rw [ha_span, Ideal.span_le, Set.singleton_subset_iff]
+        exact Ideal.mem_map_of_mem _ haQ'
+      have hle : Q.asIdeal ≤ Q'.asIdeal := by
+        rw [← IsLocalization.under_map_of_isPrime_disjoint (Submonoid.powers coneX)
+          (Localization.Away coneX) Q.isPrime hdisj,
+          ← IsLocalization.under_map_of_isPrime_disjoint (Submonoid.powers coneX)
+          (Localization.Away coneX) Q'.isPrime hdisj']
+        exact Ideal.comap_mono hle_map
+      have heq : Q.asIdeal = Q'.asIdeal := by
+        by_contra hne
+        have hlt : Q.asIdeal < Q'.asIdeal := lt_of_le_of_ne hle hne
+        have h1 := Ideal.height_add_one_le_of_lt_of_isPrime hlt
+        rw [Q.height_eq_one, Q'.height_eq_one] at h1
+        exact absurd h1 (by decide)
+      exact hQ'Q (by cases Q; cases Q'; simp_all)
+    change regularOrderAt Q'.asIdeal Q'.height_eq_one a_unit = 0
+    rw [regularOrderAt_algebraMap Q'.asIdeal Q'.height_eq_one a ha_ne]
+    letI : IsDiscreteValuationRing (Localization.AtPrime Q'.asIdeal) :=
+      (inferInstance : IsRegularInCodimensionOne QuadricCone).dvr_at_heightOne Q'.asIdeal Q'.height_eq_one
+    have hunit' : IsUnit (algebraMap QuadricCone (Localization.AtPrime Q'.asIdeal) a) :=
+      (IsLocalization.AtPrime.isUnit_to_map_iff
+        (Localization.AtPrime Q'.asIdeal) Q'.asIdeal a).mpr ha_not_Q'
+    rw [IsDiscreteValuationRing.addVal_eq_zero_iff.mpr hunit']
+    rfl
+  have hdiv_eq : regularPrincipalDivisor a_unit =
+      Finsupp.single Q 1 + Finsupp.single coneP_prime m := by
+    ext Q'
+    by_cases h1 : Q' = Q
+    · subst h1; simp [hdiv_Q, Finsupp.single_apply, Ne.symm hQ]
+    · by_cases h2 : Q' = coneP_prime
+      · subst h2; simp [m, Finsupp.single_apply, hQ]
+      · simp [hdiv_other Q' h1 h2, Finsupp.single_apply, h1, h2]
+  have h0 : (QuotientAddGroup.mk (regularPrincipalDivisor a_unit) :
+      WeilDivisorClassGroup QuadricCone) = 0 :=
+    (QuotientAddGroup.eq_zero_iff _).mpr (AddSubgroup.subset_closure ⟨a_unit, rfl⟩)
+  rw [hdiv_eq, QuotientAddGroup.mk_add] at h0
+  refine ⟨-m, ?_⟩
+  have hmk_m : (QuotientAddGroup.mk (Finsupp.single coneP_prime m) : WeilDivisorClassGroup QuadricCone) =
+      m • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) : WeilDivisorClassGroup QuadricCone) := by
+    have h1 : Finsupp.single coneP_prime m = m • Finsupp.single coneP_prime (1 : ℤ) := by simp
+    rw [h1]; rfl
+  rw [hmk_m] at h0
+  exact eq_neg_of_add_eq_zero_left h0 |>.trans (neg_zsmul _ _).symm
+
+/-- `WeilDivisorClassGroup QuadricCone ≃+ ZMod 2`. -/
+noncomputable def weilDivisorClassGroup_quadricCone_equiv_zmod2 :
+    WeilDivisorClassGroup QuadricCone ≃+ ZMod 2 := by
+  let f : ℤ →+ WeilDivisorClassGroup QuadricCone :=
+    { toFun := fun n => n • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) :
+        WeilDivisorClassGroup QuadricCone)
+      map_zero' := by simp
+      map_add' := fun a b => add_zsmul _ a b }
+  have hsurj : Function.Surjective f := by
+    intro x
+    obtain ⟨D, rfl⟩ := QuotientAddGroup.mk_surjective x
+    induction D using Finsupp.induction_linear with
+    | zero => exact ⟨0, by simp⟩
+    | add D1 D2 ih1 ih2 =>
+      obtain ⟨n1, hn1⟩ := ih1
+      obtain ⟨n2, hn2⟩ := ih2
+      exact ⟨n1 + n2, by simp [map_add, hn1, hn2]⟩
+    | single Q c =>
+      obtain ⟨m, hm⟩ := class_eq_zsmul_coneP Q
+      refine ⟨c * m, ?_⟩
+      change (c * m) • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) :
+        WeilDivisorClassGroup QuadricCone) =
+        (QuotientAddGroup.mk (Finsupp.single Q c) : WeilDivisorClassGroup QuadricCone)
+      have h1 : Finsupp.single Q c = c • Finsupp.single Q (1 : ℤ) := by simp
+      rw [h1]
+      change (c * m) • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) :
+        WeilDivisorClassGroup QuadricCone) =
+        c • (QuotientAddGroup.mk (Finsupp.single Q 1) : WeilDivisorClassGroup QuadricCone)
+      rw [hm, mul_smul]
+  have hker : f.ker = AddSubgroup.zmultiples (2 : ℤ) := by
+    ext n
+    simp only [AddMonoidHom.mem_ker, AddSubgroup.mem_zmultiples_iff]
+    constructor
+    · intro hn
+      obtain ⟨q, r, hnr, hr0, hr2⟩ : ∃ q r : ℤ, n = 2 * q + r ∧ 0 ≤ r ∧ r < 2 :=
+        ⟨n / 2, n % 2, by omega, by omega, by omega⟩
+      have hf2 : f 2 = 0 := two_smul_coneP_eq_zero
+      rw [hnr, map_add, show f (2 * q) = q • f 2 from by simp [f, mul_comm 2 q, mul_zsmul],
+        hf2, smul_zero, zero_add] at hn
+      interval_cases r
+      · exact ⟨q, by omega⟩
+      · exfalso
+        have hf1 : f 1 = 0 := hn
+        have htriv : ∀ y : WeilDivisorClassGroup QuadricCone, y = 0 := by
+          intro y
+          obtain ⟨k, rfl⟩ := hsurj y
+          have hfk : f k = k • f 1 := by simp [f]
+          rw [hfk, hf1, smul_zero]
+        obtain ⟨y1, y2, hy⟩ := nontrivial_weilDivisorClassGroup_quadricCone.exists_pair_ne
+        exact hy (by rw [htriv y1, htriv y2])
+    · rintro ⟨q, rfl⟩
+      have hf2 : f 2 = 0 := two_smul_coneP_eq_zero
+      rw [show f (2 * q) = q • f 2 from by simp [f, mul_comm 2 q, mul_zsmul], hf2, smul_zero]
+  exact ((QuotientAddGroup.quotientKerEquivOfSurjective f hsurj).symm.trans
+    (QuotientAddGroup.quotientAddEquivOfEq hker)).trans
+    (Int.quotientZMultiplesNatEquivZMod 2)
+
 end AlgebraicGeometry.AlgebraicCycle
