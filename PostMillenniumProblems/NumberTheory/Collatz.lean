@@ -40,4 +40,9 @@ theorem collatz_verified_le_10 :
     ∀ n : ℕ, 1 ≤ n → n ≤ 10 → ∃ k ≤ 20, collatzIter n k = 1 := by
   decide
 
+/-- Verified finite range: every `1 ≤ n ≤ 20` reaches `1` within `25` steps. -/
+theorem collatz_verified_le_20 :
+    ∀ n : ℕ, 1 ≤ n → n ≤ 20 → ∃ k ≤ 25, collatzIter n k = 1 := by
+  decide
+
 end PostMillenniumProblems.NumberTheory
