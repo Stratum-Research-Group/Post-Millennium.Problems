@@ -397,15 +397,14 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
   · intro h_no n hn ⟨cp⟩
     apply h_no
     refine ⟨n, hn, cp, cp.injective, fun i => ?_⟩
-    apply cp.map_rel
+    apply cp.map_adj
     rw [cycleGraph_adj]
     left
     have h_ne : 2 * n + 1 ≠ 1 := by omega
     simp [Fin.ext_iff]
   · intro h_free ⟨n, hn, f, hf_inj, hf_adj⟩
     apply h_free n hn
-    refine ⟨⟨⟨f, hf_inj⟩, ?_⟩⟩
-    intro i j hij
+    refine ⟨⟨⟨f, hf_inj⟩, fun {i j} hij => ?_⟩⟩
     rw [cycleGraph_adj] at hij
     rcases hij with h1 | h1
     · subst h1; exact hf_adj i
