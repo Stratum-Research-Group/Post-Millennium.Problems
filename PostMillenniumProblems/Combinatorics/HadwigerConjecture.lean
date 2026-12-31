@@ -3,7 +3,8 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.Combinatorics.SimpleGraph.Coloring
+import Mathlib.Combinatorics.SimpleGraph.Basic
+import Mathlib.Tactic.FinCases
 
 /-!
 # Hadwiger's Conjecture (Problem 16)
@@ -37,11 +38,15 @@ structure MinorEmbedding {V W : Type*} (H : SimpleGraph V) (G : SimpleGraph W) w
 def IsMinor {V W : Type*} (H : SimpleGraph V) (G : SimpleGraph W) : Prop :=
   Nonempty (MinorEmbedding H G)
 
+/-- `G` is `k`-colorable if there is a proper coloring `W → Fin k`. -/
+def IsColorable {W : Type*} (G : SimpleGraph W) (k : ℕ) : Prop :=
+  ∃ c : W → Fin k, ∀ u v : W, G.Adj u v → c u ≠ c v
+
 /-- **Hadwiger's Conjecture** for `k`: every graph that is not `(k - 1)`-colorable
 contains `K_k` as a minor. -/
 def HadwigerConjecture (k : ℕ) : Prop :=
   ∀ (W : Type*) (G : SimpleGraph W),
-    ¬ Nonempty (G.Coloring (Fin (k - 1))) → IsMinor (⊤ : SimpleGraph (Fin k)) G
+    ¬ IsColorable G (k - 1) → IsMinor (⊤ : SimpleGraph (Fin k)) G
 
 /-- **Hadwiger's conjecture for `k = 2`:** every graph that is not 1-colorable
 contains `K_2` as a minor. -/
@@ -51,7 +56,7 @@ theorem hadwiger_two : HadwigerConjecture 2 := by
     by_contra hno
     push_neg at hno
     apply hcol
-    exact ⟨⟨fun _ => 0, fun h => hno _ _ h⟩⟩
+    exact ⟨fun _ => 0, fun u v h => absurd h (hno u v)⟩
   obtain ⟨u, v, huv⟩ := hedge
   have hne : u ≠ v := G.ne_of_adj huv
   refine ⟨{
