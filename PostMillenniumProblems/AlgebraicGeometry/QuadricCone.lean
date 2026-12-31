@@ -1878,4 +1878,177 @@ lemma polyAwayToConeAway_surjective : Function.Surjective polyAwayToConeAway := 
   obtain ⟨x, hx⟩ := ha a
   exact ⟨x * y_inv ^ n, by rw [map_mul, map_pow, hx, hy_inv, ← hmk]⟩
 
+lemma polyToConeAway_injective : Function.Injective polyToConeAway := by
+  rw [injective_iff_map_eq_zero]
+  intro p hp
+  by_contra hp0
+  set d := p.support.sup (fun k => (p.coeff k).natDegree)
+  have hzero : (algebraMap QuadricCone (Localization.Away coneX) coneX) ^ d *
+      polyToConeAway p = 0 := by rw [hp, mul_zero]
+  have h1 : IsLocalization.Away.invSelf coneX *
+      algebraMap QuadricCone (Localization.Away coneX) coneX = 1 := by
+    rw [mul_comm, IsLocalization.Away.mul_invSelf]
+  have hsum : algebraMap QuadricCone (Localization.Away coneX)
+      (∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
+        algebraMap ℚ QuadricCone ((p.coeff k).coeff j) *
+          coneZ ^ j * coneX ^ (d + k - j)) = 0 := by
+    rw [← hzero]
+    have hmul : polyToConeAway p =
+        ∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
+          algebraMap QuadricCone (Localization.Away coneX)
+            (algebraMap ℚ QuadricCone ((p.coeff k).coeff j)) *
+            coneTLoc ^ j * (algebraMap QuadricCone (Localization.Away coneX) coneX) ^ k := by
+      dsimp only [polyToConeAway]
+      rw [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_eq_sum, Polynomial.sum_def,
+        Finset.sum_mul]
+      rfl
+    rw [hmul, Finset.mul_sum, map_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [Finset.mul_sum, map_sum]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    have hjk : j ≤ d + k :=
+      le_trans (Polynomial.le_natDegree_of_mem_supp _ hj)
+        (le_trans (Finset.le_sup (f := fun k => (p.coeff k).natDegree) hk) (Nat.le_add_right d k))
+    simp only [map_mul, map_pow, coneTLoc, mul_pow]
+    calc algebraMap QuadricCone (Localization.Away coneX) (algebraMap ℚ QuadricCone ((p.coeff k).coeff j)) *
+          algebraMap QuadricCone (Localization.Away coneX) coneZ ^ j *
+          algebraMap QuadricCone (Localization.Away coneX) coneX ^ (d + k - j)
+        = algebraMap QuadricCone (Localization.Away coneX) (algebraMap ℚ QuadricCone ((p.coeff k).coeff j)) *
+          (algebraMap QuadricCone (Localization.Away coneX) coneZ ^ j *
+            (IsLocalization.Away.invSelf coneX * algebraMap QuadricCone (Localization.Away coneX) coneX) ^ j) *
+          algebraMap QuadricCone (Localization.Away coneX) coneX ^ (d + k - j) := by
+          rw [h1, one_pow, mul_one]
+      _ = algebraMap QuadricCone (Localization.Away coneX) coneX ^ d *
+          (algebraMap QuadricCone (Localization.Away coneX) (algebraMap ℚ QuadricCone ((p.coeff k).coeff j)) *
+            (algebraMap QuadricCone (Localization.Away coneX) coneZ ^ j * IsLocalization.Away.invSelf coneX ^ j) *
+            algebraMap QuadricCone (Localization.Away coneX) coneX ^ k) := by
+          rw [mul_pow]
+          have hd : d + k - j + j = d + k := Nat.sub_add_cancel hjk
+          calc algebraMap QuadricCone (Localization.Away coneX) (algebraMap ℚ QuadricCone ((p.coeff k).coeff j)) *
+              (algebraMap QuadricCone (Localization.Away coneX) coneZ ^ j *
+                (IsLocalization.Away.invSelf coneX ^ j * algebraMap QuadricCone (Localization.Away coneX) coneX ^ j)) *
+              algebraMap QuadricCone (Localization.Away coneX) coneX ^ (d + k - j)
+              = algebraMap QuadricCone (Localization.Away coneX) (algebraMap ℚ QuadricCone ((p.coeff k).coeff j)) *
+                (algebraMap QuadricCone (Localization.Away coneX) coneZ ^ j * IsLocalization.Away.invSelf coneX ^ j) *
+                (algebraMap QuadricCone (Localization.Away coneX) coneX ^ (d + k - j) *
+                  algebraMap QuadricCone (Localization.Away coneX) coneX ^ j) := by ring
+            _ = algebraMap QuadricCone (Localization.Away coneX) (algebraMap ℚ QuadricCone ((p.coeff k).coeff j)) *
+                (algebraMap QuadricCone (Localization.Away coneX) coneZ ^ j * IsLocalization.Away.invSelf coneX ^ j) *
+                algebraMap QuadricCone (Localization.Away coneX) coneX ^ (d + k) := by
+                rw [← pow_add, hd]
+            _ = _ := by rw [pow_add]; ring
+  have hinj : Function.Injective (algebraMap QuadricCone (Localization.Away coneX)) :=
+    IsLocalization.injective (Localization.Away coneX)
+      (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero))
+  have hcone : (∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
+      algebraMap ℚ QuadricCone ((p.coeff k).coeff j) *
+        coneZ ^ j * coneX ^ (d + k - j)) = 0 := hinj (by simpa using hsum)
+  let ι : QuadricCone →+* MvPolynomial (Fin 2) ℚ := (Subalgebra.val _).toRingHom
+  have hmv : (∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
+      MvPolynomial.C ((p.coeff k).coeff j) *
+        (coneU * coneV) ^ j * (coneU ^ 2) ^ (d + k - j)) = 0 := by
+    have hval := congrArg ι hcone
+    have hq : ∀ q : ℚ, ι (algebraMap ℚ QuadricCone q) = MvPolynomial.C q := fun _ => rfl
+    have hz : ι coneZ = coneU * coneV := rfl
+    have hx : ι coneX = coneU ^ 2 := rfl
+    simp only [map_sum, map_mul, map_pow, map_zero, hq, hz, hx] at hval
+    exact hval
+  obtain ⟨k0, hk0⟩ := Finset.nonempty_iff_ne_empty.mpr (mt Polynomial.support_eq_empty.mp hp0)
+  have hck0 : p.coeff k0 ≠ 0 := Polynomial.mem_support_iff.mp hk0
+  obtain ⟨j0, hj0⟩ := Finset.nonempty_iff_ne_empty.mpr (mt Polynomial.support_eq_empty.mp hck0)
+  let m0 : Fin 2 →₀ ℕ := Finsupp.single 0 (2 * (d + k0) - j0) + Finsupp.single 1 j0
+  have hcoeff := congrArg (fun q : MvPolynomial (Fin 2) ℚ => q.coeff m0) hmv
+  simp only [MvPolynomial.coeff_zero, MvPolynomial.coeff_sum] at hcoeff
+  have hterm : ∀ k ∈ p.support, ∀ j ∈ (p.coeff k).support,
+      (MvPolynomial.C ((p.coeff k).coeff j) * (coneU * coneV) ^ j *
+        (coneU ^ 2) ^ (d + k - j)).coeff m0 =
+      if k = k0 ∧ j = j0 then (p.coeff k0).coeff j0 else 0 := by
+    intro k hk j hj
+    have hjk : j ≤ d + k :=
+      le_trans (Polynomial.le_natDegree_of_mem_supp _ hj)
+        (le_trans (Finset.le_sup (f := fun k => (p.coeff k).natDegree) hk) (Nat.le_add_right d k))
+    have hpow : MvPolynomial.C ((p.coeff k).coeff j) * (coneU * coneV) ^ j *
+        (coneU ^ 2) ^ (d + k - j) =
+        MvPolynomial.monomial (Finsupp.single 0 (2 * (d + k) - j) + Finsupp.single 1 j)
+          ((p.coeff k).coeff j) := by
+      have hexp : (coneU * coneV) ^ j * (coneU ^ 2) ^ (d + k - j) =
+          coneU ^ (2 * (d + k) - j) * coneV ^ j := by
+        rw [mul_pow, ← pow_mul]
+        have hsum_exp : j + 2 * (d + k - j) = 2 * (d + k) - j := by omega
+        calc coneU ^ j * coneV ^ j * coneU ^ (2 * (d + k - j))
+            = coneU ^ j * coneU ^ (2 * (d + k - j)) * coneV ^ j := by ring
+          _ = coneU ^ (j + 2 * (d + k - j)) * coneV ^ j := by rw [← pow_add]
+          _ = coneU ^ (2 * (d + k) - j) * coneV ^ j := by rw [hsum_exp]
+      rw [mul_assoc, hexp]
+      simp only [coneU, coneV, MvPolynomial.X_pow_eq_monomial]
+      rw [MvPolynomial.monomial_mul, mul_one, MvPolynomial.C_mul_monomial, mul_one]
+    rw [hpow, MvPolynomial.coeff_monomial]
+    by_cases hm : Finsupp.single (0 : Fin 2) (2 * (d + k) - j) + Finsupp.single 1 j = m0
+    · rw [if_pos hm.symm]
+      have h1 := Finsupp.ext_iff.mp hm 1
+      have h0 := Finsupp.ext_iff.mp hm 0
+      simp only [m0, Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, add_zero, zero_add] at h0 h1
+      have hj_eq : j = j0 := by simpa using h1
+      subst hj_eq
+      have hk0_le : j ≤ 2 * (d + k0) := by
+        have hjk0 : j ≤ d + k0 :=
+          le_trans (Polynomial.le_natDegree_of_mem_supp _ hj0)
+            (le_trans (Finset.le_sup (f := fun k => (p.coeff k).natDegree) hk0) (Nat.le_add_right d k0))
+        omega
+      have hk_le : j ≤ 2 * (d + k) := by omega
+      have hk_eq : k = k0 := by omega
+      subst hk_eq
+      rw [if_pos ⟨rfl, rfl⟩]
+    · rw [if_neg (Ne.symm hm), if_neg]
+      rintro ⟨rfl, rfl⟩
+      exact hm rfl
+  have hcoeff' : (∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
+      if k = k0 ∧ j = j0 then (p.coeff k0).coeff j0 else 0) = 0 := by
+    calc (∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
+          if k = k0 ∧ j = j0 then (p.coeff k0).coeff j0 else 0)
+        = ∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
+            (MvPolynomial.C ((p.coeff k).coeff j) * (coneU * coneV) ^ j *
+              (coneU ^ 2) ^ (d + k - j)).coeff m0 :=
+          Finset.sum_congr rfl fun k hk => Finset.sum_congr rfl fun j hj => (hterm k hk j hj).symm
+      _ = 0 := hcoeff
+  rw [Finset.sum_eq_single k0
+      (fun k _ hne => Finset.sum_eq_zero fun j _ => if_neg (fun h => hne h.1))
+      (fun h => absurd hk0 h),
+    Finset.sum_eq_single j0
+      (fun j _ hne => if_neg (fun h => hne h.2))
+      (fun h => absurd hj0 h)] at hcoeff'
+  simp only [↓reduceIte] at hcoeff'
+  exact (Polynomial.mem_support_iff.mp hj0) hcoeff'
+
+lemma polyAwayToConeAway_injective : Function.Injective polyAwayToConeAway := by
+  rw [injective_iff_map_eq_zero]
+  intro w hw
+  obtain ⟨⟨p, s⟩, rfl⟩ :=
+    IsLocalization.mk'_surjective (Submonoid.powers (Polynomial.X : Polynomial (Polynomial ℚ))) w
+  have hp0 : polyToConeAway p = 0 := by
+    have hmul : polyAwayToConeAway
+        (IsLocalization.mk' (Localization.Away (Polynomial.X : Polynomial (Polynomial ℚ))) p s) *
+        polyAwayToConeAway (algebraMap (Polynomial (Polynomial ℚ)) _ ↑s) = 0 := by
+      rw [hw, zero_mul]
+    rw [← map_mul, IsLocalization.mk'_spec] at hmul
+    unfold polyAwayToConeAway at hmul
+    rw [IsLocalization.Away.lift_eq] at hmul
+    exact hmul
+  have hpz : p = 0 := polyToConeAway_injective (by rw [hp0, map_zero])
+  rw [hpz]
+  simp
+
+/-- Ring isomorphism `ℚ[T][X, X⁻¹] ≃+* Localization.Away coneX`. -/
+noncomputable def locAwayConeXEquivPolyAway :
+    Localization.Away (Polynomial.X : Polynomial (Polynomial ℚ)) ≃+* Localization.Away coneX :=
+  RingEquiv.ofBijective polyAwayToConeAway
+    ⟨polyAwayToConeAway_injective, polyAwayToConeAway_surjective⟩
+
+/-- `Localization.Away coneX` is a UFD. -/
+noncomputable instance uniqueFactorizationMonoid_locAwayConeX :
+    UniqueFactorizationMonoid (Localization.Away coneX) :=
+  MulEquiv.uniqueFactorizationMonoid locAwayConeXEquivPolyAway.toMulEquiv inferInstance
+
 end AlgebraicGeometry.AlgebraicCycle
