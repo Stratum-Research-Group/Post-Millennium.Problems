@@ -6,6 +6,7 @@ Authors: Nicholas Charles Mynhardt
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
 
 /-!
 # Bunkbed Conjecture (Problem 19 — Refuted, PNAS 2025)
@@ -48,5 +49,47 @@ def BunkbedConjecture : Prop :=
     letI := Classical.decRel (bunkbedGraph G).Adj
     connProb (bunkbedGraph G) p (u, false) (v, true) ≤
       connProb (bunkbedGraph G) p (u, false) (v, false)
+
+/-- Normalization check: `connProb H p x x = 1` for any finite graph `H` and `p : ℝ`. -/
+theorem connProb_self {W : Type*} [Fintype W] [DecidableEq W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] (p : ℝ) (x : W) :
+    connProb H p x x = 1 := by
+  unfold connProb
+  simp only [SimpleGraph.Reachable.refl, ↓reduceIte]
+  have hgen : ∀ s : Finset (Sym2 W),
+      ∑ S ∈ s.powerset, p ^ S.card * (1 - p) ^ (s.card - S.card) = 1 := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert e s he ih =>
+      rw [Finset.powerset_insert, Finset.sum_union]
+      · rw [Finset.sum_image (by
+          intro A _ B _ hAB
+          have hA : e ∉ A := fun h => he (Finset.mem_powerset.mp (by assumption) h)
+          have hB : e ∉ B := fun h => he (Finset.mem_powerset.mp (by assumption) h)
+          exact (Finset.erase_insert hA).symm.trans (congrArg (·.erase e) hAB |>.trans (Finset.erase_insert hB)))]
+        have h1 : ∑ S ∈ s.powerset, p ^ S.card * (1 - p) ^ ((insert e s).card - S.card) =
+            (1 - p) * ∑ S ∈ s.powerset, p ^ S.card * (1 - p) ^ (s.card - S.card) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun S hS => ?_
+          have hle : S.card ≤ s.card := Finset.card_le_card (Finset.mem_powerset.mp hS)
+          rw [Finset.card_insert_of_notMem he, Nat.sub_add_comm hle, pow_add, pow_one]
+          ring
+        have h2 : ∑ S ∈ s.powerset, p ^ (insert e S).card * (1 - p) ^ ((insert e s).card - (insert e S).card) =
+            p * ∑ S ∈ s.powerset, p ^ S.card * (1 - p) ^ (s.card - S.card) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun S hS => ?_
+          have heS : e ∉ S := fun h => he (Finset.mem_powerset.mp hS h)
+          rw [Finset.card_insert_of_notMem he, Finset.card_insert_of_notMem heS,
+            Nat.add_sub_add_right, pow_add, pow_one]
+          ring
+        rw [h1, h2, ih]
+        ring
+      · rw [Finset.disjoint_left]
+        intro T hT1 hT2
+        rw [Finset.mem_image] at hT2
+        obtain ⟨S, _, rfl⟩ := hT2
+        exact he (Finset.mem_powerset.mp hT1 (Finset.mem_insert_self e S))
+  convert hgen H.edgeFinset
 
 end PostMillenniumProblems.Combinatorics
