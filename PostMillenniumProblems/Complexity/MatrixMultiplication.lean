@@ -3,7 +3,9 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Matrix.Mul
+import Mathlib.Data.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
