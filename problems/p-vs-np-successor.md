@@ -12,7 +12,7 @@ Successor to the P vs NP problem.
 
 ## Current State
 
-**Not started** as a formalisation of the five-worlds classification. `PvsNPSuccessor.lean` formalises `NP ⊈ P/poly` / Shannon counting bounds (`NPNotInPPoly`, `PNeNP`, `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, `np_not_in_ppoly_implies_p_ne_np` proved `sorry`-free).
+**Statement shape formalised** (`ImpagliazzoModel`, `Algorithmica`, `Heuristica`, `Pessiland`, `Minicrypt`, `Cryptomania`, `impagliazzo_five_worlds_exhaustive`, and `impagliazzo_five_worlds_pairwise_disjoint` proved `sorry`-free in `PvsNPSuccessor.lean`; `NPNotInPPoly`, `PNeNP`, `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np` are also proved `sorry`-free).
 
 ## What Would Have to Be True to Finish
 
