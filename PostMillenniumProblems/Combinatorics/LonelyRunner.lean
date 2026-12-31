@@ -75,7 +75,7 @@ private lemma exists_dist_ge_third_in_interval {L R : ℝ} (hLR : 2 / 3 ≤ R - 
     rw [h_eq]
     rcases le_or_gt (m - n) 0 with hmn | hmn
     · rcases eq_or_lt_of_le hmn with h0 | hlt
-      · rw [h0]; simp; norm_num
+      · rw [h0]; simp
       · have : ((m - n : ℤ) : ℝ) ≤ -1 := by
           have : m - n ≤ -1 := by omega
           exact_mod_cast this
@@ -102,6 +102,7 @@ theorem lonelyRunner_two (v : Fin 2 → ℤ) (hv0 : ∀ i : Fin 2, v i ≠ 0) :
       exact ⟨t, ht2, ht1⟩
     have haR : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
     have hbR : (1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
+    have habR : (b : ℝ) ≤ (a : ℝ) := by exact_mod_cast hab
     by_cases h2b : a ≤ 2 * b
     · have h2bR : (a : ℝ) ≤ 2 * (b : ℝ) := by exact_mod_cast h2b
       refine ⟨1 / ((a : ℝ) + (b : ℝ)), fun n => ?_, fun n => ?_⟩
@@ -135,12 +136,14 @@ theorem lonelyRunner_two (v : Fin 2 → ℤ) (hv0 : ∀ i : Fin 2, v i ≠ 0) :
   norm_num
   match i with
   | ⟨0, _⟩ =>
+    change (1 : ℝ) / 3 ≤ |t * (v 0 : ℝ) - (n : ℝ)|
     rcases Int.natAbs_eq (v 0) with h | h
     · have h' : (v 0 : ℝ) = ((v 0).natAbs : ℝ) := by exact_mod_cast h
       rw [h']; exact ht0 n
     · have h' : (v 0 : ℝ) = -((v 0).natAbs : ℝ) := by exact_mod_cast h
       rw [h', h_abs_sign]; exact ht0 (-n)
   | ⟨1, _⟩ =>
+    change (1 : ℝ) / 3 ≤ |t * (v 1 : ℝ) - (n : ℝ)|
     rcases Int.natAbs_eq (v 1) with h | h
     · have h' : (v 1 : ℝ) = ((v 1).natAbs : ℝ) := by exact_mod_cast h
       rw [h']; exact ht1 n
