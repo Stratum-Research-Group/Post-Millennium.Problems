@@ -306,16 +306,15 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
     · have h_eq : (i + 1).1 = i.1 + 1 := by
         simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
           Nat.mod_eq_of_lt hi]
-      rw [h_eq]
-      exact w.adj_getVert_succ (by omega)
+      convert w.adj_getVert_succ (by omega : i.1 < w.length) using 2
     · have hi_last : i.1 = 2 * n := by omega
       have h_eq : (i + 1).1 = 0 := by
         simp [Fin.val_add, Fin.val_one, hi_last, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
-      rw [h_eq, hi_last]
       have h_end : w.getVert (2 * n + 1) = w.getVert 0 := by
         rw [← hn_eq, ← hw_len, Walk.getVert_length, Walk.getVert_zero]
-      rw [← h_end]
-      exact w.adj_getVert_succ (by omega)
+      convert w.adj_getVert_succ (by omega : i.1 < w.length) using 2
+      · rw [hi_last]
+      · rw [h_eq, h_end, hi_last]
 
 /-- **Hadwiger's conjecture for `k = 3`:** every graph that is not 2-colorable
 contains `K_3` as a minor. -/
