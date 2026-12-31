@@ -241,9 +241,13 @@ private lemma lat_same_color_dist_gt {i₁ j₁ i₂ j₂ : ℤ}
       rw [h_id]
       rcases eq_or_ne m 0 with rfl | hm0
       · have hb0 : b ≠ 0 := by rcases hm_ne_or_b with h | h <;> [exact absurd rfl h; exact h]
-        have : 1 ≤ b ^ 2 := by rcases le_or_gt b 0 with h | h <;> nlinarith
+        have : 1 ≤ b ^ 2 := by
+          have : b ≤ -1 ∨ 1 ≤ b := by omega
+          rcases this with h | h <;> nlinarith
         linarith
-      · have hm1 : 1 ≤ m ^ 2 := by rcases le_or_gt m 0 with h | h <;> nlinarith
+      · have hm1 : 1 ≤ m ^ 2 := by
+          have : m ≤ -1 ∨ 1 ≤ m := by omega
+          rcases this with h | h <;> nlinarith
         have h_id2 : 4 * (7 * m ^ 2 - 5 * m * b + b ^ 2) =
             (2 * b - 5 * m) ^ 2 + 3 * m ^ 2 := by ring
         have h_sq : 0 ≤ (2 * b - 5 * m) ^ 2 := sq_nonneg _
