@@ -57,7 +57,6 @@ theorem frankl_singleton {α : Type*} [DecidableEq α]
       2 * (({A} : Finset (Finset α)).filter (fun B => x ∈ B)).card := by
   obtain ⟨x, hx⟩ := hA
   refine ⟨x, ?_⟩
-  simp [hx]
-  omega
+  simp [Finset.filter_singleton, hx]
 
 end PostMillenniumProblems.Combinatorics
