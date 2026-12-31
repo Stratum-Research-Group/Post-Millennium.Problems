@@ -73,6 +73,25 @@ theorem goldstone_no_mass_gap {HSpace : Type*} [NormedAddCommGroup HSpace]
   have h_eq : inner ℝ G.Ω (G.δA G.Ω) = 0 := tendsto_nhds_unique G.stabilises h_gap
   exact G.broken h_eq
 
+/-- **State-level Goldstone theorem (arbitrarily small energy):**
+If `Q R Ω ≠ 0` eventually (which follows from `stabilises` and `broken` when `Q R` is
+self-adjoint or `‖Q R Ω‖` is bounded below) and the conserved charge satisfies
+`‖H (Q R Ω)‖ → 0` as `R → ∞`, then for every `ε > 0` there exists `R` such that
+`ψ = Q R Ω` is nonzero and `‖H ψ‖ < ε * ‖ψ‖`. -/
+theorem goldstone_arbitrarily_small_energy {HSpace : Type*} [NormedAddCommGroup HSpace]
+    [InnerProductSpace ℝ HSpace] (G : GoldstoneData HSpace)
+    (h_nz : ∀ᶠ R in atTop, G.Q R G.Ω ≠ 0)
+    (h_norm_bdd : ∃ c : ℝ, 0 < c ∧ ∀ᶠ R in atTop, c ≤ ‖G.Q R G.Ω‖)
+    (h_conserved : Tendsto (fun R => ‖G.H (G.Q R G.Ω)‖) atTop (𝓝 0)) :
+    ∀ ε : ℝ, 0 < ε → ∃ R : ℕ, G.Q R G.Ω ≠ 0 ∧ ‖G.H (G.Q R G.Ω)‖ < ε * ‖G.Q R G.Ω‖ := by
+  intro ε hε
+  obtain ⟨c, hc, h_bdd⟩ := h_norm_bdd
+  have h_small : ∀ᶠ R in atTop, ‖G.H (G.Q R G.Ω)‖ < ε * c :=
+    h_conserved.eventually (gt_mem_nhds (mul_pos hε hc))
+  obtain ⟨R, hR_nz, hR_bdd, hR_small⟩ := (h_nz.and (h_bdd.and h_small)).exists
+  refine ⟨R, hR_nz, lt_of_lt_of_le hR_small ?_⟩
+  exact mul_le_mul_of_nonneg_left hR_bdd hε.le
+
 /-- **Counterexample without stabilisation:** if the stabilisation hypothesis is dropped
 (taking $Q_R = 0$ on a 1D Hilbert space with $H = 0$, $\Omega = 1$, $\delta A = \mathrm{id}$),
 then $\langle \Omega, \delta A\,\Omega \rangle = 1 \neq 0$ (broken symmetry) is
