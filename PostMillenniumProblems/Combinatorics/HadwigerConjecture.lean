@@ -396,23 +396,29 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
   rw [h_bip, two_colorable_iff_no_odd_cycle]
   constructor
   · intro h_no n hn ⟨cp⟩
-    apply h_no
-    refine ⟨n, hn, cp, cp.injective, fun i => ?_⟩
-    apply cp.toHom.map_adj
-    simp only [cycleGraph]
-    right
-    ring
+    cases n with
+    | zero => omega
+    | succ m =>
+      apply h_no
+      refine ⟨m + 1, by omega, cp, cp.injective, fun i => ?_⟩
+      apply cp.toHom.map_adj
+      simp only [cycleGraph]
+      right
+      ring
   · intro h_free ⟨n, hn, f, hf_inj, hf_adj⟩
-    apply h_free n hn
-    refine ⟨{
-      toHom := ⟨f, fun {i j} hij => ?_⟩
-      injective' := hf_inj
-    }⟩
-    simp only [cycleGraph] at hij
-    rcases hij with h1 | h1
-    · have : j = i + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
-      subst this; exact hf_adj i
-    · have : i = j + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
-      subst this; exact (hf_adj j).symm
+    cases n with
+    | zero => omega
+    | succ m =>
+      apply h_free (m + 1) (by omega)
+      refine ⟨{
+        toHom := ⟨f, fun {i j} hij => ?_⟩
+        injective' := hf_inj
+      }⟩
+      simp only [cycleGraph] at hij
+      rcases hij with h1 | h1
+      · have : j = i + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
+        subst this; exact hf_adj i
+      · have : i = j + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
+        subst this; exact (hf_adj j).symm
 
 end PostMillenniumProblems.Combinatorics
