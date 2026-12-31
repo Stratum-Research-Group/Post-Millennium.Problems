@@ -2,7 +2,7 @@
 
 ## Statement
 
-Every smooth 4-manifold homotopy equivalent (or homeomorphic) to $S^4$ is diffeomorphic to $S^4$.
+Every smooth 4-manifold homeomorphic to $S^4$ (equivalently homotopy equivalent to $S^4$, by Freedman's theorem) is diffeomorphic to $S^4$.
 
 ## Why It Matters
 

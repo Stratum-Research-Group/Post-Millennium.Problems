@@ -2,7 +2,7 @@
 
 ## Statement
 
-For $k$ runners on a unit-length circular track starting at the same point with distinct constant speeds $v_1, \dots, v_k$, each runner is at some time at distance at least $1/k$ along the circle from every other runner.
+For $k$ runners on a unit-length circular track starting at the same point with distinct constant speeds (one of whom is at rest, equivalently $k - 1$ moving runners), each runner is at some time at distance at least $1/k$ along the circle from every other runner.
 
 ## Why It Matters
 
@@ -10,7 +10,7 @@ Connects Diophantine approximation, view-obstruction problems, and chromatic num
 
 ## Current State
 
-**Nothing** (not yet formalised; foothold is the explicit velocity bound and finite-check reduction).
+**Statement formalised** (`LonelyRunnerConjecture` and `lonelyRunner_two` proved `sorry`-free; Rosenfeld's $k = 8$ finite check under an explicit velocity bound not yet formalised).
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ A formalisation of the statement and finite-case velocity-bound reductions, plus
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/Combinatorics/LonelyRunner.lean`](../PostMillenniumProblems/Combinatorics/LonelyRunner.lean)
