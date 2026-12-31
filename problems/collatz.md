@@ -10,7 +10,7 @@ One of the simplest-to-state open problems in number theory and discrete dynamic
 
 ## Current State
 
-**Statement formalised** (`CollatzConjecture`, plus `collatz_cycle_three`, `collatz_verified_le_10`, `collatz_verified_le_20` via `decide`, and `collatz_pow_two` proved `sorry`-free).
+**Statement formalised** (`CollatzConjecture`, plus `collatz_cycle_three`, `collatz_verified_le_10`, `collatz_verified_le_20`, `collatz_verified_le_26`, `collatz_range_extend`, `collatz_verified_le_50` via `decide`, and `collatz_pow_two` proved `sorry`-free).
 
 ## What Would Have to Be True to Finish
 

@@ -76,7 +76,7 @@ ROWS = [
  ("Number theory", "discrete dynamics",
   "Collatz Conjecture", "every n >= 1 reaches 1",
   "—", "Statement formalised",
-  "The statement plus collatz_pow_two and collatz_verified_le_20 (by decide)"),
+  "The statement plus collatz_pow_two, collatz_range_extend, and collatz_verified_le_50 (by decide)"),
  ("Combinatorics", "geometric graph theory",
   "Hadwiger-Nelson Problem", "chromatic number of unit-distance R^2",
   "—", "Statement formalised",
