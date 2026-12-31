@@ -1,1 +1,3 @@
+import PostMillenniumProblems.AlgebraicGeometry.DedekindDivisor
+import PostMillenniumProblems.AlgebraicGeometry.RegularInCodimOne
 import PostMillenniumProblems.AlgebraicGeometry.QuadricCone

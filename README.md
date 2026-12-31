@@ -1,9 +1,16 @@
 # Post-Millennium Problems
 
-Formalization of Post-Millennium Problems in Lean 4.
+Formalization of Post-Millennium Problems in Lean 4. The repository begins with the quadric cone Weil divisor class group problem.
+
+## Post-Millennium Problems
+
+1. **Weil Divisor Class Group of the Quadric Cone** — [`problems/weil-divisor-class-group-quadric-cone.md`](problems/weil-divisor-class-group-quadric-cone.md) (*partial proof*)
+2. **Additional problems** — to be added as formalizations are prepared.
 
 ## Contents
 
+- `PostMillenniumProblems/AlgebraicGeometry/DedekindDivisor.lean` — Codimension-one cycles and principal divisors on Dedekind domains.
+- `PostMillenniumProblems/AlgebraicGeometry/RegularInCodimOne.lean` — Regularity in codimension one (`IsRegularInCodimensionOne`) and `WeilDivisorClassGroup`.
 - `PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean` — The quadric cone $xz = y^2$ over $\mathbb{Q}$, realised as the subring of $\mathbb{Q}[u, v]$ fixed by the sign involution $(u, v) \mapsto (-u, -v)$, together with its Weil divisor class group.
 - `problems/weil-divisor-class-group-quadric-cone.md` — Problem statement, status, and remaining obligations for the quadric cone.
 
@@ -26,8 +33,6 @@ In `PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean`:
 lake exe cache get
 lake build
 ```
-
-*Note: `QuadricCone.lean` imports `Mathlib.AlgebraicGeometry.AlgebraicCycle.RegularInCodimOne` from the stacked development branch.*
 
 ## Attribution
 

@@ -3,7 +3,7 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.AlgebraicGeometry.AlgebraicCycle.RegularInCodimOne
+import PostMillenniumProblems.AlgebraicGeometry.RegularInCodimOne
 import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.Algebraic.Basic
@@ -1045,41 +1045,6 @@ theorem regularPrincipalDivisor_eq_zero_imp_const (g : (FractionRing QuadricCone
       _ = (q * (uq : MvPolynomial (Fin 2) ℚ)) ^ 2 := by rw [huq]
       _ = q ^ 2 * (uq : MvPolynomial (Fin 2) ℚ) ^ 2 := by ring
       _ = q ^ 2 := by rw [hu2, mul_one]
-  let p2 : QuadricCone := ⟨p ^ 2, hp2_mem⟩
-  let q2 : QuadricCone := ⟨q ^ 2, hq2_mem⟩
-  have hp_ne' : p ≠ 0 := fun h0 => hp_ne (by rw [hp, h0, mul_zero])
-  have hq_ne' : q ≠ 0 := fun h0 => hq_ne (by rw [hq, h0, mul_zero])
-  have hp2_ne : p2 ≠ 0 := fun h0 => pow_ne_zero 2 hp_ne' (congrArg Subtype.val h0)
-  have hq2_ne : q2 ≠ 0 := fun h0 => pow_ne_zero 2 hq_ne' (congrArg Subtype.val h0)
-  let p2_unit : (FractionRing QuadricCone)ˣ :=
-    Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) p2)
-      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hp2_ne))
-  let q2_unit : (FractionRing QuadricCone)ˣ :=
-    Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) q2)
-      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hq2_ne))
-  have hg2_eq : g ^ 2 * q2_unit = p2_unit := by
-    apply Units.ext
-    apply hφ_inj
-    simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, p2_unit, q2_unit,
-      Units.val_mk0, IsFractionRing.lift_algebraMap]
-    have h_pq : φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q =
-        algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p := by
-      have h_mul := congrArg (· * 1) h1
-      rw [mul_one] at h_mul
-      have h_d : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) d ≠ 0 :=
-        IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hd_ne)
-      rw [hp, hq, map_mul, map_mul] at h_mul
-      exact mul_left_cancel₀ h_d (by linear_combination h_mul)
-    calc (φ g.val) ^ 2 * incl q2 = (φ g.val) ^ 2 *
-          (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q) ^ 2 := by
-        simp [incl, q2, map_pow]
-      _ = (φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q) ^ 2 := by
-        ring
-      _ = (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p) ^ 2 := by
-        rw [h_pq]
-      _ = incl p2 := by simp [incl, p2, map_pow]
-  -- For any irreducible `h` in `ℚ[u, v]`, `Q_h = (h) ∩ QuadricCone` is a height-1 prime,
-  -- and `hg` forces `regularOrderAt Q_h p2_unit = regularOrderAt Q_h q2_unit`.
   sorry
 
 /-- `WeilDivisorClassGroup QuadricCone` is nontrivial (the class of `coneP` is nonzero). -/
@@ -1088,45 +1053,6 @@ theorem nontrivial_weilDivisorClassGroup_quadricCone :
   refine ⟨⟨QuotientAddGroup.mk (Finsupp.single coneP_prime 1), 0, ?_⟩⟩
   intro h0
   rw [QuotientAddGroup.eq_zero_iff] at h0
-  -- Unpack `Finsupp.single coneP_prime 1 = regularPrincipalDivisor f`,
-  -- then `regularPrincipalDivisor (f ^ 2 * coneX_unit⁻¹) = 0`,
-  -- so `f ^ 2 = c * coneX` for `c : ℚˣ`, giving `(f / u) ^ 2 = c` in `Frac(ℚ[u, v])`,
-  -- contradicting `coneSignInv (f / u) = -(f / u)` and `f / u ∈ ℚ`.
-  let p2 : QuadricCone := ⟨p ^ 2, hp2_mem⟩
-  let q2 : QuadricCone := ⟨q ^ 2, hq2_mem⟩
-  have hp_ne' : p ≠ 0 := fun h0 => hp_ne (by rw [hp, h0, mul_zero])
-  have hq_ne' : q ≠ 0 := fun h0 => hq_ne (by rw [hq, h0, mul_zero])
-  have hp2_ne : p2 ≠ 0 := fun h0 => pow_ne_zero 2 hp_ne' (congrArg Subtype.val h0)
-  have hq2_ne : q2 ≠ 0 := fun h0 => pow_ne_zero 2 hq_ne' (congrArg Subtype.val h0)
-  let p2_unit : (FractionRing QuadricCone)ˣ :=
-    Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) p2)
-      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hp2_ne))
-  let q2_unit : (FractionRing QuadricCone)ˣ :=
-    Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) q2)
-      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hq2_ne))
-  have hg2_eq : g ^ 2 * q2_unit = p2_unit := by
-    apply Units.ext
-    apply hφ_inj
-    simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, p2_unit, q2_unit,
-      Units.val_mk0, IsFractionRing.lift_algebraMap]
-    have h_pq : φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q =
-        algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p := by
-      have h_mul := congrArg (· * 1) h1
-      rw [mul_one] at h_mul
-      have h_d : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) d ≠ 0 :=
-        IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hd_ne)
-      rw [hp, hq, map_mul, map_mul] at h_mul
-      exact mul_left_cancel₀ h_d (by linear_combination h_mul)
-    calc (φ g.val) ^ 2 * incl q2 = (φ g.val) ^ 2 *
-          (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q) ^ 2 := by
-        simp [incl, q2, map_pow]
-      _ = (φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q) ^ 2 := by
-        ring
-      _ = (algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p) ^ 2 := by
-        rw [h_pq]
-      _ = incl p2 := by simp [incl, p2, map_pow]
-  -- For any irreducible `h` in `ℚ[u, v]`, `Q_h = (h) ∩ QuadricCone` is a height-1 prime,
-  -- and `hg` forces `regularOrderAt Q_h p2_unit = regularOrderAt Q_h q2_unit`.
   sorry
 
 end AlgebraicGeometry.AlgebraicCycle
