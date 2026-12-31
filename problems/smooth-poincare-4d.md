@@ -10,11 +10,11 @@ Dimension 4 is the only dimension in which the smooth Poincaré conjecture remai
 
 ## Current State
 
-**Statement shape formalised** (`SmoothPoincare4D` in `Smooth4Manifolds.lean`, with `isHomeomorphic` and `isDiffeomorphic` as unconstrained parameters on `Smooth4ManifoldModel`, sharing the Rokhlin and $\frac{11}{8}$ machinery, `sorry`-free).
+**Statement formalised** (`SmoothPoincare4DStandard` in `Smooth4Manifolds.lean`, the closed statement on `Metric.sphere (0 : EuclideanSpace ℝ (Fin 5)) 1` via `Homeomorph` and `Diffeomorph`, sharing the Rokhlin and $\frac{11}{8}$ machinery, `sorry`-free). The parameterised `SmoothPoincare4D` over `Smooth4ManifoldModel` is kept as the general form.
 
 ## What Would Have to Be True to Finish
 
-A formalisation of the statement in the `Smooth4ManifoldModel` framework, plus a refereed, human-readable proof accepted by experts.
+A refereed, human-readable proof accepted by experts. The statement itself is formalised; a homotopy-sphere formulation would additionally need Freedman's topological Poincaré in dimension 4, which Mathlib does not have.
 
 ## Lean File
 
