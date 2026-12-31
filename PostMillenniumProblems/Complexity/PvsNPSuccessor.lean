@@ -249,6 +249,20 @@ theorem size_lt_two_pow_depth_succ {n : ℕ} (c : Circuit n) :
       rw [Nat.pow_succ]; omega
     omega
 
+/-- **Shannon's depth lower bound:** if `(S + 1) * (n + 5) ^ S < 2 ^ (2 ^ n)` and
+`2 ^ (d + 1) ≤ S + 1`, then there exists a Boolean function on `n` variables not computed
+by any `Circuit n` of depth `≤ d`. -/
+theorem shannon_depth_lower_bound {n S d : ℕ}
+    (h_bound : (S + 1) * (n + 5) ^ S < 2 ^ (2 ^ n))
+    (h_depth : 2 ^ (d + 1) ≤ S + 1) :
+    ∃ f : BooleanFunction n, ∀ c : Circuit n, c.depth ≤ d → c.eval ≠ f := by
+  obtain ⟨f, hf⟩ := shannon_circuit_lower_bound h_bound
+  refine ⟨f, fun c hc => hf c ?_⟩
+  have h_size : c.size < 2 ^ (c.depth + 1) := size_lt_two_pow_depth_succ c
+  have h_pow : 2 ^ (c.depth + 1) ≤ 2 ^ (d + 1) :=
+    Nat.pow_le_pow_right (by omega) (by omega)
+  omega
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
