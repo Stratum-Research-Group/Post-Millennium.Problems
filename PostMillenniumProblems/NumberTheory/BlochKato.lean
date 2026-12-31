@@ -51,4 +51,17 @@ leading-coefficient formulas hold. -/
 def PostMillenniumProblem2 (B : BlochKatoModel) : Prop :=
   BlochKatoRankConjecture B ∧ BlochKatoLeadingCoeffConjecture B
 
+/-- **Specialization to BSD ($k = 1, n = 1$):** under `BlochKatoRankConjecture B`,
+the order of vanishing of $L(H^1(X), s)$ at $s = 1$ equals `motivicRank X 1 1`. -/
+lemma blochKato_bsd_rank {B : BlochKatoModel} (hB : BlochKatoRankConjecture B)
+    (X : B.Variety) : B.orderOfVanishing X 1 1 = B.motivicRank X 1 1 :=
+  hB X 1 1
+
+/-- Under `BlochKatoRankConjecture B`, non-vanishing at $s = n$ ($\operatorname{ord}_{s=n} = 0$)
+is equivalent to `motivicRank X k n = 0`. -/
+lemma blochKato_nonvanishing_iff {B : BlochKatoModel} (hB : BlochKatoRankConjecture B)
+    (X : B.Variety) (k : ℕ) (n : ℤ) :
+    B.orderOfVanishing X k n = 0 ↔ B.motivicRank X k n = 0 := by
+  rw [hB X k n]
+
 end PostMillenniumProblems.NumberTheory
