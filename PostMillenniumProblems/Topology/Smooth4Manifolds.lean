@@ -185,14 +185,11 @@ theorem connectedSum_assoc (inv₁ inv₂ inv₃ : FourManifoldInvariants) :
       connectedSum inv₁ (connectedSum inv₂ inv₃) := by
   simp [connectedSum, Nat.add_assoc, Bool.and_assoc]
 
-end FourManifoldInvariants
-
 theorem k3ConnectedSum_add (k₁ k₂ : ℕ) :
-    FourManifoldInvariants.connectedSum
-        (FourManifoldInvariants.k3ConnectedSum k₁)
-        (FourManifoldInvariants.k3ConnectedSum k₂) =
-      FourManifoldInvariants.k3ConnectedSum (k₁ + k₂) := by
-  simp [FourManifoldInvariants.connectedSum, FourManifoldInvariants.k3ConnectedSum, Nat.mul_add]
+    connectedSum (k3ConnectedSum k₁) (k3ConnectedSum k₂) = k3ConnectedSum (k₁ + k₂) := by
+  simp [connectedSum, k3ConnectedSum, Nat.mul_add]
+
+end FourManifoldInvariants
 
 section ProblemStatement
 
@@ -233,6 +230,13 @@ theorem eleven_eighths_nonvanishing_sig_bounds (S : Smooth4ManifoldModel)
     3 ≤ (S.invariants M).b2Minus :=
   FourManifoldInvariants.elevenEighths_minimal_nonzero_signature (S.invariants M)
     (S.rokhlin M heven) hsig (hconj M heven)
+
+/-- Model-level Rokhlin divisibility for connected-sum invariants. -/
+theorem rokhlin_connectedSum_model (S : Smooth4ManifoldModel) (M₁ M₂ : S.Manifold)
+    (heven₁ : (S.invariants M₁).isEven = true)
+    (heven₂ : (S.invariants M₂).isEven = true) :
+    (16 : ℤ) ∣ (FourManifoldInvariants.connectedSum (S.invariants M₁) (S.invariants M₂)).signature :=
+  FourManifoldInvariants.rokhlin_connectedSum (S.rokhlin M₁ heven₁) (S.rokhlin M₂ heven₂)
 
 end ProblemStatement
 
