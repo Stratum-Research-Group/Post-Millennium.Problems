@@ -243,7 +243,7 @@ private def walk_split_two {W : Type*} {G : SimpleGraph W} :
   | _, _, Walk.nil, i + 1, j, hij, hj => by simp at hj; omega
   | _, _, Walk.cons hadj w', i + 1, 0, hij, _ => by omega
   | _, _, Walk.cons hadj w', i + 1, j + 1, hij, hj =>
-    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega)
+    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (Nat.le_of_succ_le_succ hij)
       (by simp only [Walk.length_cons] at hj; omega)
     ⟨Walk.cons hadj w₁, w₂, w₃, ⟨by simp [h1], h2, by simp [h3]⟩⟩
 
@@ -317,8 +317,8 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
       have h_end : w.getVert (2 * n + 1) = w.getVert 0 := by
         have h_len_eq : 2 * n + 1 = w.length := hn_eq.symm.trans hw_len.symm
         rw [h_len_eq, Walk.getVert_length, Walk.getVert_zero]
-      have h_adj := w.adj_getVert_succ (by omega : i.1 < w.length)
-      rw [hi_last] at h_adj
+      have h_adj : G.Adj (w.getVert (2 * n)) (w.getVert (2 * n + 1)) :=
+        w.adj_getVert_succ (by omega : 2 * n < w.length)
       rw [h_end] at h_adj
       rw [h_eq, hi_last]
       exact h_adj
