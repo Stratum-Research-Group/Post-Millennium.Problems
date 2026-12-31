@@ -10,7 +10,7 @@ Connects Diophantine approximation, view-obstruction problems, and chromatic num
 
 ## Current State
 
-**Statement formalised** (`LonelyRunnerConjecture`, plus `lonelyRunner_one` and `lonelyRunner_two` proved `sorry`-free; Rosenfeld's $k = 7$ moving-runner finite check under an explicit velocity bound not yet formalised).
+**Statement formalised** (`LonelyRunnerConjecture`, plus `lonelyRunner_one`, `lonelyRunner_two` and `exists_rat_of_exists_real`, which shows a real witness yields a rational one, all `sorry`-free). That rational witness carries no denominator bound, so a finite check for a given `k` still needs the bounded version; Rosenfeld's $k = 7$ moving-runner check under an explicit velocity bound is not yet formalised.
 
 ## What Would Have to Be True to Finish
 
