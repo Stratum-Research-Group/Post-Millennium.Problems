@@ -224,32 +224,6 @@ theorem dirichletLZeroSet_symm_self {N : ℕ} [NeZero N] {χ : DirichletCharacte
     1 - s ∈ dirichletLZeroSet χ :=
   hself ▸ dirichletLZeroSet_symm hχ hs
 
-/-- For a primitive Dirichlet character `χ`, `DirichletGRH χ ↔ DirichletGRH χ⁻¹`. -/
-theorem dirichletGRH_inv_iff {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-    (hχ : χ.IsPrimitive) : DirichletGRH χ ↔ DirichletGRH χ⁻¹ := by
-  constructor
-  · intro h s hs
-    have h1 := h (1 - s) (inv_inv χ ▸ dirichletLZeroSet_symm hχ.inv hs)
-    simp only [Complex.sub_re, Complex.one_re] at h1
-    linarith
-  · intro h s hs
-    have h1 := h (1 - s) (dirichletLZeroSet_symm hχ hs)
-    simp only [Complex.sub_re, Complex.one_re] at h1
-    linarith
-
-/-- For a primitive Dirichlet character `χ`, if `1 / 2 ≤ Re s` on both `dirichletLZeroSet χ`
-and `dirichletLZeroSet χ⁻¹`, then `DirichletGRH χ` holds. -/
-theorem dirichletGRH_of_half_le {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-    (hχ : χ.IsPrimitive)
-    (h1 : ∀ s ∈ dirichletLZeroSet χ, (1 : ℝ) / 2 ≤ s.re)
-    (h2 : ∀ s ∈ dirichletLZeroSet χ⁻¹, (1 : ℝ) / 2 ≤ s.re) :
-    DirichletGRH χ := by
-  intro s hs
-  have hge := h1 s hs
-  have hsym := h2 (1 - s) (dirichletLZeroSet_symm hχ hs)
-  simp only [Complex.sub_re, Complex.one_re] at hsym
-  linarith
-
 /-- Changing level preserves `dirichletLZeroSet`: if `M ∣ N`, then `changeLevel hMN χ`
 and `χ` have the exact same zeros in the open critical strip `0 < Re s < 1`. -/
 theorem dirichletLZeroSet_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN : M ∣ N)
@@ -310,5 +284,30 @@ theorem dirichletLZeroSet_symm_general {N : ℕ} [NeZero N] (χ : DirichletChara
       ← DirichletCharacter.changeLevel_trans, DirichletCharacter.changeLevel_primitiveCharacter]
   rw [dirichletLZeroSet_eq_primitive χ⁻¹, hprim_inv]
   rwa [dirichletLZeroSet_changeLevel]
+
+/-- For any Dirichlet character `χ`, `DirichletGRH χ ↔ DirichletGRH χ⁻¹`. -/
+theorem dirichletGRH_inv_iff {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) :
+    DirichletGRH χ ↔ DirichletGRH χ⁻¹ := by
+  constructor
+  · intro h s hs
+    have h1 := h (1 - s) (inv_inv χ ▸ dirichletLZeroSet_symm_general χ⁻¹ hs)
+    simp only [Complex.sub_re, Complex.one_re] at h1
+    linarith
+  · intro h s hs
+    have h1 := h (1 - s) (dirichletLZeroSet_symm_general χ hs)
+    simp only [Complex.sub_re, Complex.one_re] at h1
+    linarith
+
+/-- For any Dirichlet character `χ`, if `1 / 2 ≤ Re s` on both `dirichletLZeroSet χ`
+and `dirichletLZeroSet χ⁻¹`, then `DirichletGRH χ` holds. -/
+theorem dirichletGRH_of_half_le {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
+    (h1 : ∀ s ∈ dirichletLZeroSet χ, (1 : ℝ) / 2 ≤ s.re)
+    (h2 : ∀ s ∈ dirichletLZeroSet χ⁻¹, (1 : ℝ) / 2 ≤ s.re) :
+    DirichletGRH χ := by
+  intro s hs
+  have hge := h1 s hs
+  have hsym := h2 (1 - s) (dirichletLZeroSet_symm_general χ hs)
+  simp only [Complex.sub_re, Complex.one_re] at hsym
+  linarith
 
 end PostMillenniumProblems.NumberTheory
