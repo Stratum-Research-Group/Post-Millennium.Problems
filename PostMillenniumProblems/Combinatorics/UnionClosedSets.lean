@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Data.Finset.Card
-import Mathlib.Tactic.Omega
 
 /-!
 # Union-Closed Sets Conjecture / Frankl's Conjecture (Problem 11)
@@ -40,12 +39,12 @@ theorem frankl_of_singleton_mem {α : Type*} [DecidableEq α]
     · intro A₁ hA₁ A₂ hA₂ heq
       simp only [Finset.mem_coe, Finset.mem_filter] at hA₁ hA₂
       have h1 : (A₁ ∪ {x}).erase x = A₁ := by
-        rw [Finset.erase_union_distrib, Finset.erase_singleton_eq_empty, Finset.union_empty]
-        exact Finset.erase_eq_of_notMem hA₁.2
+        simp [Finset.erase_union_distrib, hA₁.2]
       have h2 : (A₂ ∪ {x}).erase x = A₂ := by
-        rw [Finset.erase_union_distrib, Finset.erase_singleton_eq_empty, Finset.union_empty]
-        exact Finset.erase_eq_of_notMem hA₂.2
-      rw [← h1, ← h2, heq]
+        simp [Finset.erase_union_distrib, hA₂.2]
+      calc A₁ = (A₁ ∪ {x}).erase x := h1.symm
+        _ = (A₂ ∪ {x}).erase x := congrArg (fun S => Finset.erase S x) heq
+        _ = A₂ := h2
   have h_part : (F.filter (fun A => x ∈ A)).card + (F.filter (fun A => x ∉ A)).card = F.card :=
     Finset.card_filter_add_card_filter_not (fun A => x ∈ A)
   omega
