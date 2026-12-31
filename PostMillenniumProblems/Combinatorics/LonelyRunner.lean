@@ -473,10 +473,11 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
   have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
   have hkR : (0 : ℝ) < (k : ℝ) + 1 := by positivity
   have hqZ : (0 : ℤ) < (q : ℤ) := by exact_mod_cast hq
-  have hdiv : p * v = (p * v / (q : ℤ)) * (q : ℤ) + p * v % (q : ℤ) :=
-    (Int.ediv_add_emod (p * v) (q : ℤ)).symm
+  have hdiv : p * v = (q : ℤ) * (p * v / (q : ℤ)) + p * v % (q : ℤ) :=
+    (Int.mul_ediv_add_emod (p * v) (q : ℤ)).symm
   have hsub : p * v - n * (q : ℤ) = (q : ℤ) * (p * v / (q : ℤ) - n) + p * v % (q : ℤ) := by
-    rw [hdiv]; ring
+    rw [mul_sub]
+    linarith [hdiv]
   have habs : (q : ℤ) ≤ ((k : ℤ) + 1) * |p * v - n * (q : ℤ)| := by
     by_cases hle : n ≤ p * v / (q : ℤ)
     · have hmul : 0 ≤ (q : ℤ) * (p * v / (q : ℤ) - n) := mul_nonneg (by omega) (by omega)
@@ -500,7 +501,15 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
     _ ≤ (((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)|) / (q : ℝ) :=
         div_le_div_of_nonneg_right habsR hqR.le
     _ = ((k : ℝ) + 1) * |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
-        rw [mul_div_assoc, ← abs_of_pos hqR, ← abs_div, sub_div, mul_div_cancel_right₀ _ hqR.ne',
-          mul_div_right_comm]
+        have key : |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / (q : ℝ)
+            = |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
+          calc |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / (q : ℝ)
+              = |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| / |(q : ℝ)| := by rw [abs_of_pos hqR]
+            _ = |((p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)) / (q : ℝ)| := (abs_div _ _).symm
+            _ = |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
+                congr 1
+                field_simp
+                ring
+        rw [mul_div_assoc, key]
 
 end PostMillenniumProblems.Combinatorics
