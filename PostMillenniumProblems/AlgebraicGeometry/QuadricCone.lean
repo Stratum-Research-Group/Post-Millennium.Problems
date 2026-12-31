@@ -1751,12 +1751,13 @@ theorem coneT_sq :
 `FractionRing QuadricCone`, sending `X ↦ coneT` and `T 1 ↦ coneX`. -/
 noncomputable def laurentToFrac :
     LaurentPolynomial (Polynomial ℚ) →+* FractionRing QuadricCone :=
-  AddMonoidAlgebra.lift
+  AddMonoidAlgebra.liftNCRingHom
     (Polynomial.aeval coneT : Polynomial ℚ →ₐ[ℚ] FractionRing QuadricCone).toRingHom
-    (Units.coeHom (FractionRing QuadricCone) |>.comp
-      (zpowGroupHom (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) coneX)
-        (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-          (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero)))))
+    (AddMonoidHom.toMultiplicative
+      ((Units.coeHom (FractionRing QuadricCone) : (FractionRing QuadricCone)ˣ →* FractionRing QuadricCone).comp
+        (zpowGroupHom (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) coneX)
+          (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+            (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero))))))
     (fun _ _ => Commute.all _ _)
 
 end AlgebraicGeometry.AlgebraicCycle
