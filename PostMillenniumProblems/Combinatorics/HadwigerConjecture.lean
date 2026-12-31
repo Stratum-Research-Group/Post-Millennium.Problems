@@ -398,19 +398,23 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
     apply h_no
     refine ⟨n, hn, cp, cp.injective, fun i => ?_⟩
     apply cp.toHom.map_adj
-    simp [cycleGraph_adj]
-    left
-    have h_ne : 2 * n + 1 ≠ 1 := by omega
-    simp [Fin.ext_iff]
+    simp only [cycleGraph]
+    refine ⟨?_, Or.inr (by ring)⟩
+    intro h
+    have h' := congrArg Fin.val h
+    simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)] at h'
+    omega
   · intro h_free ⟨n, hn, f, hf_inj, hf_adj⟩
     apply h_free n hn
     refine ⟨{
       toHom := ⟨f, fun {i j} hij => ?_⟩
       injective' := hf_inj
     }⟩
-    simp [cycleGraph_adj] at hij
-    rcases hij with h1 | h1
-    · subst h1; exact hf_adj i
-    · subst h1; exact (hf_adj j).symm
+    simp only [cycleGraph] at hij
+    rcases hij.2 with h1 | h1
+    · have : j = i + 1 := by linear_combination -h1
+      subst this; exact hf_adj i
+    · have : i = j + 1 := by linear_combination h1
+      subst this; exact (hf_adj j).symm
 
 end PostMillenniumProblems.Combinatorics
