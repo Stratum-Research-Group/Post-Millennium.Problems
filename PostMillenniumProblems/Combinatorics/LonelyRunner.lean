@@ -472,6 +472,7 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
   intro n
   have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
   have hkR : (0 : ℝ) < (k : ℝ) + 1 := by positivity
+  have hqZ : (0 : ℤ) < (q : ℤ) := by exact_mod_cast hq
   have hdiv : p * v = (q : ℤ) * (p * v / (q : ℤ)) + p * v % (q : ℤ) :=
     (Int.mul_ediv_add_emod (p * v) (q : ℤ)).symm
   have hsub : p * v - n * (q : ℤ) = (q : ℤ) * (p * v / (q : ℤ) - n) + p * v % (q : ℤ) := by
@@ -481,7 +482,7 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
     · have hmul : 0 ≤ (q : ℤ) * (p * v / (q : ℤ) - n) := mul_nonneg (by omega) (by omega)
       have hge : p * v % (q : ℤ) ≤ p * v - n * (q : ℤ) := by rw [hsub]; linarith
       rw [abs_of_nonneg (by
-        have : 0 ≤ p * v % (q : ℤ) := Int.emod_nonneg _ (by exact_mod_cast hq.ne')
+        have : 0 ≤ p * v % (q : ℤ) := Int.emod_nonneg _ hqZ.ne'
         linarith)]
       nlinarith
     · have hmul : (q : ℤ) * (p * v / (q : ℤ) - n) ≤ -(q : ℤ) := by
@@ -489,7 +490,7 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
         nlinarith
       have hge : (q : ℤ) - p * v % (q : ℤ) ≤ -(p * v - n * (q : ℤ)) := by rw [hsub]; linarith
       rw [abs_of_nonpos (by
-        have : p * v % (q : ℤ) < (q : ℤ) := Int.emod_lt_of_pos _ (by exact_mod_cast hq)
+        have : p * v % (q : ℤ) < (q : ℤ) := Int.emod_lt_of_pos _ hqZ
         linarith)]
       nlinarith
   have habsR : (q : ℝ) ≤ ((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)| := by
@@ -499,8 +500,10 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
     _ ≤ (((k : ℝ) + 1) * |(p : ℝ) * (v : ℝ) - (n : ℝ) * (q : ℝ)|) / (q : ℝ) :=
         div_le_div_of_nonneg_right habsR hqR.le
     _ = ((k : ℝ) + 1) * |((p : ℝ) / (q : ℝ)) * (v : ℝ) - (n : ℝ)| := by
-        rw [mul_div_assoc, ← abs_of_pos hqR, ← abs_div]
-        congr 2
+        rw [mul_div_assoc, ← abs_div]
+        congr 1
+        rw [abs_of_pos hqR]
+        congr 1
         field_simp; ring
 
 end PostMillenniumProblems.Combinatorics
