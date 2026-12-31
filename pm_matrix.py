@@ -80,7 +80,7 @@ ROWS = [
  ("Combinatorics", "geometric graph theory",
   "Hadwiger-Nelson Problem", "chromatic number of unit-distance R^2",
   "—", "Statement formalised",
-  "4 <= chi <= 7 proved: not_three_colorable (Moser spindle) and seven_colorable (hexagonal lattice)"),
+  "4 <= chi <= 7 proved: not_three_colorable (Moser spindle), seven_colorable (hexagonal lattice), and five_le_of_finite_non_four_colorable"),
  ("Number theory", "Diophantine equations",
   "Fermat's Last Theorem", "a^n + b^n != c^n for n >= 3",
   "—", "Statement formalised",
