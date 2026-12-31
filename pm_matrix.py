@@ -55,8 +55,8 @@ ROWS = [
   "The statement plus 11/8 sharpness on k*K3, Rokhlin b2 parity, and the b2 inequalities it forces"),
  ("Complexity theory", "computational complexity",
   "P vs NP successor", "not yet published by Baez",
-  "P vs NP", "Statement pending",
-  "Baez's seventh post had not appeared by 31 Dec 2026, so the wording in this repo is the author's own"),
+  "P vs NP", "Candidate formalised",
+  "Baez's seventh post is unpublished; repo carries our own NP⊈P/poly candidate (exists_hard_boolean_function)"),
 ]
 
 def wrap(text, font, width, draw):

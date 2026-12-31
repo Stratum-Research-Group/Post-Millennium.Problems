@@ -28,7 +28,7 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 4. **Confinement and Chiral Symmetry Breaking** — [`problems/confinement-chiral-symmetry-breaking.md`](problems/confinement-chiral-symmetry-breaking.md) (*stated; Goldstone count proved*)
 5. **The Zeroth Law of Turbulence** — [`problems/zeroth-law-of-turbulence.md`](problems/zeroth-law-of-turbulence.md) (*stated; energy-dissipation lemmas proved*)
 6. **Geography and Botany of Smooth 4-Manifolds** — [`problems/smooth-4-manifolds-geography-botany.md`](problems/smooth-4-manifolds-geography-botany.md) (*stated; $\frac{11}{8}$-bound & K3 sharpness proved*)
-7. **P vs NP Successor** — [`problems/p-vs-np-successor.md`](problems/p-vs-np-successor.md) (*statement formalised in [`PvsNPSuccessor.lean`](PostMillenniumProblems/Complexity/PvsNPSuccessor.lean); `exists_hard_boolean_function`, `np_not_in_ppoly_implies_p_ne_np` proved*)
+7. **P vs NP Successor** — [`problems/p-vs-np-successor.md`](problems/p-vs-np-successor.md) (*Baez's 7th post unpublished; placeholder candidate [`PvsNPSuccessor.lean`](PostMillenniumProblems/Complexity/PvsNPSuccessor.lean) formalises `NP ⊈ P/poly`, `exists_hard_boolean_function`, and `np_not_in_ppoly_implies_p_ne_np`*)
 
 ![Post-Millennium Problems](post-millennium-matrix.png)
 
