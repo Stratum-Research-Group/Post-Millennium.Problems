@@ -216,4 +216,114 @@ theorem odd_closed_walk_of_not_two_colorable {W : Type*} {G : SimpleGraph W}
   dsimp only [w_u] at h_ev
   omega
 
+private lemma walk_split_at {W : Type*} {G : SimpleGraph W} {u v : W}
+    (w : G.Walk u v) (k : ℕ) (hk : k ≤ w.length) :
+    ∃ (w₁ : G.Walk u (w.getVert k)) (w₂ : G.Walk (w.getVert k) v),
+      w₁.length = k ∧ w₂.length = w.length - k := by
+  induction k generalizing u w with
+  | zero => exact ⟨Walk.nil, w, rfl, by simp⟩
+  | succ k ih =>
+    cases w with
+    | nil => simp at hk
+    | cons hadj w' =>
+      obtain ⟨w₁, w₂, h1, h2⟩ := ih w' (by simp at hk; omega)
+      refine ⟨Walk.cons hadj w₁, w₂, by simp [h1], ?_⟩
+      simp at h2 ⊢; omega
+
+private lemma walk_split_two {W : Type*} {G : SimpleGraph W} {u v : W}
+    (w : G.Walk u v) (i j : ℕ) (hij : i ≤ j) (hj : j ≤ w.length) :
+    ∃ (w₁ : G.Walk u (w.getVert i))
+      (w₂ : G.Walk (w.getVert i) (w.getVert j))
+      (w₃ : G.Walk (w.getVert j) v),
+      w₁.length = i ∧ w₂.length = j - i ∧ w₃.length = w.length - j := by
+  induction i generalizing u w j with
+  | zero =>
+    obtain ⟨w₂, w₃, h2, h3⟩ := walk_split_at w j hj
+    exact ⟨Walk.nil, w₂, w₃, rfl, by simp [h2], h3⟩
+  | succ i ih =>
+    cases w with
+    | nil => simp at hj; omega
+    | cons hadj w' =>
+      obtain ⟨j', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
+      obtain ⟨w₁, w₂, w₃, h1, h2, h3⟩ := ih w' j' (by omega) (by simp at hj; omega)
+      refine ⟨Walk.cons hadj w₁, w₂, w₃, by simp [h1], ?_, ?_⟩
+      · simpa using h2
+      · simpa using h3
+
+/-- A shortest odd closed walk in `G` yields an injective odd cycle of length `2 * n + 1 ≥ 3`. -/
+theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
+    (h_walk : ∃ v : W, ∃ w : G.Walk v v, Odd w.length) :
+    ∃ n : ℕ, 1 ≤ n ∧ ∃ f : Fin (2 * n + 1) → W,
+      Function.Injective f ∧ ∀ i : Fin (2 * n + 1), G.Adj (f i) (f (i + 1)) := by
+  classical
+  have hP : ∃ m : ℕ, Odd m ∧ ∃ v : W, ∃ w : G.Walk v v, w.length = m := by
+    obtain ⟨v, w, hw⟩ := h_walk
+    exact ⟨w.length, hw, v, w, rfl⟩
+  let m := Nat.find hP
+  obtain ⟨hm_odd, v, w, hw_len⟩ := Nat.find_spec hP
+  have hm_min : ∀ k < m, ¬ (Odd k ∧ ∃ v' : W, ∃ w' : G.Walk v' v', w'.length = k) :=
+    fun k hk => Nat.find_min hP hk
+  have hm_ne0 : m ≠ 0 := by rintro rfl; exact absurd hm_odd (by decide)
+  have hm_ne1 : m ≠ 1 := by
+    intro hm1
+    rw [hm1] at hw_len
+    cases w with
+    | nil => simp at hw_len
+    | cons hadj w' =>
+      cases w' with
+      | nil => exact G.loopless v hadj
+      | cons _ _ => simp at hw_len
+  have hm_ge3 : 3 ≤ m := by
+    rcases hm_odd with ⟨k, hk⟩
+    omega
+  obtain ⟨n, hn_eq⟩ : ∃ n : ℕ, m = 2 * n + 1 := by
+    rcases hm_odd with ⟨n, hn⟩
+    exact ⟨n, hn⟩
+  have hn1 : 1 ≤ n := by omega
+  refine ⟨n, hn1, fun i => w.getVert i.1, ?_, ?_⟩
+  · intro i j hij
+    by_contra hne
+    wlog hlt : i.1 < j.1 generalizing i j
+    · exact this j i hij.symm (Ne.symm hne) (by omega)
+    obtain ⟨w₁, w₂, w₃, h1, h2, h3⟩ := walk_split_two w i.1 j.1 (by omega) (by omega)
+    let w_mid : G.Walk (w.getVert i.1) (w.getVert i.1) := w₂.copy rfl hij.symm
+    let w_rest : G.Walk v v := w₁.append (w₃.copy hij.symm rfl)
+    have h_mid_len : w_mid.length = j.1 - i.1 := by
+      dsimp only [w_mid]; rw [Walk.length_copy, h2]
+    have h_rest_len : w_rest.length = m - (j.1 - i.1) := by
+      dsimp only [w_rest]; rw [Walk.length_append, Walk.length_copy, h1, h3]
+      omega
+    have h_lt1 : j.1 - i.1 < m := by omega
+    have h_lt2 : m - (j.1 - i.1) < m := by omega
+    rcases Nat.even_or_odd (j.1 - i.1) with h_ev | h_od
+    · have h_od2 : Odd (m - (j.1 - i.1)) := by
+        rcases hm_odd with ⟨a, ha⟩
+        rcases h_ev with ⟨b, hb⟩
+        exact ⟨a - b, by omega⟩
+      exact hm_min (m - (j.1 - i.1)) h_lt2 ⟨h_od2, v, w_rest, h_rest_len⟩
+    · exact hm_min (j.1 - i.1) h_lt1 ⟨h_od, w.getVert i.1, w_mid, h_mid_len⟩
+  · intro i
+    by_cases hi : i.1 + 1 < 2 * n + 1
+    · have h_eq : (i + 1).1 = i.1 + 1 := by
+        simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+          Nat.mod_eq_of_lt hi]
+      rw [h_eq]
+      exact w.adj_getVert_succ (by omega)
+    · have hi_last : i.1 = 2 * n := by omega
+      have h_eq : (i + 1).1 = 0 := by
+        simp [Fin.val_add, Fin.val_one, hi_last, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
+      rw [h_eq, hi_last]
+      have h_end : w.getVert (2 * n + 1) = w.getVert 0 := by
+        rw [← hn_eq, ← hw_len, Walk.getVert_length, Walk.getVert_zero]
+      rw [← h_end]
+      exact w.adj_getVert_succ (by omega)
+
+/-- **Hadwiger's conjecture for `k = 3`:** every graph that is not 2-colorable
+contains `K_3` as a minor. -/
+theorem hadwiger_three : HadwigerConjecture 3 := by
+  intro W G hcol
+  obtain ⟨n, hn, f, hf_inj, hf_adj⟩ :=
+    odd_cycle_of_odd_closed_walk (odd_closed_walk_of_not_two_colorable hcol)
+  exact minor_k3_of_odd_cycle hn f hf_inj hf_adj
+
 end PostMillenniumProblems.Combinatorics
