@@ -21,8 +21,8 @@ def IsUnionClosed {α : Type*} [DecidableEq α] (F : Finset (Finset α)) : Prop 
 
 /-- **Frankl's Union-Closed Sets Conjecture:** every nonempty finite union-closed family
 not equal to `{∅}` contains an element belonging to at least half of its sets. -/
-def FranklConjecture : Prop :=
-  ∀ (α : Type) [DecidableEq α] (F : Finset (Finset α)),
+def FranklConjecture.{u} : Prop :=
+  ∀ (α : Type u) [DecidableEq α] (F : Finset (Finset α)),
     IsUnionClosed F → F.Nonempty → F ≠ {∅} →
       ∃ x : α, F.card ≤ 2 * (F.filter (fun A => x ∈ A)).card
 
