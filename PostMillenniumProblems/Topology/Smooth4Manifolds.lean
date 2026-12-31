@@ -175,6 +175,15 @@ theorem rokhlin_connectedSum {inv₁ inv₂ : FourManifoldInvariants}
   rw [signature_connectedSum]
   exact Int.dvd_add h₁ h₂
 
+theorem connectedSum_comm (inv₁ inv₂ : FourManifoldInvariants) :
+    connectedSum inv₁ inv₂ = connectedSum inv₂ inv₁ := by
+  simp [connectedSum, Nat.add_comm, Bool.and_comm]
+
+theorem connectedSum_assoc (inv₁ inv₂ inv₃ : FourManifoldInvariants) :
+    connectedSum (connectedSum inv₁ inv₂) inv₃ =
+      connectedSum inv₁ (connectedSum inv₂ inv₃) := by
+  simp [connectedSum, Nat.add_assoc, Bool.and_assoc]
+
 end FourManifoldInvariants
 
 section ProblemStatement
