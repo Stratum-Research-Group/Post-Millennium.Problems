@@ -190,11 +190,8 @@ theorem odd_closed_walk_of_not_two_colorable {W : Type*} {G : SimpleGraph W}
     ∃ v : W, ∃ w : G.Walk v v, Odd w.length := by
   by_contra h_no_odd
   push_neg at h_no_odd
-  have h_even : ∀ (v : W) (w : G.Walk v v), w.length % 2 = 0 := by
-    intro v w
-    by_contra h
-    have hodd : Odd w.length := ⟨w.length / 2, by omega⟩
-    exact absurd hodd (h_no_odd v w)
+  have h_even : ∀ (v : W) (w : G.Walk v v), w.length % 2 = 0 := fun v w =>
+    Nat.even_iff.mp (h_no_odd v w)
   apply hcol
   let root : W → W := fun v => (G.connectedComponentMk v).out
   have hreach : ∀ v : W, Nonempty (G.Walk (root v) v) := fun v =>
