@@ -508,4 +508,116 @@ theorem checkRUP_unsat (F : SatCNF) (proof : List SatClause) (fuel : ℕ)
         exact ⟨hc, fun x hx => List.all_eq_true.mp hσ x hx⟩
       exact ih (c :: F) h hσ'
 
+/-- Resolvent of `c` and `d` on pivot `l`: removes `l` from `c` and `(l.1, !l.2)` from `d`. -/
+def resolvent (c : SatClause) (l : SatLit) (d : SatClause) : SatClause :=
+  (c.filter (· != l)) ++ (d.filter (· != (l.1, !l.2)))
+
+/-- Check that `c` is RAT on literal `l` with respect to `F` within `fuel` RUP passes. -/
+def ratImplies (F : SatCNF) (c : SatClause) (l : SatLit) (fuel : ℕ) : Bool :=
+  (F.filterMap fun d => if d.contains (l.1, !l.2) then some (resolvent c l d) else none).all
+    (fun r => rupImplies F r fuel)
+
+private lemma rat_sound {σ : ℕ → Bool} {F : SatCNF} {c : SatClause} {l : SatLit} {fuel : ℕ}
+    (hl : l ∈ c) (hF : evalSatCNF σ F = true) (hrat : ratImplies F c l fuel = true) :
+    ∃ σ' : ℕ → Bool, evalSatCNF σ' (c :: F) = true := by
+  by_cases hc : evalSatClause σ c = true
+  · refine ⟨σ, ?_⟩
+    simp only [evalSatCNF, List.all_cons, Bool.and_eq_true, List.all_eq_true]
+    exact ⟨hc, fun x hx => List.all_eq_true.mp hF x hx⟩
+  · have hc' : evalSatClause σ c = false := Bool.eq_false_iff.mpr hc
+    have hσl : σ l.1 = !l.2 := by
+      simp only [evalSatClause, List.any_eq_false, evalSatLit] at hc'
+      have := hc' l hl
+      cases h1 : σ l.1 <;> cases h2 : l.2 <;> simp_all
+    let σ' : ℕ → Bool := fun v => if v == l.1 then l.2 else σ v
+    refine ⟨σ', ?_⟩
+    simp only [evalSatCNF, List.all_cons, Bool.and_eq_true, List.all_eq_true]
+    refine ⟨?_, fun d hd => ?_⟩
+    · simp only [evalSatClause, List.any_eq_true]
+      refine ⟨l, hl, ?_⟩
+      simp [evalSatLit, σ']
+    · by_cases hneg : d.contains (l.1, !l.2) = true
+      · simp only [ratImplies, List.all_eq_true, List.mem_filterMap] at hrat
+        have hrup : rupImplies F (resolvent c l d) fuel = true :=
+          hrat (resolvent c l d) ⟨d, hd, by simp [List.contains_iff_mem.mp hneg]⟩
+        have hres : evalSatClause σ (resolvent c l d) = true := rupImplies_sound hF hrup
+        simp only [resolvent, evalSatClause, List.any_append, Bool.or_eq_true] at hres
+        rcases hres with hleft | hright
+        · exfalso
+          simp only [List.any_eq_true, List.mem_filter, bne_iff_ne, ne_eq] at hleft
+          obtain ⟨m, ⟨hm, _⟩, hmev⟩ := hleft
+          simp only [evalSatClause, List.any_eq_false] at hc'
+          exact absurd hmev (by simp [hc' m hm])
+        · simp only [List.any_eq_true, List.mem_filter, bne_iff_ne, ne_eq] at hright
+          obtain ⟨m, ⟨hm, hmne⟩, hmev⟩ := hright
+          simp only [evalSatClause, List.any_eq_true]
+          refine ⟨m, hm, ?_⟩
+          simp only [evalSatLit, beq_iff_eq] at hmev ⊢
+          dsimp [σ']
+          split_ifs with hv
+          · have hv' : m.1 = l.1 := beq_iff_eq.mp hv
+            have hm2 : m.2 = !l.2 := by rw [← hmev, hv', hσl]
+            have hm_eq : m = (l.1, !l.2) := by
+              cases m; simp only at hv' hm2; subst hv'; subst hm2; rfl
+            exact absurd hm_eq hmne
+          · exact hmev
+      · have hdσ : evalSatClause σ d = true := List.all_eq_true.mp hF d hd
+        simp only [evalSatClause, List.any_eq_true] at hdσ ⊢
+        obtain ⟨m, hm, hmev⟩ := hdσ
+        refine ⟨m, hm, ?_⟩
+        simp only [evalSatLit, beq_iff_eq] at hmev ⊢
+        dsimp [σ']
+        split_ifs with hv
+        · exfalso
+          have hv' : m.1 = l.1 := beq_iff_eq.mp hv
+          have hm2 : m.2 = !l.2 := by rw [← hmev, hv', hσl]
+          have hm_eq : m = (l.1, !l.2) := by
+            cases m; simp only at hv' hm2; subst hv'; subst hm2; rfl
+          have hmem : (l.1, !l.2) ∈ d := hm_eq ▸ hm
+          exact hneg (List.contains_iff_mem.mpr hmem)
+        · exact hmev
+
+/-- Check a DRAT unsatisfiability proof `proof` for `F` with `fuel` RUP passes per step:
+each clause is accepted if it is RUP-implied by `F`, or RAT on its first literal. -/
+def checkDRAT (F : SatCNF) (proof : List SatClause) (fuel : ℕ) : Bool :=
+  match proof with
+  | [] => false
+  | c :: cs =>
+    let ok := rupImplies F c fuel ||
+      match c with
+      | [] => false
+      | l :: _ => ratImplies F c l fuel
+    if ok then
+      if c.isEmpty then true else checkDRAT (c :: F) cs fuel
+    else false
+
+/-- **Soundness of the DRAT clausal unsatisfiability checker:** if `checkDRAT F proof fuel = true`,
+then `F` has no satisfying assignment. -/
+theorem checkDRAT_unsat (F : SatCNF) (proof : List SatClause) (fuel : ℕ)
+    (h : checkDRAT F proof fuel = true) : ¬ ∃ σ : ℕ → Bool, evalSatCNF σ F = true := by
+  rintro ⟨σ, hσ⟩
+  induction proof generalizing F σ with
+  | nil => simp [checkDRAT] at h
+  | cons c cs ih =>
+    simp only [checkDRAT] at h
+    split_ifs at h with hok hEmpty
+    · cases c with
+      | nil =>
+        simp only [Bool.or_false] at hok
+        have hc : evalSatClause σ [] = true := rupImplies_sound hσ hok
+        simp [evalSatClause] at hc
+      | cons _ _ => simp at hEmpty
+    · cases c with
+      | nil => simp at hEmpty
+      | cons l ls =>
+        simp only [Bool.or_eq_true] at hok
+        rcases hok with hrup | hrat
+        · have hc : evalSatClause σ (l :: ls) = true := rupImplies_sound hσ hrup
+          have hσ' : evalSatCNF σ ((l :: ls) :: F) = true := by
+            simp only [evalSatCNF, List.all_cons, Bool.and_eq_true, List.all_eq_true]
+            exact ⟨hc, fun x hx => List.all_eq_true.mp hσ x hx⟩
+          exact ih ((l :: ls) :: F) h σ hσ'
+        · obtain ⟨σ', hσ'⟩ := rat_sound List.mem_cons_self hσ hrat
+          exact ih ((l :: ls) :: F) h σ' hσ'
+
 end PostMillenniumProblems.Combinatorics
