@@ -16,12 +16,15 @@ Successor to the Yang–Mills Existence and Mass Gap problem, explaining why qua
 
 ## Current State
 
-**Nothing** in this repository.
+**Stated** in [`PostMillenniumProblems/Physics/ConfinementChiralSymmetry.lean`](../PostMillenniumProblems/Physics/ConfinementChiralSymmetry.lean) (`0` `sorry`s):
+
+- Formalized `QFTModel`, `HasThreeMasslessPions`, `HasTwoEqualMassNucleons`, and `PostMillenniumProblem4`.
+- Proved (`sorry`-free): `goldstoneCount_eq` ($\dim(SU(N_f)_L \times SU(N_f)_R) - \dim(SU(N_f)_V) = N_f^2 - 1$) and `goldstoneCount_two_flavours` ($N_f = 2 \implies 3$ massless pions).
 
 ## What Would Have to Be True to Finish
 
-A refereed, human-readable proof accepted by experts (per Baez's rules), together with any Lean 4 formalization.
+A refereed, human-readable proof accepted by experts (per Baez's rules), together with a concrete construction of $SU(3)$ QCD with two massless quark flavours and a proof of `PostMillenniumProblem4`.
 
 ## Lean File
 
-None yet.
+- [`PostMillenniumProblems/Physics/ConfinementChiralSymmetry.lean`](../PostMillenniumProblems/Physics/ConfinementChiralSymmetry.lean)
