@@ -555,4 +555,21 @@ theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
   · have hcert := lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 2) hc1 hc2 n
     norm_num at hcert; exact hcert
 
+/-- Stage 1 of the `k = 7` bounded check: verified `k = 7` instance for
+`v = ![1, 2, 3, 4, 5, 6, 7]` at `q = 8` (`p = 1`) via `lonelyRunner_rational_cert`. -/
+theorem lonelyRunner_seven_canonical :
+    ∃ t : ℝ, ∀ i : Fin 7, ∀ n : ℤ,
+      (1 : ℝ) / 8 ≤ |t * ((![1, 2, 3, 4, 5, 6, 7] : Fin 7 → ℤ) i : ℝ) - (n : ℝ)| := by
+  refine ⟨(1 : ℝ) / 8, fun i n => ?_⟩
+  fin_cases i <;>
+    · dsimp
+      first
+      | exact (by have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 1 (by decide) (by decide) n; norm_num at h ⊢; exact h)
+      | exact (by have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 2 (by decide) (by decide) n; norm_num at h ⊢; exact h)
+      | exact (by have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 3 (by decide) (by decide) n; norm_num at h ⊢; exact h)
+      | exact (by have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 4 (by decide) (by decide) n; norm_num at h ⊢; exact h)
+      | exact (by have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 5 (by decide) (by decide) n; norm_num at h ⊢; exact h)
+      | exact (by have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 6 (by decide) (by decide) n; norm_num at h ⊢; exact h)
+      | exact (by have h := lonelyRunner_rational_cert (k := 7) (q := 8) (by decide) 1 7 (by decide) (by decide) n; norm_num at h ⊢; exact h)
+
 end PostMillenniumProblems.Combinatorics
