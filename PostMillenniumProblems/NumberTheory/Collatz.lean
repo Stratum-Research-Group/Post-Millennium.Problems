@@ -55,6 +55,20 @@ theorem collatz_verified_le_26 :
     ∀ n : ℕ, 1 ≤ n → n ≤ 26 → ∃ k ≤ 25, collatzIter n k = 1 := by
   decide
 
+/-- **Range extension lemma:** if every `1 ≤ m ≤ A` reaches `1`, and every `A < n ≤ B`
+reaches some `1 ≤ m ≤ A`, then every `1 ≤ n ≤ B` reaches `1`. -/
+theorem collatz_range_extend {A B : ℕ}
+    (hA : ∀ m : ℕ, 1 ≤ m → m ≤ A → ∃ k : ℕ, collatzIter m k = 1)
+    (hB : ∀ n : ℕ, A < n → n ≤ B → ∃ k₁ m : ℕ, 1 ≤ m ∧ m ≤ A ∧ collatzIter n k₁ = m) :
+    ∀ n : ℕ, 1 ≤ n → n ≤ B → ∃ k : ℕ, collatzIter n k = 1 := by
+  intro n hn1 hnB
+  by_cases hnA : n ≤ A
+  · exact hA n hn1 hnA
+  · obtain ⟨k₁, m, hm1, hmA, hm_eq⟩ := hB n (by omega) hnB
+    obtain ⟨k₂, hk₂⟩ := hA m hm1 hmA
+    refine ⟨k₁ + k₂, ?_⟩
+    rw [collatzIter_add, hm_eq, hk₂]
+
 /-- Every power of two `2 ^ k` reaches `1` in `k` Collatz steps. -/
 theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
   induction k with
