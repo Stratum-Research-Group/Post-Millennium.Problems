@@ -100,8 +100,8 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       have ha1_lt : a.1 + 1 < 2 * n + 1 := by omega
       let a1 : Fin (2 * n + 1) := ⟨a.1 + 1, ha1_lt⟩
       have ha1_eq : a + 1 = a1 := Fin.ext (by
-        simp only [Fin.val_add, Fin.val_one, a1]
-        rw [Nat.mod_eq_of_lt ha1_lt])
+        simp [Fin.val_add, Fin.val_one, a1, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+          Nat.mod_eq_of_lt ha1_lt])
       have hadj : G.Adj (f a) (f a1) := by convert hf_adj a using 2; exact ha1_eq.symm
       obtain ⟨w, hw⟩ := ih a1 (by simp [a1]; omega) (by simp [a1]; omega) (by simp [a1]; omega)
       refine ⟨Walk.cons hadj w, fun z hz => ?_⟩
@@ -173,12 +173,14 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       · exact ⟨f 1, rfl, f 0, rfl, by simpa using (hf_adj 0).symm⟩
       · refine ⟨f 1, rfl, f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, ?_⟩
         have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
-          simp [Fin.val_add, Fin.val_one]; rw [Nat.mod_eq_of_lt (by omega)])
+          simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+            Nat.mod_eq_of_lt (by omega : 2 < 2 * n + 1)])
         convert hf_adj 1 using 2; exact h12'.symm
       · exact ⟨f last, ⟨last, by simp [last]; omega, rfl⟩, f 0, rfl, hlast_adj⟩
       · refine ⟨f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, f 1, rfl, ?_⟩
         have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
-          simp [Fin.val_add, Fin.val_one]; rw [Nat.mod_eq_of_lt (by omega)])
+          simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+            Nat.mod_eq_of_lt (by omega : 2 < 2 * n + 1)])
         convert (hf_adj 1).symm using 2; exact h12'.symm
   }⟩
 
