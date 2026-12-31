@@ -540,16 +540,16 @@ theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
   have hc_eq : ((c.1 : ℕ) : ℤ) + 1 = v 2 := by dsimp [c]; have := (hv 2).1; have := (hv 2).2; omega
   obtain ⟨p, ⟨ha1, ha2⟩, ⟨hb1, hb2⟩, ⟨hc1, hc2⟩⟩ :=
     hdec a b c
-      (fun h => absurd (hinj (by rw [← ha_eq, ← hb_eq, congrArg Fin.val h])) (by decide))
-      (fun h => absurd (hinj (by rw [← ha_eq, ← hc_eq, congrArg Fin.val h])) (by decide))
-      (fun h => absurd (hinj (by rw [← hb_eq, ← hc_eq, congrArg Fin.val h])) (by decide))
+      (fun h => absurd (hinj (by have := congrArg Fin.val h; omega)) (by decide))
+      (fun h => absurd (hinj (by have := congrArg Fin.val h; omega)) (by decide))
+      (fun h => absurd (hinj (by have := congrArg Fin.val h; omega)) (by decide))
   rw [ha_eq] at ha1 ha2
   rw [hb_eq] at hb1 hb2
   rw [hc_eq] at hc1 hc2
   refine ⟨((p.1 : ℤ) : ℝ) / 12, fun i n => ?_⟩
   fin_cases i
-  · simpa using lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 0) ha1 ha2 n
-  · simpa using lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 1) hb1 hb2 n
-  · simpa using lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 2) hc1 hc2 n
+  · convert lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 0) ha1 ha2 n using 1; norm_num
+  · convert lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 1) hb1 hb2 n using 1; norm_num
+  · convert lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 2) hc1 hc2 n using 1; norm_num
 
 end PostMillenniumProblems.Combinatorics
