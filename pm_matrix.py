@@ -68,7 +68,7 @@ ROWS = [
  ("Combinatorics", "Diophantine approximation",
   "Lonely Runner Conjecture", "k moving runners, bound 1/(k+1) from 0",
   "—", "Statement formalised",
-  "The statement plus lonelyRunner_one (k = 1), lonelyRunner_two (k = 2 moving runners), and exists_rat_of_exists_real (a real witness yields a rational one)"),
+  "The statement plus lonelyRunner_one (k = 1), lonelyRunner_two (k = 2 moving runners), exists_rat_of_exists_real (a real witness yields a rational one), and exists_rat_bounded (denominator divides (k+1) * v i)"),
  ("Combinatorics", "extremal combinatorics",
   "Union-Closed Sets (Frankl)", "some element in at least half of sets",
   "—", "Statement formalised",
