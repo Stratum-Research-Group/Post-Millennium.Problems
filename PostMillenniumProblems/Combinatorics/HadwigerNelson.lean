@@ -729,48 +729,253 @@ theorem embedZ42_sub (a b : Fin 12 → ℤ) :
     rw [← Complex.sub_im, hsub]
   exact Prod.ext hre him
 
-/-- Cyclotomic polynomial `Φ₄₂(X)` over `ℤ`. -/
-noncomputable def phi42 : Polynomial ℤ :=
-  Polynomial.X ^ 12 + Polynomial.X ^ 11 - Polynomial.X ^ 9 - Polynomial.X ^ 8 +
-    Polynomial.X ^ 6 - Polynomial.X ^ 4 - Polynomial.X ^ 3 + Polynomial.X + 1
+/-- Coefficient delta for one reduction step modulo `Φ₄₂` at degree `deg`. -/
+def z42ArrayDelta (deg : ℕ) (c : ℤ) (i : ℕ) : ℤ :=
+  (if i = deg then -c else 0) +
+  (if i = deg - 1 then -c else 0) +
+  (if i = deg - 3 then c else 0) +
+  (if i = deg - 4 then c else 0) +
+  (if i = deg - 6 then -c else 0) +
+  (if i = deg - 8 then c else 0) +
+  (if i = deg - 9 then c else 0) +
+  (if i = deg - 11 then -c else 0) +
+  (if i = deg - 12 then -c else 0)
 
-/-- One reduction step modulo `Φ₄₂` at degree `deg`. -/
-noncomputable def z42PolyStep (deg : ℕ) (p : Polynomial ℤ) : Polynomial ℤ :=
-  p - Polynomial.C (p.coeff deg) * Polynomial.X ^ (deg - 12) * phi42
+/-- One computable reduction step modulo `Φ₄₂` at degree `deg < 21`. -/
+def z42ArrayStep (deg : ℕ) (hdeg : deg < 21) (p : Fin 21 → ℤ) : Fin 21 → ℤ :=
+  let c := p ⟨deg, hdeg⟩
+  fun i => p i + z42ArrayDelta deg c i.1
 
-/-- Fuel-driven reduction of `p` from `deg` down `n` steps modulo `Φ₄₂`. -/
-noncomputable def z42PolyReduceAux : ℕ → ℕ → Polynomial ℤ → Polynomial ℤ
-  | 0, _, p => p
-  | n + 1, deg, p => z42PolyReduceAux n (deg - 1) (z42PolyStep deg p)
-
-/-- Convert `s21 : Fin 21 → ℤ` to `Polynomial ℤ`. -/
-noncomputable def z42ToPoly (s21 : Fin 21 → ℤ) : Polynomial ℤ :=
-  ∑ i : Fin 21, Polynomial.C (s21 i) * Polynomial.X ^ (i : ℕ)
+/-- Fuel-driven computable reduction of `p` from `deg = 20` down to `12` modulo `Φ₄₂`. -/
+def z42ArrayReduce : ℕ → (deg : ℕ) → deg < 21 → (Fin 21 → ℤ) → (Fin 21 → ℤ)
+  | 0, _, _, p => p
+  | n + 1, deg, hdeg, p => z42ArrayReduce n (deg - 1) (by omega) (z42ArrayStep deg hdeg p)
 
 /-- Computable check that `∑ k l, d k * d l * ζ₄₂^(k + 42 - l) = 2401` by reducing
 mod `ζ₄₂^21 = -1` and `Φ₄₂(ζ₄₂) = 0`. -/
-noncomputable def z42NormSqEq49Sq (d : Fin 12 → ℤ) : Bool :=
+def z42NormSqEq49Sq (d : Fin 12 → ℤ) : Bool :=
   let s42 : Fin 42 → ℤ := fun m =>
     ∑ k : Fin 12, ∑ l : Fin 12, if (k.1 + 42 - l.1) % 42 == m.1 then d k * d l else 0
   let s21 : Fin 21 → ℤ := fun m => s42 ⟨m.1, by omega⟩ - s42 ⟨m.1 + 21, by omega⟩
-  let res := z42PolyReduceAux 9 20 (z42ToPoly s21)
-  decide (res = Polynomial.C 2401)
+  let res := z42ArrayReduce 9 20 (by omega) s21
+  res 0 == 2401 && ∀ i : Fin 21, i.1 ≠ 0 → res i == 0
 
-private lemma phi42_eval : phi42.eval₂ (Int.castRingHom ℂ) ζ₄₂ = 0 := by
-  simpa [phi42] using phi42_root
+/-- Evaluation of a `Fin 21 → ℤ` vector at `ζ₄₂`. -/
+noncomputable def z42Eval21 (p : Fin 21 → ℤ) : ℂ :=
+  ∑ i : Fin 21, (p i : ℂ) * ζ₄₂ ^ (i : ℕ)
 
-private lemma z42PolyStep_eval (deg : ℕ) (p : Polynomial ℤ) :
-    (z42PolyStep deg p).eval₂ (Int.castRingHom ℂ) ζ₄₂ =
-      p.eval₂ (Int.castRingHom ℂ) ζ₄₂ := by
-  simp [z42PolyStep, phi42_eval, mul_assoc]
+private lemma sum_ite_eq_z42 (k : ℕ) (hk : k < 21) (a : ℂ) :
+    (∑ i : Fin 21, (if i.1 = k then a else 0) * ζ₄₂ ^ (i : ℕ)) = a * ζ₄₂ ^ k := by
+  have : (∑ i : Fin 21, (if i.1 = k then a else 0) * ζ₄₂ ^ (i : ℕ)) =
+      ∑ i : Fin 21, if i = ⟨k, hk⟩ then a * ζ₄₂ ^ k else 0 := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases h : i = ⟨k, hk⟩
+    · subst h; simp
+    · have h1 : i.1 ≠ k := fun heq => h (Fin.ext heq)
+      simp [h, h1]
+  rw [this, Finset.sum_ite_eq']
+  simp
 
-private lemma z42PolyReduceAux_eval (n deg : ℕ) (p : Polynomial ℤ) :
-    (z42PolyReduceAux n deg p).eval₂ (Int.castRingHom ℂ) ζ₄₂ =
-      p.eval₂ (Int.castRingHom ℂ) ζ₄₂ := by
+private lemma z42Eval21_step (deg : ℕ) (h12 : 12 ≤ deg) (hdeg : deg < 21) (p : Fin 21 → ℤ) :
+    z42Eval21 (z42ArrayStep deg hdeg p) = z42Eval21 p := by
+  simp only [z42Eval21, z42ArrayStep]
+  have hadd : (∑ i : Fin 21, ((p i + z42ArrayDelta deg (p ⟨deg, hdeg⟩) i.1 : ℤ) : ℂ) * ζ₄₂ ^ (i : ℕ)) =
+      (∑ i : Fin 21, (p i : ℂ) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (z42ArrayDelta deg (p ⟨deg, hdeg⟩) i.1 : ℂ) * ζ₄₂ ^ (i : ℕ)) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    push_cast; ring
+  rw [hadd]
+  suffices hzero : (∑ i : Fin 21, (z42ArrayDelta deg (p ⟨deg, hdeg⟩) i.1 : ℂ) * ζ₄₂ ^ (i : ℕ)) = 0 by
+    rw [hzero, add_zero]
+  set c : ℂ := (p ⟨deg, hdeg⟩ : ℂ)
+  have hsplit : (∑ i : Fin 21, (z42ArrayDelta deg (p ⟨deg, hdeg⟩) i.1 : ℂ) * ζ₄₂ ^ (i : ℕ)) =
+      (∑ i : Fin 21, (if i.1 = deg then -c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 1 then -c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 3 then c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 4 then c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 6 then -c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 8 then c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 9 then c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 11 then -c else 0) * ζ₄₂ ^ (i : ℕ)) +
+      (∑ i : Fin 21, (if i.1 = deg - 12 then -c else 0) * ζ₄₂ ^ (i : ℕ)) := by
+    simp only [z42ArrayDelta]
+    simp only [Int.cast_add, Int.cast_ite, Int.cast_neg, Int.cast_zero]
+    simp only [add_mul, Finset.sum_add_distrib]
+    rfl
+  rw [hsplit,
+    sum_ite_eq_z42 deg hdeg (-c),
+    sum_ite_eq_z42 (deg - 1) (by omega) (-c),
+    sum_ite_eq_z42 (deg - 3) (by omega) c,
+    sum_ite_eq_z42 (deg - 4) (by omega) c,
+    sum_ite_eq_z42 (deg - 6) (by omega) (-c),
+    sum_ite_eq_z42 (deg - 8) (by omega) c,
+    sum_ite_eq_z42 (deg - 9) (by omega) c,
+    sum_ite_eq_z42 (deg - 11) (by omega) (-c),
+    sum_ite_eq_z42 (deg - 12) (by omega) (-c)]
+  have e0 : deg = (deg - 12) + 12 := by omega
+  generalize hk : deg - 12 = k at e0
+  subst e0
+  have s1 : k + 12 - 1 = k + 11 := by omega
+  have s3 : k + 12 - 3 = k + 9 := by omega
+  have s4 : k + 12 - 4 = k + 8 := by omega
+  have s6 : k + 12 - 6 = k + 6 := by omega
+  have s8 : k + 12 - 8 = k + 4 := by omega
+  have s9 : k + 12 - 9 = k + 3 := by omega
+  have s11 : k + 12 - 11 = k + 1 := by omega
+  rw [s1, s3, s4, s6, s8, s9, s11]
+  simp only [pow_add]
+  have hfac : -c * (ζ₄₂ ^ k * ζ₄₂ ^ 12) + -c * (ζ₄₂ ^ k * ζ₄₂ ^ 11) +
+      c * (ζ₄₂ ^ k * ζ₄₂ ^ 9) + c * (ζ₄₂ ^ k * ζ₄₂ ^ 8) +
+      -c * (ζ₄₂ ^ k * ζ₄₂ ^ 6) + c * (ζ₄₂ ^ k * ζ₄₂ ^ 4) +
+      c * (ζ₄₂ ^ k * ζ₄₂ ^ 3) + -c * (ζ₄₂ ^ k * ζ₄₂ ^ 1) +
+      -c * ζ₄₂ ^ k =
+      -c * ζ₄₂ ^ k *
+        (ζ₄₂ ^ 12 + ζ₄₂ ^ 11 - ζ₄₂ ^ 9 - ζ₄₂ ^ 8 + ζ₄₂ ^ 6 - ζ₄₂ ^ 4 - ζ₄₂ ^ 3 + ζ₄₂ + 1) := by
+    ring
+  rw [hfac, phi42_root, mul_zero]
+
+private lemma z42Eval21_reduce (n deg : ℕ) (h12 : 12 ≤ deg + 1 - n) (hdeg : deg < 21) (p : Fin 21 → ℤ) :
+    z42Eval21 (z42ArrayReduce n deg hdeg p) = z42Eval21 p := by
   induction n generalizing deg p with
   | zero => rfl
   | succ k ih =>
-    simp only [z42PolyReduceAux]
-    rw [ih, z42PolyStep_eval]
+    simp only [z42ArrayReduce]
+    rw [ih (deg - 1) (by omega) (by omega), z42Eval21_step deg (by omega) hdeg p]
+
+private lemma z42_pow_42 : ζ₄₂ ^ 42 = 1 := by
+  calc ζ₄₂ ^ 42 = (ζ₄₂ ^ 21) ^ 2 := by ring
+    _ = (-1) ^ 2 := by rw [z42_pow_21]
+    _ = 1 := by norm_num
+
+private lemma z42_pow_mod_42 (n : ℕ) : ζ₄₂ ^ (n % 42) = ζ₄₂ ^ n := by
+  conv_rhs => rw [← Nat.div_add_mod n 42]
+  rw [pow_add, pow_mul, z42_pow_42, one_pow, one_mul]
+
+private lemma z42_mul_star : ζ₄₂ * star ζ₄₂ = 1 := by
+  rw [star_z42]
+  calc ζ₄₂ * -(ζ₄₂ ^ 20) = -(ζ₄₂ ^ 21) := by ring
+    _ = -(-1) := by rw [z42_pow_21]
+    _ = 1 := by norm_num
+
+private lemma z42_pow_mul_star_pow (k l : Fin 12) :
+    ζ₄₂ ^ (k : ℕ) * (star ζ₄₂) ^ (l : ℕ) = ζ₄₂ ^ (k.1 + 42 - l.1) := by
+  have hl : l.1 ≤ k.1 + 42 := by omega
+  have h1 : ζ₄₂ ^ (k.1 + 42 - l.1) * ζ₄₂ ^ l.1 = ζ₄₂ ^ (k.1 + 42) := by
+    rw [← pow_add, Nat.sub_add_cancel hl]
+  have h2 : ζ₄₂ ^ (k.1 + 42) = ζ₄₂ ^ k.1 := by
+    rw [pow_add, z42_pow_42, mul_one]
+  calc ζ₄₂ ^ k.1 * (star ζ₄₂) ^ l.1
+      = (ζ₄₂ ^ (k.1 + 42 - l.1) * ζ₄₂ ^ l.1) * (star ζ₄₂) ^ l.1 := by rw [h1, h2]
+    _ = ζ₄₂ ^ (k.1 + 42 - l.1) * (ζ₄₂ * star ζ₄₂) ^ l.1 := by rw [mul_pow]; ring
+    _ = ζ₄₂ ^ (k.1 + 42 - l.1) := by rw [z42_mul_star, one_pow, mul_one]
+
+private lemma z42Eval21_s21_eq_sum42 (f : Fin 42 → ℤ) :
+    z42Eval21 (fun m : Fin 21 => f ⟨m.1, by omega⟩ - f ⟨m.1 + 21, by omega⟩) =
+      ∑ m : Fin 42, (f m : ℂ) * ζ₄₂ ^ (m : ℕ) := by
+  simp only [z42Eval21]
+  have h42 : (∑ m : Fin 42, (f m : ℂ) * ζ₄₂ ^ (m : ℕ)) =
+      (∑ m : Fin 21, (f ⟨m.1, by omega⟩ : ℂ) * ζ₄₂ ^ m.1) +
+      (∑ m : Fin 21, (f ⟨m.1 + 21, by omega⟩ : ℂ) * ζ₄₂ ^ (m.1 + 21)) := by
+    let g : ℕ → ℂ := fun m => if hm : m < 42 then (f ⟨m, hm⟩ : ℂ) * ζ₄₂ ^ m else 0
+    have hg42 : (∑ m : Fin 42, (f m : ℂ) * ζ₄₂ ^ (m : ℕ)) = ∑ m ∈ Finset.range 42, g m := by
+      rw [← Fin.sum_univ_eq_sum_range g 42]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      simp [g, m.2]
+    have hg21a : (∑ m : Fin 21, (f ⟨m.1, by omega⟩ : ℂ) * ζ₄₂ ^ m.1) = ∑ m ∈ Finset.range 21, g m := by
+      rw [← Fin.sum_univ_eq_sum_range g 21]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      simp [g, show m.1 < 42 by omega]
+    have hg21b : (∑ m : Fin 21, (f ⟨m.1 + 21, by omega⟩ : ℂ) * ζ₄₂ ^ (m.1 + 21)) =
+        ∑ m ∈ Finset.range 21, g (21 + m) := by
+      rw [← Fin.sum_univ_eq_sum_range (fun m => g (21 + m)) 21]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      simp [g, Nat.add_comm]
+    rw [hg42, hg21a, hg21b, show (42 : ℕ) = 21 + 21 from rfl, Finset.sum_range_add]
+  rw [h42]
+  have h1 : (∑ m : Fin 21, ((f ⟨m.1, by omega⟩ - f ⟨m.1 + 21, by omega⟩ : ℤ) : ℂ) * ζ₄₂ ^ m.1) =
+      ∑ m : Fin 21, ((f ⟨m.1, by omega⟩ : ℂ) * ζ₄₂ ^ m.1 + (f ⟨m.1 + 21, by omega⟩ : ℂ) * ζ₄₂ ^ (m.1 + 21)) := by
+    refine Finset.sum_congr rfl fun m _ => ?_
+    have hp : ζ₄₂ ^ (m.1 + 21) = -(ζ₄₂ ^ m.1) := by
+      rw [pow_add, z42_pow_21]; ring
+    rw [hp]; push_cast; ring
+  rw [h1, Finset.sum_add_distrib]
+
+/-- Soundness of `z42NormSqEq49Sq`: if `z42NormSqEq49Sq (fun k => a k - b k) = true`,
+then `embedZ42 a` and `embedZ42 b` are at unit distance. -/
+theorem unitDist_embedZ42_of_normSqEq (a b : Fin 12 → ℤ)
+    (h : z42NormSqEq49Sq (fun k => a k - b k) = true) :
+    unitDist (embedZ42 a) (embedZ42 b) := by
+  set d : Fin 12 → ℤ := fun k => a k - b k
+  set s42 : Fin 42 → ℤ := fun m =>
+    ∑ k : Fin 12, ∑ l : Fin 12, if (k.1 + 42 - l.1) % 42 == m.1 then d k * d l else 0
+  set s21 : Fin 21 → ℤ := fun m => s42 ⟨m.1, by omega⟩ - s42 ⟨m.1 + 21, by omega⟩
+  set res := z42ArrayReduce 9 20 (by omega) s21
+  have hres : res 0 = 2401 ∧ ∀ i : Fin 21, i.1 ≠ 0 → res i = 0 := by
+    dsimp only [z42NormSqEq49Sq] at h
+    rw [Bool.and_eq_true, beq_iff_eq] at h
+    exact ⟨h.1, fun i hi => beq_iff_eq.mp (decide_eq_true_eq.mp h.2 i hi)⟩
+  have heval_res : z42Eval21 res = 2401 := by
+    simp only [z42Eval21]
+    have h0 : (∑ i : Fin 21, (res i : ℂ) * ζ₄₂ ^ (i : ℕ)) = (res 0 : ℂ) * ζ₄₂ ^ 0 := by
+      refine Finset.sum_eq_single 0 ?_ ?_
+      · intro i _ hi0
+        have hi1 : i.1 ≠ 0 := fun h0 => hi0 (Fin.ext h0)
+        rw [hres.2 i hi1]; simp
+      · intro h0; exact absurd (Finset.mem_univ 0) h0
+    rw [h0, hres.1]; norm_num
+  have heval_s21 : z42Eval21 s21 = 2401 := by
+    have hr := z42Eval21_reduce 9 20 (by omega) (by omega) s21
+    change z42Eval21 res = z42Eval21 s21 at hr
+    rw [← hr, heval_res]
+  have hs21_s42 : z42Eval21 s21 = ∑ m : Fin 42, (s42 m : ℂ) * ζ₄₂ ^ (m : ℕ) :=
+    z42Eval21_s21_eq_sum42 s42
+  have hs42_sum : (∑ m : Fin 42, (s42 m : ℂ) * ζ₄₂ ^ (m : ℕ)) =
+      ∑ k : Fin 12, ∑ l : Fin 12, (d k : ℂ) * (d l : ℂ) * ζ₄₂ ^ (k.1 + 42 - l.1) := by
+    simp only [s42, Int.cast_sum, Int.cast_ite, Int.cast_mul, Int.cast_zero, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    have hmod : (k.1 + 42 - l.1) % 42 < 42 := Nat.mod_lt _ (by omega)
+    have hite : (∑ m : Fin 42, (if (k.1 + 42 - l.1) % 42 == m.1 then (d k : ℂ) * (d l : ℂ) else 0) * ζ₄₂ ^ m.1) =
+        ∑ m : Fin 42, if m = ⟨(k.1 + 42 - l.1) % 42, hmod⟩ then (d k : ℂ) * (d l : ℂ) * ζ₄₂ ^ ((k.1 + 42 - l.1) % 42) else 0 := by
+      refine Finset.sum_congr rfl fun m _ => ?_
+      by_cases hm : m = ⟨(k.1 + 42 - l.1) % 42, hmod⟩
+      · subst hm; simp
+      · have hm1 : ((k.1 + 42 - l.1) % 42 == m.1) = false := by
+          simp only [beq_eq_false_iff_ne, ne_eq]
+          intro heq; exact hm (Fin.ext heq.symm)
+        simp [hm, hm1]
+    rw [hite, Finset.sum_ite_eq']
+    simp [z42_pow_mod_42]
+  have hnorm_sq : z42Complex d * star (z42Complex d) = 1 := by
+    have hmul : (49 : ℂ) ^ 2 * (z42Complex d * star (z42Complex d)) = 2401 := by
+      have hstar : star (z42Complex d) = (∑ l : Fin 12, (d l : ℂ) * (star ζ₄₂) ^ (l : ℕ)) / 49 := by
+        rw [z42Complex, star_div₀, Complex.star_def, map_sum (starRingEnd ℂ)]
+        simp only [map_mul, map_pow, map_intCast, map_ofNat]
+      rw [hstar, z42Complex]
+      have h49 : (49 : ℂ) ^ 2 * ((∑ k : Fin 12, (d k : ℂ) * ζ₄₂ ^ (k : ℕ)) / 49 *
+          ((∑ l : Fin 12, (d l : ℂ) * (star ζ₄₂) ^ (l : ℕ)) / 49)) =
+          ∑ k : Fin 12, ∑ l : Fin 12, (d k : ℂ) * (d l : ℂ) * (ζ₄₂ ^ (k : ℕ) * (star ζ₄₂) ^ (l : ℕ)) := by
+        have hring : (49 : ℂ) ^ 2 * ((∑ k : Fin 12, (d k : ℂ) * ζ₄₂ ^ (k : ℕ)) / 49 *
+            ((∑ l : Fin 12, (d l : ℂ) * (star ζ₄₂) ^ (l : ℕ)) / 49)) =
+            (∑ k : Fin 12, (d k : ℂ) * ζ₄₂ ^ (k : ℕ)) * (∑ l : Fin 12, (d l : ℂ) * (star ζ₄₂) ^ (l : ℕ)) := by
+          ring
+        rw [hring, Finset.sum_mul_sum]
+        refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+      rw [h49]
+      simp_rw [z42_pow_mul_star_pow]
+      rw [← hs42_sum, ← hs21_s42, heval_s21]
+    have h49ne : (49 : ℂ) ^ 2 ≠ 0 := by norm_num
+    exact mul_left_cancel₀ h49ne (by rw [hmul]; norm_num)
+  have hsub_c : z42Complex a - z42Complex b = z42Complex d := by
+    simp only [z42Complex, d, ← sub_div, ← Finset.sum_sub_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    push_cast; ring
+  have hnorm_ab : (z42Complex a - z42Complex b) * star (z42Complex a - z42Complex b) = 1 := by
+    rw [hsub_c]; exact hnorm_sq
+  exact unitDist_of_normSq_eq_one hnorm_ab
 
 end PostMillenniumProblems.Combinatorics
