@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.IntervalCases
+
+set_option maxRecDepth 20000
 
 /-!
 # Collatz Conjecture (Problem 12)
@@ -96,5 +99,66 @@ theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
     change collatzStep^[k] (collatzStep (2 ^ (k + 1))) = 1
     rw [heven]
     exact ih
+
+/-- Verified range `[1, 100]` by extending `[1, 50]` via `collatz_range_extend`, with an
+explicit descent witness for each `n` in `(50, 100]` rather than a search. -/
+theorem collatz_verified_le_100 :
+    ∀ n : ℕ, 1 ≤ n → n ≤ 100 → ∃ k : ℕ, collatzIter n k = 1 :=
+  collatz_range_extend (A := 50) (B := 100) (K := 100)
+    (fun m hm1 hm50 => collatz_verified_le_50 m hm1 hm50)
+    (by
+      intro n hn51 hn100
+      interval_cases n
+      · exact ⟨6, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨3, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨8, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨3, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨11, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨3, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨91, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨3, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨6, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨4, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨86, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨11, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨9, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨4, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨14, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨6, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨6, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨4, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨9, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨9, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨76, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨4, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨89, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨14, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      · exact ⟨7, by decide, by decide, by decide⟩
+      · exact ⟨1, by decide, by decide, by decide⟩
+      )
 
 end PostMillenniumProblems.NumberTheory
