@@ -58,5 +58,6 @@ theorem frankl_singleton {α : Type*} [DecidableEq α]
   obtain ⟨x, hx⟩ := hA
   refine ⟨x, ?_⟩
   simp [hx]
+  omega
 
 end PostMillenniumProblems.Combinatorics
