@@ -15,3 +15,4 @@ import PostMillenniumProblems.Complexity.MatrixMultiplication
 import PostMillenniumProblems.Combinatorics.UnionClosedSets
 import PostMillenniumProblems.Combinatorics.LonelyRunner
 import PostMillenniumProblems.Combinatorics.HadwigerNelson
+import PostMillenniumProblems.Combinatorics.HadwigerConjecture
