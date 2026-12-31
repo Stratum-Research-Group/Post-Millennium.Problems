@@ -10,7 +10,7 @@ Solved by Wiles and Taylor–Wiles (1995); the remaining frontier here is full f
 
 ## Current State
 
-**Nothing** in this repository yet (Mathlib provides `FermatLastTheorem` and the $n = 3, 4$ cases).
+**Reduction to odd primes formalised** (`flt_of_four_and_odd_prime` and `flt_of_odd_prime` proved `sorry`-free, together with `flt_three` and `flt_four` from Mathlib; what remains is `FermatLastTheoremFor p` for odd primes $p \ge 3$).
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ Full formalisation of the general proof for all $n \ge 3$ in Lean 4.
 
 ## Lean File
 
-None yet.
+[`PostMillenniumProblems/NumberTheory/FermatLastTheorem.lean`](../PostMillenniumProblems/NumberTheory/FermatLastTheorem.lean)
