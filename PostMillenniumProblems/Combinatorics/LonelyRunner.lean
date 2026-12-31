@@ -517,6 +517,25 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
   rw [h2] at h1
   nlinarith [h1]
 
+/-- Decidable Boolean check for the Lonely Runner rational certificate at `t = p / q`. -/
+def lonelyRunnerCertCheck (k q : ℕ) (p v : ℤ) : Bool :=
+  decide ((q : ℤ) ≤ ((k : ℤ) + 1) * (p * v % (q : ℤ))) &&
+    decide ((q : ℤ) ≤ ((k : ℤ) + 1) * ((q : ℤ) - p * v % (q : ℤ)))
+
+/-- **Reusable finite-search certificate:** if some `(q, p)` with `0 < q ≤ Q` and `p < q`
+passes `lonelyRunnerCertCheck` for every runner `v i`, then `v` satisfies the Lonely Runner
+inequality. -/
+theorem lonelyRunner_of_exists_certCheck {k : ℕ} (Q : ℕ) (v : Fin k → ℤ)
+    (h : ∃ q : Fin (Q + 1), 0 < q.1 ∧ ∃ p : Fin (Q + 1), (p.1 : ℤ) < q.1 ∧
+      ∀ i : Fin k, lonelyRunnerCertCheck k q.1 p.1 (v i) = true) :
+    ∃ t : ℝ, ∀ i : Fin k, ∀ n : ℤ,
+      (1 : ℝ) / ((k : ℝ) + 1) ≤ |t * (v i : ℝ) - (n : ℝ)| := by
+  obtain ⟨q, hq, p, _, hp⟩ := h
+  refine ⟨((p.1 : ℤ) : ℝ) / (q.1 : ℝ), fun i n => ?_⟩
+  have hi := hp i
+  simp only [lonelyRunnerCertCheck, Bool.and_eq_true, decide_eq_true_eq] at hi
+  exact lonelyRunner_rational_cert hq p.1 (v i) hi.1 hi.2 n
+
 /-- Verified instance of the machinery: `k = 3` Lonely Runner check for `1 ≤ v i ≤ 4`
 via `decide` with `q = 12` and `lonelyRunner_rational_cert`. -/
 theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
