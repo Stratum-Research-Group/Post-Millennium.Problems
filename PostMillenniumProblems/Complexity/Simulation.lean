@@ -216,6 +216,108 @@ theorem stepAuxState_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type*
     | goto _ => simp [stepAuxState]
     | halt => simp [stepAuxState]
 
+/-- Saturation of `stepAuxState`: once `j ≥ stmtOpsCount q v S`, `stepAuxState` is constant
+and agrees with `TM2.stepAux`. -/
+theorem stepAuxState_saturate {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*}
+    (j : ℕ) (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k))
+    (hj : stmtOpsCount q v S ≤ j) :
+    stepAuxState j q v S = stepAuxState (stmtOpsCount q v S) q v S := by
+  induction q generalizing j v S with
+  | push k f q ih =>
+    cases j with
+    | zero => simp [stmtOpsCount] at hj
+    | succ j =>
+      simp only [stmtOpsCount] at hj ⊢
+      rw [Nat.add_comm 1 _]
+      simp only [stepAuxState]
+      exact ih j v (Function.update S k (f v :: S k)) (by omega)
+  | peek k f q ih =>
+    cases j with
+    | zero => simp [stmtOpsCount] at hj
+    | succ j =>
+      simp only [stmtOpsCount] at hj ⊢
+      rw [Nat.add_comm 1 _]
+      simp only [stepAuxState]
+      exact ih j (f v (S k).head?) S (by omega)
+  | pop k f q ih =>
+    cases j with
+    | zero => simp [stmtOpsCount] at hj
+    | succ j =>
+      simp only [stmtOpsCount] at hj ⊢
+      rw [Nat.add_comm 1 _]
+      simp only [stepAuxState]
+      exact ih j (f v (S k).head?) (Function.update S k (S k).tail) (by omega)
+  | load f q ih =>
+    cases j with
+    | zero => simp [stmtOpsCount] at hj
+    | succ j =>
+      simp only [stmtOpsCount] at hj ⊢
+      rw [Nat.add_comm 1 _]
+      simp only [stepAuxState]
+      exact ih j (f v) S (by omega)
+  | branch p q₁ q₂ ih₁ ih₂ =>
+    cases j with
+    | zero => simp [stmtOpsCount] at hj
+    | succ j =>
+      simp only [stmtOpsCount] at hj ⊢
+      cases hp : p v
+      · simp only [hp, cond_false] at hj ⊢
+        rw [Nat.add_comm 1 _]
+        simp only [stepAuxState, hp, cond_false]
+        exact ih₂ j v S (by omega)
+      · simp only [hp, cond_true] at hj ⊢
+        rw [Nat.add_comm 1 _]
+        simp only [stepAuxState, hp, cond_true]
+        exact ih₁ j v S (by omega)
+  | goto _ =>
+    cases j with
+    | zero => simp [stmtOpsCount] at hj
+    | succ j => simp [stmtOpsCount, stepAuxState]
+  | halt =>
+    cases j with
+    | zero => simp [stmtOpsCount] at hj
+    | succ j => simp [stmtOpsCount, stepAuxState]
+
+/-- At `stmtOpsCount q v S`, `stepAuxState` agrees with `(TM2.stepAux q v S).var` and `.stk`. -/
+theorem stepAuxState_eq_stepAux {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*}
+    (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)) :
+    stepAuxState (stmtOpsCount q v S) q v S =
+      ((TM2.stepAux q v S).var, (TM2.stepAux q v S).stk) := by
+  induction q generalizing v S with
+  | push k f q ih =>
+    simp only [stmtOpsCount, TM2.stepAux]
+    rw [Nat.add_comm 1 _]
+    simp only [stepAuxState]
+    exact ih v (Function.update S k (f v :: S k))
+  | peek k f q ih =>
+    simp only [stmtOpsCount, TM2.stepAux]
+    rw [Nat.add_comm 1 _]
+    simp only [stepAuxState]
+    exact ih (f v (S k).head?) S
+  | pop k f q ih =>
+    simp only [stmtOpsCount, TM2.stepAux]
+    rw [Nat.add_comm 1 _]
+    simp only [stepAuxState]
+    exact ih (f v (S k).head?) (Function.update S k (S k).tail)
+  | load f q ih =>
+    simp only [stmtOpsCount, TM2.stepAux]
+    rw [Nat.add_comm 1 _]
+    simp only [stepAuxState]
+    exact ih (f v) S
+  | branch p q₁ q₂ ih₁ ih₂ =>
+    simp only [stmtOpsCount, TM2.stepAux]
+    cases hp : p v
+    · simp only [hp, cond_false]
+      rw [Nat.add_comm 1 _]
+      simp only [stepAuxState, hp, cond_false]
+      exact ih₂ v S
+    · simp only [hp, cond_true]
+      rw [Nat.add_comm 1 _]
+      simp only [stepAuxState, hp, cond_true]
+      exact ih₁ v S
+  | goto _ => simp [stmtOpsCount, stepAuxState, TM2.stepAux]
+  | halt => simp [stmtOpsCount, stepAuxState, TM2.stepAux]
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
