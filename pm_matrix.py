@@ -40,7 +40,7 @@ ROWS = [
  ("Algebraic geometry", "algebraic cycles",
   "Grothendieck's Pure Motives", "Hodge, Tate and the Standard Conjectures",
   "Hodge Conjecture", "Supporting formalisation complete",
-  "Weil divisor class group of the quadric cone, sorry-free in this repository: no sorrys, and the two open obligations are closed"),
+  "WeilDivisorClassGroup QuadricCone ≃+ ZMod 2 proved sorry-free (class_eq_zsmul_coneP, weilDivisorClassGroup_quadricCone_equiv_zmod2)"),
  ("Mathematical physics", "rigorous QFT",
   "Confinement and Chiral Symmetry\nBreaking", "QCD with SU(3) and two massless quark flavors",
   "Yang-Mills Existence and\nMass Gap", "Statement shape formalised",

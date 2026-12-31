@@ -24,7 +24,7 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 
 1. **Langlands Reciprocity and the Grand Riemann Hypothesis** — [`problems/langlands-reciprocity-grand-riemann-hypothesis.md`](problems/langlands-reciprocity-grand-riemann-hypothesis.md) (*Statement shape formalised in [`LanglandsGRH.lean`](PostMillenniumProblems/NumberTheory/LanglandsGRH.lean) over `LanglandsModel`*)
 2. **Bloch–Kato Conjecture** — [`problems/bloch-kato.md`](problems/bloch-kato.md) (*Statement shape formalised in [`BlochKato.lean`](PostMillenniumProblems/ArithmeticGeometry/BlochKato.lean) over `BlochKatoModel`*)
-3. **Grothendieck's Pure Motives** — [`problems/grothendieck-pure-motives.md`](problems/grothendieck-pure-motives.md) (*supporting witness: quadric cone, proved*)
+3. **Grothendieck's Pure Motives** — [`problems/grothendieck-pure-motives.md`](problems/grothendieck-pure-motives.md) (*supporting witness: `WeilDivisorClassGroup QuadricCone ≃+ ZMod 2` proved*)
 4. **Confinement and Chiral Symmetry Breaking** — [`problems/confinement-chiral-symmetry-breaking.md`](problems/confinement-chiral-symmetry-breaking.md) (*stated; Goldstone count proved*)
 5. **The Zeroth Law of Turbulence** — [`problems/zeroth-law-of-turbulence.md`](problems/zeroth-law-of-turbulence.md) (*stated; energy-dissipation lemmas proved*)
 6. **Geography and Botany of Smooth 4-Manifolds** — [`problems/smooth-4-manifolds-geography-botany.md`](problems/smooth-4-manifolds-geography-botany.md) (*stated; $\frac{11}{8}$-bound & K3 sharpness proved*)
@@ -70,6 +70,7 @@ In `PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean`:
   - `neg_coneP_class`: `-[coneP] = [coneP]` in `WeilDivisorClassGroup QuadricCone`.
   - `coneT`, `coneT_sq`, `coneTLoc`, `coneTLoc_sq`: `t = z / x` in `FractionRing QuadricCone` and `Localization.Away coneX` with `t² * x = y`.
   - `polyAwayToConeAway_surjective`, `polyToConeAway_injective`, `polyAwayToConeAway_injective`, `locAwayConeXEquivPolyAway`, `uniqueFactorizationMonoid_locAwayConeX`: `Localization.Away coneX ≃+* Localization.Away Polynomial.X` (over `Polynomial ℚ`), so `Localization.Away coneX` is a UFD.
+  - `class_eq_zsmul_coneP` and `weilDivisorClassGroup_quadricCone_equiv_zmod2`: `WeilDivisorClassGroup QuadricCone ≃+ ZMod 2`.
 
 ## Building
 
