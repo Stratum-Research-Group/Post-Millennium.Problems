@@ -243,7 +243,8 @@ private def walk_split_two {W : Type*} {G : SimpleGraph W} :
   | _, _, Walk.nil, i + 1, j, hij, hj => by simp at hj; omega
   | _, _, Walk.cons hadj w', i + 1, 0, hij, _ => by omega
   | _, _, Walk.cons hadj w', i + 1, j + 1, hij, hj =>
-    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega) (Nat.le_of_succ_le_succ hj)
+    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega)
+      (by simp only [Walk.length_cons] at hj; exact Nat.le_of_succ_le_succ hj)
     ⟨Walk.cons hadj w₁, w₂, w₃, ⟨by simp [h1], h2, by simp [h3]⟩⟩
 
 /-- A shortest odd closed walk in `G` yields an injective odd cycle of length `2 * n + 1 ≥ 3`. -/
@@ -270,7 +271,7 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
     | nil => simp at hw1
     | cons hadj w' =>
       cases w' with
-      | nil => exact G.loopless _ hadj
+      | nil => exact hadj.ne rfl
       | cons _ _ => simp at hw1
   have hm_ge3 : 3 ≤ m := by
     rcases hm_odd with ⟨k, hk⟩
@@ -314,7 +315,8 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
       have h_eq : (i + 1).1 = 0 := by
         simp [Fin.val_add, Fin.val_one, hi_last, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
       have h_end : w.getVert (2 * n + 1) = w.getVert 0 := by
-        rw [← hn_eq, ← hw_len, Walk.getVert_length, Walk.getVert_zero]
+        have h_len_eq : 2 * n + 1 = w.length := hn_eq.symm.trans hw_len.symm
+        rw [h_len_eq, Walk.getVert_length, Walk.getVert_zero]
       convert w.adj_getVert_succ (by omega : i.1 < w.length) using 2
       · rw [hi_last]
       · rw [h_eq, h_end, hi_last]
