@@ -117,4 +117,193 @@ theorem four_le_of_HadwigerNelsonChromaticNumber {k : ℕ}
   refine ⟨fun p => Fin.castLE hle (c p), fun p q hpq h_eq => ?_⟩
   exact hc p q hpq (Fin.ext (by simpa using congrArg Fin.val h_eq))
 
+private noncomputable def hexSide : ℝ := 9 / 20
+
+private noncomputable def latCenter (i j : ℤ) : ℝ × ℝ :=
+  ((i : ℝ) * (Real.sqrt 3 * hexSide) + (j : ℝ) * (Real.sqrt 3 * hexSide / 2),
+   (j : ℝ) * (3 * hexSide / 2))
+
+private noncomputable def distSq (p q : ℝ × ℝ) : ℝ :=
+  (p.1 - q.1) ^ 2 + (p.2 - q.2) ^ 2
+
+private lemma hex_quadrant {s r3 dx dy : ℝ} (hs : 0 ≤ s) (hr3 : r3 ^ 2 = 3)
+    (h1 : s ^ 2 < dx ^ 2 + dy ^ 2) (h2 : dx ≤ r3 * s / 2) (h3 : dy ≤ 3 * s / 4)
+    (h4 : 0 ≤ dx) (h5 : 0 ≤ dy) :
+    (dx - r3 * s / 2) ^ 2 + (dy - 3 * s / 2) ^ 2 ≤ s ^ 2 := by
+  have hdx_lo : s / 2 < dx := by nlinarith
+  have hdy_lo : s / 2 < dy := by nlinarith
+  nlinarith [sq_nonneg (dx - r3 * s / 2), sq_nonneg (dy - 3 * s / 4)]
+
+private lemma hex_covering (p : ℝ × ℝ) :
+    ∃ ij : ℤ × ℤ, distSq p (latCenter ij.1 ij.2) ≤ hexSide ^ 2 := by
+  let s := hexSide
+  have hs : 0 < s := by norm_num [s, hexSide]
+  have h3 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+  have h3sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  let j0 : ℤ := round (2 * p.2 / (3 * s))
+  let dy : ℝ := p.2 - (j0 : ℝ) * (3 * s / 2)
+  have hdy : |dy| ≤ 3 * s / 4 := by
+    have h := abs_sub_round (2 * p.2 / (3 * s))
+    have h_eq : dy = (3 * s / 2) * (2 * p.2 / (3 * s) - (j0 : ℝ)) := by
+      simp only [dy]; field_simp
+    rw [h_eq, abs_mul, abs_of_nonneg (by linarith)]
+    linarith [mul_le_mul_of_nonneg_left h (by linarith : 0 ≤ 3 * s / 2)]
+  let i0 : ℤ := round (p.1 / (Real.sqrt 3 * s) - (j0 : ℝ) / 2)
+  let dx : ℝ := p.1 - ((i0 : ℝ) * (Real.sqrt 3 * s) + (j0 : ℝ) * (Real.sqrt 3 * s / 2))
+  have hdx : |dx| ≤ Real.sqrt 3 * s / 2 := by
+    have h := abs_sub_round (p.1 / (Real.sqrt 3 * s) - (j0 : ℝ) / 2)
+    have h_eq : dx = (Real.sqrt 3 * s) * (p.1 / (Real.sqrt 3 * s) - (j0 : ℝ) / 2 - (i0 : ℝ)) := by
+      simp only [dx]; field_simp; ring
+    rw [h_eq, abs_mul, abs_of_nonneg (by positivity)]
+    linarith [mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ Real.sqrt 3 * s)]
+  by_cases h0 : distSq p (latCenter i0 j0) ≤ s ^ 2
+  · exact ⟨(i0, j0), h0⟩
+  · push_neg at h0
+    unfold distSq latCenter at h0
+    have h0' : s ^ 2 < dx ^ 2 + dy ^ 2 := h0
+    have hdx2 : dx ^ 2 ≤ 3 * s ^ 2 / 4 := by
+      rw [← sq_abs dx]; nlinarith [abs_nonneg dx]
+    have hdy2 : dy ^ 2 ≤ 9 * s ^ 2 / 16 := by
+      rw [← sq_abs dy]; nlinarith [abs_nonneg dy]
+    rcases le_or_gt 0 dx with hdx_pos | hdx_neg <;> rcases le_or_gt 0 dy with hdy_pos | hdy_neg
+    · refine ⟨(i0, j0 + 1), ?_⟩
+      unfold distSq latCenter
+      have h_eq1 : p.1 - ((i0 : ℝ) * (Real.sqrt 3 * s) + ((j0 + 1 : ℤ) : ℝ) * (Real.sqrt 3 * s / 2)) =
+          dx - Real.sqrt 3 * s / 2 := by simp only [dx]; push_cast; ring
+      have h_eq2 : p.2 - ((j0 + 1 : ℤ) : ℝ) * (3 * s / 2) = dy - 3 * s / 2 := by
+        simp only [dy]; push_cast; ring
+      rw [h_eq1, h_eq2]
+      have hdx_hi : dx ≤ Real.sqrt 3 * s / 2 := le_trans (le_abs_self _) hdx
+      have hdy_hi : dy ≤ 3 * s / 4 := le_trans (le_abs_self _) hdy
+      have hdx_lo : s / 2 < dx := by nlinarith
+      have hdy_lo : s / 2 < dy := by nlinarith
+      nlinarith [sq_nonneg (dx - Real.sqrt 3 * s / 2), sq_nonneg (dy - 3 * s / 4)]
+    · refine ⟨(i0 + 1, j0 - 1), ?_⟩
+      unfold distSq latCenter
+      have h_eq1 : p.1 - (((i0 + 1 : ℤ) : ℝ) * (Real.sqrt 3 * s) + ((j0 - 1 : ℤ) : ℝ) * (Real.sqrt 3 * s / 2)) =
+          dx - Real.sqrt 3 * s / 2 := by simp only [dx]; push_cast; ring
+      have h_eq2 : p.2 - ((j0 - 1 : ℤ) : ℝ) * (3 * s / 2) = dy + 3 * s / 2 := by
+        simp only [dy]; push_cast; ring
+      rw [h_eq1, h_eq2]
+      have hdx_hi : dx ≤ Real.sqrt 3 * s / 2 := le_trans (le_abs_self _) hdx
+      have hdy_lo : -(3 * s / 4) ≤ dy := by linarith [neg_abs_le dy]
+      have hdx_lo : s / 2 < dx := by nlinarith
+      have hdy_hi : dy < -s / 2 := by nlinarith
+      nlinarith [sq_nonneg (dx - Real.sqrt 3 * s / 2), sq_nonneg (dy + 3 * s / 4)]
+    · refine ⟨(i0 - 1, j0 + 1), ?_⟩
+      unfold distSq latCenter
+      have h_eq1 : p.1 - (((i0 - 1 : ℤ) : ℝ) * (Real.sqrt 3 * s) + ((j0 + 1 : ℤ) : ℝ) * (Real.sqrt 3 * s / 2)) =
+          -((-dx) - Real.sqrt 3 * s / 2) := by
+        rw [Int.cast_sub, Int.cast_add, Int.cast_one]; dsimp only [dx]; ring
+      have h_eq2 : p.2 - ((j0 + 1 : ℤ) : ℝ) * (3 * s / 2) = dy - 3 * s / 2 := by
+        rw [Int.cast_add, Int.cast_one]; dsimp only [dy]; ring
+      rw [h_eq1, h_eq2, neg_sq]
+      exact hex_quadrant (le_of_lt hs) h3sq (by linarith) (by linarith [neg_abs_le dx])
+        (le_trans (le_abs_self _) hdy) (by linarith) hdy_pos
+    · refine ⟨(i0, j0 - 1), ?_⟩
+      unfold distSq latCenter
+      have h_eq1 : p.1 - ((i0 : ℝ) * (Real.sqrt 3 * s) + ((j0 - 1 : ℤ) : ℝ) * (Real.sqrt 3 * s / 2)) =
+          -((-dx) - Real.sqrt 3 * s / 2) := by
+        rw [Int.cast_sub, Int.cast_one]; dsimp only [dx]; ring
+      have h_eq2 : p.2 - ((j0 - 1 : ℤ) : ℝ) * (3 * s / 2) = -((-dy) - 3 * s / 2) := by
+        rw [Int.cast_sub, Int.cast_one]; dsimp only [dy]; ring
+      rw [h_eq1, h_eq2, neg_sq, neg_sq]
+      exact hex_quadrant (le_of_lt hs) h3sq (by linarith) (by linarith [neg_abs_le dx])
+        (by linarith [neg_abs_le dy]) (by linarith) (by linarith)
+
+private lemma lat_same_color_dist_gt {i₁ j₁ i₂ j₂ : ℤ}
+    (hne : (i₁, j₁) ≠ (i₂, j₂))
+    (hcol : (i₁ + 2 * j₁) % 7 = (i₂ + 2 * j₂) % 7) :
+    (1701 : ℝ) / 400 ≤ distSq (latCenter i₁ j₁) (latCenter i₂ j₂) := by
+  let a : ℤ := i₁ - i₂
+  let b : ℤ := j₁ - j₂
+  have hab_ne : a ≠ 0 ∨ b ≠ 0 := by
+    by_contra h
+    push_neg at h
+    apply hne
+    ext <;> omega
+  have hdiv : (7 : ℤ) ∣ a + 2 * b := by
+    have : (a + 2 * b) % 7 = 0 := by omega
+    exact Int.dvd_of_emod_eq_zero this
+  obtain ⟨m, hm⟩ := hdiv
+  have ha : a = 7 * m - 2 * b := by omega
+  have h_norm : (a : ℝ) ^ 2 + (a : ℝ) * (b : ℝ) + (b : ℝ) ^ 2 ≥ 7 := by
+    have hm_ne_or_b : m ≠ 0 ∨ b ≠ 0 := by
+      rcases hab_ne with ha0 | hb0
+      · by_cases hm0 : m = 0
+        · right; omega
+        · exact Or.inl hm0
+      · exact Or.inr hb0
+    have h_int : 7 ≤ a ^ 2 + a * b + b ^ 2 := by
+      rw [ha]
+      have h_id : (7 * m - 2 * b) ^ 2 + (7 * m - 2 * b) * b + b ^ 2 =
+          49 * m ^ 2 - 21 * m * b + 3 * b ^ 2 := by ring
+      rw [h_id]
+      rcases eq_or_ne m 0 with rfl | hm0
+      · have hb0 : b ≠ 0 := by rcases hm_ne_or_b with h | h <;> [exact absurd rfl h; exact h]
+        have : 1 ≤ b ^ 2 := by nlinarith
+        nlinarith
+      · have hm49 : 49 ≤ 49 * m ^ 2 := by nlinarith
+        have h_id2 : 4 * (49 * m ^ 2 - 21 * m * b + 3 * b ^ 2) =
+            3 * (2 * b - 7 * m) ^ 2 + 49 * m ^ 2 := by ring
+        have h_sq : 0 ≤ (2 * b - 7 * m) ^ 2 := sq_nonneg _
+        linarith
+    exact_mod_cast h_int
+  unfold distSq latCenter
+  have h3sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have h_eq : ((i₁ : ℝ) * (Real.sqrt 3 * hexSide) + (j₁ : ℝ) * (Real.sqrt 3 * hexSide / 2) -
+      ((i₂ : ℝ) * (Real.sqrt 3 * hexSide) + (j₂ : ℝ) * (Real.sqrt 3 * hexSide / 2))) ^ 2 +
+      ((j₁ : ℝ) * (3 * hexSide / 2) - (j₂ : ℝ) * (3 * hexSide / 2)) ^ 2 =
+      3 * hexSide ^ 2 * ((a : ℝ) ^ 2 + (a : ℝ) * (b : ℝ) + (b : ℝ) ^ 2) := by
+    simp only [a, b]; push_cast
+    nlinarith
+  rw [h_eq]
+  have hs2 : hexSide ^ 2 = 81 / 400 := by norm_num [hexSide]
+  rw [hs2]
+  nlinarith
+
+/-- **Upper bound `χ(ℝ², 1) ≤ 7`:** the unit-distance graph of `ℝ²` is 7-colorable
+via a 7-coloring of the hexagonal Voronoi lattice with side length `9 / 20`. -/
+theorem seven_colorable :
+    ∃ c : ℝ × ℝ → Fin 7, IsUnitDistColoring 7 c := by
+  let pick : ℝ × ℝ → ℤ × ℤ := fun p => Classical.choose (hex_covering p)
+  have hpick : ∀ p, distSq p (latCenter (pick p).1 (pick p).2) ≤ hexSide ^ 2 :=
+    fun p => Classical.choose_spec (hex_covering p)
+  let c : ℝ × ℝ → Fin 7 := fun p =>
+    ⟨(((pick p).1 + 2 * (pick p).2) % 7).toNat, by
+      have h0 : 0 ≤ ((pick p).1 + 2 * (pick p).2) % 7 := Int.emod_nonneg _ (by omega)
+      have h7 : ((pick p).1 + 2 * (pick p).2) % 7 < 7 := Int.emod_lt_of_pos _ (by omega)
+      omega⟩
+  refine ⟨c, fun p q hpq hc => ?_⟩
+  have hcol : ((pick p).1 + 2 * (pick p).2) % 7 = ((pick q).1 + 2 * (pick q).2) % 7 := by
+    have hv := congrArg Fin.val hc
+    simp only [c] at hv
+    have hp0 : 0 ≤ ((pick p).1 + 2 * (pick p).2) % 7 := Int.emod_nonneg _ (by omega)
+    have hq0 : 0 ≤ ((pick q).1 + 2 * (pick q).2) % 7 := Int.emod_nonneg _ (by omega)
+    omega
+  by_cases hsame : pick p = pick q
+  · have hp : distSq p (latCenter (pick p).1 (pick p).2) ≤ hexSide ^ 2 := hpick p
+    have hq : distSq q (latCenter (pick p).1 (pick p).2) ≤ hexSide ^ 2 := by
+      rw [hsame]; exact hpick q
+    unfold unitDist at hpq
+    unfold distSq at hp hq
+    have hs : hexSide = 9 / 20 := rfl
+    rw [hs] at hp hq
+    nlinarith [sq_nonneg (p.1 + q.1 - 2 * (latCenter (pick p).1 (pick p).2).1),
+      sq_nonneg (p.2 + q.2 - 2 * (latCenter (pick p).1 (pick p).2).2)]
+  · have h_lat : (1701 : ℝ) / 400 ≤ distSq (latCenter (pick p).1 (pick p).2) (latCenter (pick q).1 (pick q).2) :=
+      lat_same_color_dist_gt hsame hcol
+    have hp := hpick p
+    have hq := hpick q
+    unfold unitDist at hpq
+    unfold distSq at hp hq h_lat
+    have hs : hexSide = 9 / 20 := rfl
+    rw [hs] at hp hq
+    let c1 := latCenter (pick p).1 (pick p).2
+    let c2 := latCenter (pick q).1 (pick q).2
+    nlinarith [sq_nonneg ((c1.1 - p.1) - (p.1 - q.1)), sq_nonneg ((p.1 - q.1) - (q.1 - c2.1)),
+      sq_nonneg ((q.1 - c2.1) - (c1.1 - p.1)),
+      sq_nonneg ((c1.2 - p.2) - (p.2 - q.2)), sq_nonneg ((p.2 - q.2) - (q.2 - c2.2)),
+      sq_nonneg ((q.2 - c2.2) - (c1.2 - p.2))]
+
 end PostMillenniumProblems.Combinatorics
