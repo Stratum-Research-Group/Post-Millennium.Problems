@@ -67,4 +67,37 @@ theorem np_not_in_ppoly_implies_p_ne_np (M : ComplexityModel)
   obtain ⟨L, hNP, hnPPoly⟩ := h
   exact ⟨L, hNP, fun hP => hnPPoly (M.p_subset_ppoly L hP)⟩
 
+/-- Concrete Boolean circuits over `n` input variables. -/
+inductive Circuit (n : ℕ) : Type
+  | input : Fin n → Circuit n
+  | const : Bool → Circuit n
+  | not : Circuit n → Circuit n
+  | and : Circuit n → Circuit n → Circuit n
+  | or : Circuit n → Circuit n → Circuit n
+  deriving DecidableEq
+
+namespace Circuit
+
+/-- Number of gates/leaves in a circuit. -/
+def size {n : ℕ} : Circuit n → ℕ
+  | input _ => 1
+  | const _ => 1
+  | not c => c.size + 1
+  | and c₁ c₂ => c₁.size + c₂.size + 1
+  | or c₁ c₂ => c₁.size + c₂.size + 1
+
+/-- Every circuit has positive size. -/
+theorem size_pos {n : ℕ} (c : Circuit n) : 0 < c.size := by
+  cases c <;> simp [size] <;> omega
+
+/-- Semantics of a Boolean circuit on `n` input bits. -/
+def eval {n : ℕ} : Circuit n → BooleanFunction n
+  | input i => fun x => x i
+  | const b => fun _ => b
+  | not c => fun x => !(c.eval x)
+  | and c₁ c₂ => fun x => c₁.eval x && c₂.eval x
+  | or c₁ c₂ => fun x => c₁.eval x || c₂.eval x
+
+end Circuit
+
 end PostMillenniumProblems.Complexity
