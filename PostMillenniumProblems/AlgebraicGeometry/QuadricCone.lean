@@ -1713,6 +1713,10 @@ theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ c
       rw [← PrimeSpectrum.height_eq_orderHeight]
       exact Q.height_eq_one
     exact h1 (le_of_eq hQ1)
-  exact hQ (by cases Q; congr 1; exact h_eq.symm)
+  exfalso
+  apply hQ
+  cases Q
+  congr 1
+  exact h_eq.symm
 
 end AlgebraicGeometry.AlgebraicCycle
