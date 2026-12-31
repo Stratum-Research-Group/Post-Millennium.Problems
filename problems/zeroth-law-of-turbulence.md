@@ -1,8 +1,14 @@
 # The Zeroth Law of Turbulence
 
+Source: <https://johncarlosbaez.wordpress.com/2026/12/29/post-millennium-problem-5/>
+
 ## Statement
 
-Prove the zeroth law of turbulence (anomalous energy dissipation in the inviscid limit of the 3D Navier–Stokes equations).
+For typical (probabilistic) initial data of the 3D Navier–Stokes equations, prove:
+1. **Generic regularity:** solutions are smooth for all time with probability 1, and
+2. **The zeroth law:** energy dissipation is bounded below by a positive constant independent of viscosity.
+
+(The probabilistic setting is essential, as the zeroth law fails for special initial data.)
 
 ## Why It Matters
 

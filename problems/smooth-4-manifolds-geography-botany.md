@@ -1,8 +1,11 @@
 # Geography and Botany of Smooth 4-Manifolds
 
+Source: <https://johncarlosbaez.wordpress.com/2026/12/30/post-millennium-problem-6/>
+
 ## Statement
 
-Classify smooth 4-manifolds (geography of realised invariants and botany of distinct smooth structures on a given topological 4-manifold).
+1. **Geography:** Prove or disprove the $\frac{11}{8}$-conjecture for smooth, closed, simply-connected 4-manifolds.
+2. **Botany:** Classify smooth 4-manifolds with a given intersection form up to diffeomorphism.
 
 ## Why It Matters
 

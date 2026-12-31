@@ -1,8 +1,14 @@
 # Confinement and Chiral Symmetry Breaking
 
+Source: <https://johncarlosbaez.wordpress.com/2026/12/28/post-millennium-problem-4/>
+
 ## Statement
 
-Prove colour confinement and chiral symmetry breaking in 4-dimensional Yang–Mills theory (with quarks).
+Prove the existence and uniqueness of quantum chromodynamics (QCD) with gauge group $SU(3)$ and two flavours of massless quarks as a quantum field theory obeying the usual axioms, together with its particle spectrum:
+- the only massless particles are three spin-0 pions, and
+- the lightest stable baryon-number-1 particles are two spin-1/2 nucleons of equal mass.
+
+(Confinement is implicit in this spectrum.)
 
 ## Why It Matters
 

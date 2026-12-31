@@ -1,8 +1,13 @@
 # Grothendieck's Pure Motives
 
+Source: <https://johncarlosbaez.wordpress.com/2026/12/27/post-millennium-problem-3/>
+
 ## Statement
 
-Prove the Standard Conjectures on algebraic cycles so that Grothendieck's category of pure motives forms a Tannakian category with the expected properties.
+Prove the package of three conjectures for algebraic cycles:
+1. The Hodge conjecture,
+2. The Tate conjecture, and
+3. Grothendieck's Standard Conjectures on algebraic cycles.
 
 ## Why It Matters
 
@@ -14,7 +19,7 @@ Successor to the Hodge Conjecture, providing the universal cohomology theory und
 
 ## What Would Have to Be True to Finish
 
-A refereed, human-readable proof of the Standard Conjectures accepted by experts (per Baez's rules), together with any Lean 4 formalization.
+A refereed, human-readable proof of all three conjectures accepted by experts (per Baez's rules), together with any Lean 4 formalization.
 
 ## Lean File
 
