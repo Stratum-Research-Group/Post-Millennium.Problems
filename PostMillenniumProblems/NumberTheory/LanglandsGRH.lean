@@ -5,6 +5,7 @@ Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Data.Complex.Basic
 import Mathlib.NumberTheory.LSeries.RiemannZeta
+import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -73,6 +74,30 @@ theorem grh_riemannZetaModel_iff :
     GrandRiemannHypothesis riemannZetaModel ↔
       ∀ s : ℂ, riemannZeta s = 0 → 0 < s.re → s.re < 1 → s.re = 1 / 2 := by
   simp [GrandRiemannHypothesis, riemannZetaModel]
+
+/-- `GrandRiemannHypothesis riemannZetaModel` is equivalent to Mathlib's `RiemannHypothesis`. -/
+theorem grh_riemannZetaModel_iff_riemannHypothesis :
+    GrandRiemannHypothesis riemannZetaModel ↔ RiemannHypothesis := by
+  constructor
+  · intro h s hs htriv h1
+    have h0 : 0 < s.re := by
+      by_contra hle
+      exact absurd ((riemannZeta_eq_zero_iff_of_re_nonpos (not_lt.mp hle)).mp hs) htriv
+    have hlt : s.re < 1 := by
+      by_contra hle
+      exact absurd hs (riemannZeta_ne_zero_of_one_le_re (not_lt.mp hle))
+    exact h () s hs h0 hlt
+  · intro h pi s hs h0 h1
+    refine h s hs ?_ ?_
+    · rintro ⟨n, rfl⟩
+      have hre : ((-2 : ℂ) * ((n : ℂ) + 1)).re = -2 * ((n : ℝ) + 1) := by
+        simp [Complex.mul_re]
+      rw [hre] at h0
+      have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+      linarith
+    · intro hs1
+      subst hs1
+      norm_num at h1
 
 /-- The critical strip $0 < \operatorname{Re}(s) < 1$ is preserved under $s \mapsto 1 - s$. -/
 lemma critical_strip_symm {s : ℂ} :
