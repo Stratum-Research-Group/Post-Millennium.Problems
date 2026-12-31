@@ -29,12 +29,12 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 5. **The Zeroth Law of Turbulence** — [`problems/zeroth-law-of-turbulence.md`](problems/zeroth-law-of-turbulence.md) (*stated; energy-dissipation lemmas proved*)
 6. **Geography and Botany of Smooth 4-Manifolds** — [`problems/smooth-4-manifolds-geography-botany.md`](problems/smooth-4-manifolds-geography-botany.md) (*stated; $\frac{11}{8}$-bound & K3 sharpness proved*)
 7. **P vs NP Successor** — [`problems/p-vs-np-successor.md`](problems/p-vs-np-successor.md) (*Baez's 7th post unpublished; placeholder candidate [`PvsNPSuccessor.lean`](PostMillenniumProblems/Complexity/PvsNPSuccessor.lean) formalises `NP ⊈ P/poly`, `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np`*)
-8. **Novikov Conjecture** — [`problems/novikov-conjecture.md`](problems/novikov-conjecture.md) (*not yet formalised; foothold is Novikov additivity of the signature under connected sum*)
-9. **Smooth Poincaré Conjecture in Dimension 4** — [`problems/smooth-poincare-4d.md`](problems/smooth-poincare-4d.md) (*not yet formalised; shares Rokhlin and $\frac{11}{8}$ machinery in `Smooth4Manifolds.lean`*)
-10. **Lonely Runner Conjecture** — [`problems/lonely-runner.md`](problems/lonely-runner.md) (*not yet formalised; open, proven for $k \le 8$ via finite check under an explicit velocity bound*)
-11. **Union-Closed Sets Conjecture (Frankl)** — [`problems/union-closed-sets.md`](problems/union-closed-sets.md) (*not yet formalised; Gilmer's entropy bound gives constant $< 0.382$*)
-12. **Collatz Conjecture** — [`problems/collatz.md`](problems/collatz.md) (*not yet formalised; one-line statement with verifiable finite ranges*)
-13. **Hadwiger-Nelson Problem** — [`problems/hadwiger-nelson.md`](problems/hadwiger-nelson.md) (*not yet formalised; $5 \le \chi \le 7$, de Grey's 5-chromatic graph is finite*)
+8. **Novikov Conjecture** — [`problems/novikov-conjecture.md`](problems/novikov-conjecture.md) (*statement formalised in [`NovikovConjecture.lean`](PostMillenniumProblems/Topology/NovikovConjecture.lean)*)
+9. **Smooth Poincaré Conjecture in Dimension 4** — [`problems/smooth-poincare-4d.md`](problems/smooth-poincare-4d.md) (*`SmoothPoincare4D` formalised in [`Smooth4Manifolds.lean`](PostMillenniumProblems/Topology/Smooth4Manifolds.lean)*)
+10. **Lonely Runner Conjecture** — [`problems/lonely-runner.md`](problems/lonely-runner.md) (*statement formalised in [`LonelyRunner.lean`](PostMillenniumProblems/Combinatorics/LonelyRunner.lean); `lonelyRunner_one` and `lonelyRunner_two` proved*)
+11. **Union-Closed Sets Conjecture (Frankl)** — [`problems/union-closed-sets.md`](problems/union-closed-sets.md) (*statement formalised in [`UnionClosedSets.lean`](PostMillenniumProblems/Combinatorics/UnionClosedSets.lean); `frankl_singleton`, `frankl_of_singleton_mem`, and `frankl_of_pair_mem` proved*)
+12. **Collatz Conjecture** — [`problems/collatz.md`](problems/collatz.md) (*statement formalised in [`Collatz.lean`](PostMillenniumProblems/NumberTheory/Collatz.lean); `collatz_cycle_three`, `collatz_verified_le_10`, `collatz_verified_le_20`, and `collatz_pow_two` proved*)
+13. **Hadwiger-Nelson Problem** — [`problems/hadwiger-nelson.md`](problems/hadwiger-nelson.md) (*$4 \le \chi(\mathbb{R}^2, 1) \le 7$ proved in [`HadwigerNelson.lean`](PostMillenniumProblems/Combinatorics/HadwigerNelson.lean): `not_three_colorable` and `seven_colorable`*)
 
 ![Post-Millennium Problems](post-millennium-matrix.png)
 
