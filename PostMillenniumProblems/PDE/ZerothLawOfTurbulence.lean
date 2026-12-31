@@ -74,13 +74,21 @@ theorem zeroth_law_implies_enstrophy_blowup {Ω : ℝ → ℝ} {ε₀ : ℝ} (h�
       _ = ε₀ := mul_div_cancel₀ ε₀ hmax_pos.ne')
   exact le_trans hM_le (le_trans h2.le h1)
 
-/-- Fourth power of the Kolmogorov dissipation length scale $\eta_\nu^4 = \nu^3 / \varepsilon_0$. -/
-noncomputable def kolmogorovScale4 (ν ε₀ : ℝ) : ℝ := ν ^ 3 / ε₀
+/-- Upper bound $\nu^3 / \varepsilon_0$ on the fourth power of the Kolmogorov dissipation
+length scale $\eta_\nu^4 = \nu^3 / \varepsilon_\nu$ when $\varepsilon_\nu \ge \varepsilon_0 > 0$. -/
+noncomputable def kolmogorovScaleUpper4 (ν ε₀ : ℝ) : ℝ := ν ^ 3 / ε₀
 
-/-- As viscosity $\nu \to 0^+$ with fixed $\varepsilon_0 > 0$, $\eta_\nu^4 = \nu^3 / \varepsilon_0 \to 0$. -/
-theorem kolmogorovScale4_tendsto_zero (ε₀ : ℝ) :
-    Tendsto (fun ν => kolmogorovScale4 ν ε₀) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-  unfold kolmogorovScale4
+/-- Under the zeroth-law lower bound $0 < \varepsilon_0 \le \varepsilon_\nu$ (with $\nu \ge 0$),
+the true Kolmogorov scale $\eta_\nu^4 = \nu^3 / \varepsilon_\nu$ is bounded above by $\nu^3 / \varepsilon_0$. -/
+lemma kolmogorovScale4_le_upper {ν ε₀ εν : ℝ} (hν : 0 ≤ ν) (hε₀ : 0 < ε₀) (h_low : ε₀ ≤ εν) :
+    ν ^ 3 / εν ≤ kolmogorovScaleUpper4 ν ε₀ :=
+  div_le_div_of_nonneg_left (pow_nonneg hν 3) hε₀ h_low
+
+/-- As viscosity $\nu \to 0^+$ with fixed $\varepsilon_0 > 0$, the Kolmogorov scale upper bound
+$\nu^3 / \varepsilon_0 \to 0$. -/
+theorem kolmogorovScaleUpper4_tendsto_zero {ε₀ : ℝ} (_hε₀ : 0 < ε₀) :
+    Tendsto (fun ν => kolmogorovScaleUpper4 ν ε₀) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  unfold kolmogorovScaleUpper4
   have h : Tendsto (fun ν : ℝ => ν ^ 3 / ε₀) (𝓝 0) (𝓝 (0 ^ 3 / ε₀)) :=
     (tendsto_id.pow 3).div_const ε₀
   rw [zero_pow (by norm_num), zero_div] at h
