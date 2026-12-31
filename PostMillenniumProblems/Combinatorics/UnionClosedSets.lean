@@ -59,4 +59,46 @@ theorem frankl_singleton {α : Type*} [DecidableEq α]
   refine ⟨x, ?_⟩
   simp [Finset.filter_singleton, hx]
 
+/-- **2-element-set case of Frankl's conjecture:** if `F` is union-closed and contains
+`{x, y}`, then either `x` or `y` belongs to at least half of the sets in `F`. -/
+theorem frankl_of_pair_mem {α : Type*} [DecidableEq α]
+    {F : Finset (Finset α)} (hF : IsUnionClosed F) {x y : α}
+    (hxy : ({x, y} : Finset α) ∈ F) :
+    F.card ≤ 2 * (F.filter (fun A => x ∈ A)).card ∨
+    F.card ≤ 2 * (F.filter (fun A => y ∈ A)).card := by
+  let Fx := F.filter (fun A => x ∈ A)
+  let Fy := F.filter (fun A => y ∈ A)
+  let Fboth := F.filter (fun A => x ∈ A ∧ y ∈ A)
+  let Fnone := F.filter (fun A => x ∉ A ∧ y ∉ A)
+  have h_inj : Fnone.card ≤ Fboth.card := by
+    apply Finset.card_le_card_of_injOn (fun A => A ∪ {x, y})
+    · intro A hA
+      simp only [Fnone, Fboth, Finset.mem_coe, Finset.mem_filter] at hA ⊢
+      exact ⟨hF A hA.1 {x, y} hxy, by simp, by simp⟩
+    · intro A₁ hA₁ A₂ hA₂ heq
+      simp only [Fnone, Finset.mem_coe, Finset.mem_filter] at hA₁ hA₂
+      have h1 : ((A₁ ∪ {x, y}).erase x).erase y = A₁ := by
+        simp [Finset.erase_union_distrib, hA₁.2.1, hA₁.2.2]
+      have h2 : ((A₂ ∪ {x, y}).erase x).erase y = A₂ := by
+        simp [Finset.erase_union_distrib, hA₂.2.1, hA₂.2.2]
+      calc A₁ = ((A₁ ∪ {x, y}).erase x).erase y := h1.symm
+        _ = ((A₂ ∪ {x, y}).erase x).erase y := congrArg (fun S => (S.erase x).erase y) heq
+        _ = A₂ := h2
+  have h_union : (Fx ∪ Fy).card + Fnone.card = F.card := by
+    have h_eq : Fx ∪ Fy = F.filter (fun A => x ∈ A ∨ y ∈ A) := by
+      ext A; simp [Fx, Fy, Finset.mem_filter]; tauto
+    rw [h_eq]
+    have h_part := Finset.card_filter_add_card_filter_not (s := F) (fun A => x ∈ A ∨ y ∈ A)
+    have h_none : F.filter (fun A => ¬(x ∈ A ∨ y ∈ A)) = Fnone := by
+      ext A; simp [Fnone, Finset.mem_filter, not_or]
+    rw [h_none] at h_part
+    exact h_part
+  have h_inter : Fx ∩ Fy = Fboth := by
+    ext A; simp [Fx, Fy, Fboth, Finset.mem_filter]
+  have h_card : (Fx ∪ Fy).card + Fboth.card = Fx.card + Fy.card := by
+    rw [← h_inter]
+    exact Finset.card_union_add_card_inter Fx Fy
+  have h_sum : F.card ≤ Fx.card + Fy.card := by omega
+  omega
+
 end PostMillenniumProblems.Combinatorics
