@@ -251,6 +251,7 @@ private lemma lat_same_color_dist_gt {i₁ j₁ i₂ j₂ : ℤ}
         have h_id2 : 4 * (7 * m ^ 2 - 5 * m * b + b ^ 2) =
             (2 * b - 5 * m) ^ 2 + 3 * m ^ 2 := by ring
         have h_sq : 0 ≤ (2 * b - 5 * m) ^ 2 := sq_nonneg _
+        have h_pos : 1 ≤ 7 * m ^ 2 - 5 * m * b + b ^ 2 := by omega
         linarith
     exact_mod_cast h_int
   unfold distSq latCenter
