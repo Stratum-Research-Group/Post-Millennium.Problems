@@ -213,7 +213,7 @@ private lemma hex_covering (p : ℝ × ℝ) :
 
 private lemma lat_same_color_dist_gt {i₁ j₁ i₂ j₂ : ℤ}
     (hne : (i₁, j₁) ≠ (i₂, j₂))
-    (hcol : (i₁ + 2 * j₁) % 7 = (i₂ + 2 * j₂) % 7) :
+    (hcol : (i₁ + 3 * j₁) % 7 = (i₂ + 3 * j₂) % 7) :
     (1701 : ℝ) / 400 ≤ distSq (latCenter i₁ j₁) (latCenter i₂ j₂) := by
   let a : ℤ := i₁ - i₂
   let b : ℤ := j₁ - j₂
@@ -222,11 +222,11 @@ private lemma lat_same_color_dist_gt {i₁ j₁ i₂ j₂ : ℤ}
     push_neg at h
     apply hne
     ext <;> omega
-  have hdiv : (7 : ℤ) ∣ a + 2 * b := by
-    have : (a + 2 * b) % 7 = 0 := by omega
+  have hdiv : (7 : ℤ) ∣ a + 3 * b := by
+    have : (a + 3 * b) % 7 = 0 := by omega
     exact Int.dvd_of_emod_eq_zero this
   obtain ⟨m, hm⟩ := hdiv
-  have ha : a = 7 * m - 2 * b := by omega
+  have ha : a = 7 * m - 3 * b := by omega
   have h_norm : (a : ℝ) ^ 2 + (a : ℝ) * (b : ℝ) + (b : ℝ) ^ 2 ≥ 7 := by
     have hm_ne_or_b : m ≠ 0 ∨ b ≠ 0 := by
       rcases hab_ne with ha0 | hb0
@@ -236,17 +236,17 @@ private lemma lat_same_color_dist_gt {i₁ j₁ i₂ j₂ : ℤ}
       · exact Or.inr hb0
     have h_int : 7 ≤ a ^ 2 + a * b + b ^ 2 := by
       rw [ha]
-      have h_id : (7 * m - 2 * b) ^ 2 + (7 * m - 2 * b) * b + b ^ 2 =
-          49 * m ^ 2 - 21 * m * b + 3 * b ^ 2 := by ring
+      have h_id : (7 * m - 3 * b) ^ 2 + (7 * m - 3 * b) * b + b ^ 2 =
+          7 * (7 * m ^ 2 - 5 * m * b + b ^ 2) := by ring
       rw [h_id]
       rcases eq_or_ne m 0 with rfl | hm0
       · have hb0 : b ≠ 0 := by rcases hm_ne_or_b with h | h <;> [exact absurd rfl h; exact h]
-        have : 1 ≤ b ^ 2 := by nlinarith
-        nlinarith
-      · have hm49 : 49 ≤ 49 * m ^ 2 := by nlinarith
-        have h_id2 : 4 * (49 * m ^ 2 - 21 * m * b + 3 * b ^ 2) =
-            3 * (2 * b - 7 * m) ^ 2 + 49 * m ^ 2 := by ring
-        have h_sq : 0 ≤ (2 * b - 7 * m) ^ 2 := sq_nonneg _
+        have : 1 ≤ b ^ 2 := by rcases le_or_gt b 0 with h | h <;> nlinarith
+        linarith
+      · have hm1 : 1 ≤ m ^ 2 := by rcases le_or_gt m 0 with h | h <;> nlinarith
+        have h_id2 : 4 * (7 * m ^ 2 - 5 * m * b + b ^ 2) =
+            (2 * b - 5 * m) ^ 2 + 3 * m ^ 2 := by ring
+        have h_sq : 0 ≤ (2 * b - 5 * m) ^ 2 := sq_nonneg _
         linarith
     exact_mod_cast h_int
   unfold distSq latCenter
@@ -270,16 +270,16 @@ theorem seven_colorable :
   have hpick : ∀ p, distSq p (latCenter (pick p).1 (pick p).2) ≤ hexSide ^ 2 :=
     fun p => Classical.choose_spec (hex_covering p)
   let c : ℝ × ℝ → Fin 7 := fun p =>
-    ⟨(((pick p).1 + 2 * (pick p).2) % 7).toNat, by
-      have h0 : 0 ≤ ((pick p).1 + 2 * (pick p).2) % 7 := Int.emod_nonneg _ (by omega)
-      have h7 : ((pick p).1 + 2 * (pick p).2) % 7 < 7 := Int.emod_lt_of_pos _ (by omega)
+    ⟨(((pick p).1 + 3 * (pick p).2) % 7).toNat, by
+      have h0 : 0 ≤ ((pick p).1 + 3 * (pick p).2) % 7 := Int.emod_nonneg _ (by omega)
+      have h7 : ((pick p).1 + 3 * (pick p).2) % 7 < 7 := Int.emod_lt_of_pos _ (by omega)
       omega⟩
   refine ⟨c, fun p q hpq hc => ?_⟩
-  have hcol : ((pick p).1 + 2 * (pick p).2) % 7 = ((pick q).1 + 2 * (pick q).2) % 7 := by
+  have hcol : ((pick p).1 + 3 * (pick p).2) % 7 = ((pick q).1 + 3 * (pick q).2) % 7 := by
     have hv := congrArg Fin.val hc
     simp only [c] at hv
-    have hp0 : 0 ≤ ((pick p).1 + 2 * (pick p).2) % 7 := Int.emod_nonneg _ (by omega)
-    have hq0 : 0 ≤ ((pick q).1 + 2 * (pick q).2) % 7 := Int.emod_nonneg _ (by omega)
+    have hp0 : 0 ≤ ((pick p).1 + 3 * (pick p).2) % 7 := Int.emod_nonneg _ (by omega)
+    have hq0 : 0 ≤ ((pick q).1 + 3 * (pick q).2) % 7 := Int.emod_nonneg _ (by omega)
     omega
   by_cases hsame : pick p = pick q
   · have hp : distSq p (latCenter (pick p).1 (pick p).2) ≤ hexSide ^ 2 := hpick p
