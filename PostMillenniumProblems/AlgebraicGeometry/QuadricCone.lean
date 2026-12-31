@@ -1705,7 +1705,7 @@ theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ c
         fin_cases i
         · exact bot_lt_iff_ne_bot.mpr (by
             intro h
-            have h_as : coneP_prime.asIdeal = ⊥ := PrimeSpectrum.ext_iff.mp h
+            have h_as : coneP_prime.asIdeal = ⊥ := PrimeSpectrum.ext_iff.mp h.symm
             exact coneX_ne_zero (Ideal.mem_bot.mp (h_as ▸ Ideal.subset_span (Or.inl rfl))))
         · exact hlt
       · decide
