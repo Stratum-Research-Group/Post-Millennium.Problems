@@ -76,7 +76,10 @@ theorem collatz_verified_le_50 :
     (fun m hm1 hm26 =>
       let ⟨k, _, hk⟩ := collatz_verified_le_26 m hm1 hm26
       ⟨k, hk⟩)
-    (by decide : ∀ n : ℕ, 26 < n → n ≤ 50 → ∃ k₁ ≤ 100, 1 ≤ collatzIter n k₁ ∧ collatzIter n k₁ ≤ 26)
+    (by
+      intro n hn27 hn50
+      exact (by decide : ∀ n : ℕ, 1 ≤ n → n ≤ 50 → 26 < n →
+        ∃ k₁ ≤ 100, 1 ≤ collatzIter n k₁ ∧ collatzIter n k₁ ≤ 26) n (by omega) hn50 hn27)
 
 /-- Every power of two `2 ^ k` reaches `1` in `k` Collatz steps. -/
 theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
