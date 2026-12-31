@@ -535,9 +535,9 @@ theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
   let a : Fin 4 := ⟨(v 0 - 1).toNat, by have := (hv 0).1; have := (hv 0).2; omega⟩
   let b : Fin 4 := ⟨(v 1 - 1).toNat, by have := (hv 1).1; have := (hv 1).2; omega⟩
   let c : Fin 4 := ⟨(v 2 - 1).toNat, by have := (hv 2).1; have := (hv 2).2; omega⟩
-  have ha_eq : (a.1 : ℤ) + 1 = v 0 := by have := (hv 0).1; omega
-  have hb_eq : (b.1 : ℤ) + 1 = v 1 := by have := (hv 1).1; omega
-  have hc_eq : (c.1 : ℤ) + 1 = v 2 := by have := (hv 2).1; omega
+  have ha_eq : ((a.1 : ℕ) : ℤ) + 1 = v 0 := by dsimp [a]; have := (hv 0).1; have := (hv 0).2; omega
+  have hb_eq : ((b.1 : ℕ) : ℤ) + 1 = v 1 := by dsimp [b]; have := (hv 1).1; have := (hv 1).2; omega
+  have hc_eq : ((c.1 : ℕ) : ℤ) + 1 = v 2 := by dsimp [c]; have := (hv 2).1; have := (hv 2).2; omega
   obtain ⟨p, ⟨ha1, ha2⟩, ⟨hb1, hb2⟩, ⟨hc1, hc2⟩⟩ :=
     hdec a b c
       (fun h => absurd (hinj (by rw [← ha_eq, ← hb_eq, congrArg Fin.val h])) (by decide))
@@ -548,8 +548,8 @@ theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
   rw [hc_eq] at hc1 hc2
   refine ⟨((p.1 : ℤ) : ℝ) / 12, fun i n => ?_⟩
   fin_cases i
-  · exact lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 0) ha1 ha2 n
-  · exact lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 1) hb1 hb2 n
-  · exact lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 2) hc1 hc2 n
+  · simpa using lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 0) ha1 ha2 n
+  · simpa using lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 1) hb1 hb2 n
+  · simpa using lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 2) hc1 hc2 n
 
 end PostMillenniumProblems.Combinatorics
