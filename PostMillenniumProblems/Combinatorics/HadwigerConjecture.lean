@@ -193,11 +193,11 @@ theorem odd_closed_walk_of_not_two_colorable {W : Type*} {G : SimpleGraph W}
   have h_even : ∀ (v : W) (w : G.Walk v v), w.length % 2 = 0 := by
     intro v w
     by_contra h
-    exact h_no_odd v w (Nat.odd_iff.mpr (by omega))
+    exact h_no_odd v w ⟨w.length / 2, by omega⟩
   apply hcol
   let root : W → W := fun v => (G.connectedComponentMk v).out
   have hreach : ∀ v : W, Nonempty (G.Walk (root v) v) := fun v =>
-    ConnectedComponent.exact (Quotient.out_eq (G.connectedComponentMk v))
+    ConnectedComponent.exact (Quot.out_eq (G.connectedComponentMk v))
   let walk : ∀ v : W, G.Walk (root v) v := fun v => Classical.choice (hreach v)
   refine ⟨fun v => ⟨(walk v).length % 2, by omega⟩, fun u v huv h_eq => ?_⟩
   have hcomp : G.connectedComponentMk u = G.connectedComponentMk v :=
@@ -215,6 +215,7 @@ theorem odd_closed_walk_of_not_two_colorable {W : Type*} {G : SimpleGraph W}
     have := congrArg Fin.val h_eq
     simpa using this
   rw [h_len, h_wv] at h_ev
+  dsimp only [w_u] at h_ev
   omega
 
 end PostMillenniumProblems.Combinatorics
