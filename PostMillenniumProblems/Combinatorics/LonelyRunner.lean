@@ -517,4 +517,39 @@ lemma lonelyRunner_rational_cert {k q : ℕ} (hq : 0 < q) (p v : ℤ)
   rw [h2] at h1
   nlinarith [h1]
 
+/-- Verified instance of the machinery: `k = 3` Lonely Runner check for `1 ≤ v i ≤ 4`
+via `decide` with `q = 12` and `lonelyRunner_rational_cert`. -/
+theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
+    (hv : ∀ i : Fin 3, 1 ≤ v i ∧ v i ≤ 4) (hinj : Function.Injective v) :
+    ∃ t : ℝ, ∀ i : Fin 3, ∀ n : ℤ,
+      (1 : ℝ) / 4 ≤ |t * (v i : ℝ) - (n : ℝ)| := by
+  have hdec : ∀ a b c : Fin 4, a ≠ b → a ≠ c → b ≠ c →
+      ∃ p : Fin 12,
+        ((12 : ℤ) ≤ 4 * ((p.1 : ℤ) * ((a.1 : ℤ) + 1) % 12) ∧
+          (12 : ℤ) ≤ 4 * (12 - (p.1 : ℤ) * ((a.1 : ℤ) + 1) % 12)) ∧
+        ((12 : ℤ) ≤ 4 * ((p.1 : ℤ) * ((b.1 : ℤ) + 1) % 12) ∧
+          (12 : ℤ) ≤ 4 * (12 - (p.1 : ℤ) * ((b.1 : ℤ) + 1) % 12)) ∧
+        ((12 : ℤ) ≤ 4 * ((p.1 : ℤ) * ((c.1 : ℤ) + 1) % 12) ∧
+          (12 : ℤ) ≤ 4 * (12 - (p.1 : ℤ) * ((c.1 : ℤ) + 1) % 12)) := by
+    decide
+  let a : Fin 4 := ⟨(v 0 - 1).toNat, by have := (hv 0).1; have := (hv 0).2; omega⟩
+  let b : Fin 4 := ⟨(v 1 - 1).toNat, by have := (hv 1).1; have := (hv 1).2; omega⟩
+  let c : Fin 4 := ⟨(v 2 - 1).toNat, by have := (hv 2).1; have := (hv 2).2; omega⟩
+  have ha_eq : (a.1 : ℤ) + 1 = v 0 := by have := (hv 0).1; omega
+  have hb_eq : (b.1 : ℤ) + 1 = v 1 := by have := (hv 1).1; omega
+  have hc_eq : (c.1 : ℤ) + 1 = v 2 := by have := (hv 2).1; omega
+  obtain ⟨p, ⟨ha1, ha2⟩, ⟨hb1, hb2⟩, ⟨hc1, hc2⟩⟩ :=
+    hdec a b c
+      (fun h => absurd (hinj (by rw [← ha_eq, ← hb_eq, congrArg Fin.val h])) (by decide))
+      (fun h => absurd (hinj (by rw [← ha_eq, ← hc_eq, congrArg Fin.val h])) (by decide))
+      (fun h => absurd (hinj (by rw [← hb_eq, ← hc_eq, congrArg Fin.val h])) (by decide))
+  rw [ha_eq] at ha1 ha2
+  rw [hb_eq] at hb1 hb2
+  rw [hc_eq] at hc1 hc2
+  refine ⟨((p.1 : ℤ) : ℝ) / 12, fun i n => ?_⟩
+  fin_cases i
+  · exact lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 0) ha1 ha2 n
+  · exact lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 1) hb1 hb2 n
+  · exact lonelyRunner_rational_cert (k := 3) (q := 12) (by decide) p.1 (v 2) hc1 hc2 n
+
 end PostMillenniumProblems.Combinatorics
