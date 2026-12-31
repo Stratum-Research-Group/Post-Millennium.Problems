@@ -374,6 +374,9 @@ theorem eval_dual {n : ℕ} (c : Circuit n) (x : Fin n → Bool) :
   | and c₁ c₂ ih₁ ih₂ => simp [dual, eval, ih₁, ih₂, Bool.not_and]
   | or c₁ c₂ ih₁ ih₂ => simp [dual, eval, ih₁, ih₂, Bool.not_or]
 
+theorem dual_dual {n : ℕ} (c : Circuit n) : c.dual.dual = c := by
+  induction c <;> simp [dual, *]
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
