@@ -168,6 +168,13 @@ theorem satisfiesElevenEighths_connectedSum {inv₁ inv₂ : FourManifoldInvaria
     abs_add_le _ _
   omega
 
+/-- Rokhlin's divisibility $16 \mid \sigma$ is preserved under connected sum. -/
+theorem rokhlin_connectedSum {inv₁ inv₂ : FourManifoldInvariants}
+    (h₁ : (16 : ℤ) ∣ inv₁.signature) (h₂ : (16 : ℤ) ∣ inv₂.signature) :
+    (16 : ℤ) ∣ (connectedSum inv₁ inv₂).signature := by
+  rw [signature_connectedSum]
+  exact Int.dvd_add h₁ h₂
+
 end FourManifoldInvariants
 
 section ProblemStatement
