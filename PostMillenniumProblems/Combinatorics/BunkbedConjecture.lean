@@ -20,6 +20,14 @@ namespace PostMillenniumProblems.Combinatorics
 def bunkbedGraph {V : Type*} (G : SimpleGraph V) : SimpleGraph (V × Bool) :=
   SimpleGraph.fromRel (fun x y => (x.2 = y.2 ∧ G.Adj x.1 y.1) ∨ (x.1 = y.1 ∧ x.2 ≠ y.2))
 
+theorem bunkbedGraph_vertical_adj {V : Type*} (G : SimpleGraph V) (v : V) :
+    (bunkbedGraph G).Adj (v, false) (v, true) := by
+  simp [bunkbedGraph, SimpleGraph.fromRel]
+
+theorem bunkbedGraph_horizontal_adj {V : Type*} (G : SimpleGraph V) {u v : V} (b : Bool)
+    (h : G.Adj u v) : (bunkbedGraph G).Adj (u, b) (v, b) := by
+  simp [bunkbedGraph, SimpleGraph.fromRel, h, G.ne_of_adj h]
+
 /-- **Bunkbed Conjecture (refuted, PNAS 2025):** under independent bond percolation
 on `bunkbedGraph G`, `ℙ((u, false) ↔ (v, false)) ≥ ℙ((u, false) ↔ (v, true))`. -/
 def BunkbedConjecture
