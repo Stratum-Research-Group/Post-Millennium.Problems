@@ -63,9 +63,10 @@ def HasMassGapInChannel {HSpace : Type*} [NormedAddCommGroup HSpace] [InnerProdu
     (G : GoldstoneData HSpace) : Prop :=
   Tendsto (fun R => inner ℝ G.Ω ((G.Q R * G.A - G.A * G.Q R) G.Ω)) atTop (𝓝 0)
 
-/-- **Abstract Goldstone Theorem:** if the symmetry is broken ($\langle \Omega, \delta A\,\Omega \rangle \neq 0$)
-and the smeared charge commutator stabilises to $\delta A$, then there is **no mass gap**
-in that channel. -/
+/-- **Abstract Goldstone Theorem (commutator-limit form):** if the symmetry is broken
+($\langle \Omega, \delta A\,\Omega \rangle \neq 0$) and the smeared charge commutator
+stabilises to $\delta A$, then `HasMassGapInChannel` (vanishing of the commutator limit) fails
+by uniqueness of limits. For the spectral-level statement, see `goldstone_arbitrarily_small_energy`. -/
 theorem goldstone_no_mass_gap {HSpace : Type*} [NormedAddCommGroup HSpace]
     [InnerProductSpace ℝ HSpace] (G : GoldstoneData HSpace) :
     ¬ HasMassGapInChannel G := by
