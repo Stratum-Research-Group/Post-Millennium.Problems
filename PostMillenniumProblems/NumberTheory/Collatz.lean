@@ -50,6 +50,7 @@ theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
   induction k with
   | zero => rfl
   | succ k ih =>
+    unfold collatzIter
     rw [Function.iterate_succ_apply]
     have heven : collatzStep (2 ^ (k + 1)) = 2 ^ k := by
       unfold collatzStep
