@@ -98,6 +98,113 @@ def eval {n : ℕ} : Circuit n → BooleanFunction n
   | and c₁ c₂ => fun x => c₁.eval x && c₂.eval x
   | or c₁ c₂ => fun x => c₁.eval x || c₂.eval x
 
+/-- Prefix-free encoding of `Circuit n` into `List (Fin (n + 5))`. -/
+def encode {n : ℕ} : Circuit n → List (Fin (n + 5))
+  | input i => [⟨i.1, by omega⟩]
+  | const false => [⟨n, by omega⟩]
+  | const true => [⟨n + 1, by omega⟩]
+  | not c => ⟨n + 2, by omega⟩ :: encode c
+  | and c₁ c₂ => ⟨n + 3, by omega⟩ :: (encode c₁ ++ encode c₂)
+  | or c₁ c₂ => ⟨n + 4, by omega⟩ :: (encode c₁ ++ encode c₂)
+
+theorem encode_length {n : ℕ} (c : Circuit n) : (encode c).length = c.size := by
+  induction c with
+  | input _ => simp [encode, size]
+  | const b => cases b <;> simp [encode, size]
+  | not c ih => simp [encode, size, ih]
+  | and c₁ c₂ ih₁ ih₂ => simp [encode, size, ih₁, ih₂]
+  | or c₁ c₂ ih₁ ih₂ => simp [encode, size, ih₁, ih₂]
+
+theorem encode_append_inj {n : ℕ} :
+    ∀ (c₁ c₂ : Circuit n) (r₁ r₂ : List (Fin (n + 5))),
+      encode c₁ ++ r₁ = encode c₂ ++ r₂ → c₁ = c₂ ∧ r₁ = r₂
+  | input i, input j, r₁, r₂, h => by
+    simp [encode, Fin.ext_iff] at h
+    exact ⟨congrArg input (Fin.ext h.1), h.2⟩
+  | const b₁, const b₂, r₁, r₂, h => by
+    cases b₁ <;> cases b₂ <;> simp [encode] at h <;> exact ⟨rfl, h⟩
+  | not c₁, not c₂, r₁, r₂, h => by
+    simp [encode] at h
+    obtain ⟨hc, hr⟩ := encode_append_inj c₁ c₂ r₁ r₂ h
+    exact ⟨congrArg not hc, hr⟩
+  | and c₁ c₂, and d₁ d₂, r₁, r₂, h => by
+    simp [encode, List.append_assoc] at h
+    obtain ⟨h1, hrest⟩ := encode_append_inj c₁ d₁ (encode c₂ ++ r₁) (encode d₂ ++ r₂) h
+    obtain ⟨h2, hr⟩ := encode_append_inj c₂ d₂ r₁ r₂ hrest
+    exact ⟨congrArg₂ and h1 h2, hr⟩
+  | or c₁ c₂, or d₁ d₂, r₁, r₂, h => by
+    simp [encode, List.append_assoc] at h
+    obtain ⟨h1, hrest⟩ := encode_append_inj c₁ d₁ (encode c₂ ++ r₁) (encode d₂ ++ r₂) h
+    obtain ⟨h2, hr⟩ := encode_append_inj c₂ d₂ r₁ r₂ hrest
+    exact ⟨congrArg₂ or h1 h2, hr⟩
+  | input _, const b, _, _, h => by cases b <;> simp [encode, Fin.ext_iff] at h <;> omega
+  | input _, not _, _, _, h => by simp [encode, Fin.ext_iff] at h; omega
+  | input _, and _ _, _, _, h => by simp [encode, Fin.ext_iff] at h; omega
+  | input _, or _ _, _, _, h => by simp [encode, Fin.ext_iff] at h; omega
+  | const b, input _, _, _, h => by cases b <;> simp [encode, Fin.ext_iff] at h <;> omega
+  | const b, not _, _, _, h => by cases b <;> simp [encode] at h
+  | const b, and _ _, _, _, h => by cases b <;> simp [encode] at h
+  | const b, or _ _, _, _, h => by cases b <;> simp [encode] at h
+  | not _, input _, _, _, h => by simp [encode, Fin.ext_iff] at h; omega
+  | not _, const b, _, _, h => by cases b <;> simp [encode] at h
+  | not _, and _ _, _, _, h => by simp [encode] at h
+  | not _, or _ _, _, _, h => by simp [encode] at h
+  | and _ _, input _, _, _, h => by simp [encode, Fin.ext_iff] at h; omega
+  | and _ _, const b, _, _, h => by cases b <;> simp [encode] at h
+  | and _ _, not _, _, _, h => by simp [encode] at h
+  | and _ _, or _ _, _, _, h => by simp [encode] at h
+  | or _ _, input _, _, _, h => by simp [encode, Fin.ext_iff] at h; omega
+  | or _ _, const b, _, _, h => by cases b <;> simp [encode] at h
+  | or _ _, not _, _, _, h => by simp [encode] at h
+  | or _ _, and _ _, _, _, h => by simp [encode] at h
+
+theorem encode_injective {n : ℕ} : Function.Injective (@encode n) := by
+  intro c₁ c₂ h
+  have h' : encode c₁ ++ [] = encode c₂ ++ [] := by simpa using h
+  exact (encode_append_inj c₁ c₂ [] [] h').1
+
+/-- Fixed-length encoding of circuits of size `≤ S`. -/
+def encodeBounded {n S : ℕ} (c : {c : Circuit n // c.size ≤ S}) :
+    Fin (S + 1) × (Fin S → Fin (n + 5)) :=
+  (⟨c.1.size, Nat.lt_succ_of_le c.2⟩,
+   fun i => if h : i.1 < (encode c.1).length then (encode c.1)[i.1] else ⟨0, by omega⟩)
+
+theorem encodeBounded_injective {n S : ℕ} :
+    Function.Injective (@encodeBounded n S) := by
+  intro ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ h
+  have h_len : c₁.size = c₂.size := by
+    have := congrArg Prod.fst h
+    simpa [encodeBounded] using congrArg Fin.val this
+  have h_fun := congrArg Prod.snd h
+  have h_enc : encode c₁ = encode c₂ := by
+    apply List.ext_getElem
+    · rw [encode_length, encode_length, h_len]
+    · intro i hi₁ hi₂
+      have hiS : i < S := Nat.lt_of_lt_of_le (by simpa [encode_length] using hi₁) hc₁
+      have h_at := congrFun h_fun ⟨i, hiS⟩
+      simpa [encodeBounded, hi₁, hi₂] using h_at
+  exact Subtype.ext (encode_injective h_enc)
+
+/-- **Shannon's counting theorem for concrete circuits:**
+if `(S + 1) * (n + 5) ^ S < 2 ^ (2 ^ n)`, then there exists a Boolean function on `n`
+variables not computed by any `Circuit n` of size `≤ S`. -/
+theorem shannon_circuit_lower_bound {n S : ℕ}
+    (h_bound : (S + 1) * (n + 5) ^ S < 2 ^ (2 ^ n)) :
+    ∃ f : BooleanFunction n, ∀ c : Circuit n, c.size ≤ S → c.eval ≠ f := by
+  letI : Fintype {c : Circuit n // c.size ≤ S} :=
+    Fintype.ofInjective encodeBounded encodeBounded_injective
+  have h_card : Fintype.card {c : Circuit n // c.size ≤ S} < 2 ^ (2 ^ n) := by
+    have h_le : Fintype.card {c : Circuit n // c.size ≤ S} ≤
+        Fintype.card (Fin (S + 1) × (Fin S → Fin (n + 5))) :=
+      Fintype.card_le_of_injective encodeBounded encodeBounded_injective
+    have h_prod : Fintype.card (Fin (S + 1) × (Fin S → Fin (n + 5))) =
+        (S + 1) * (n + 5) ^ S := by
+      simp [Fintype.card_prod, Fintype.card_fun]
+    omega
+  obtain ⟨f, hf⟩ := exists_hard_boolean_function
+    (fun c : {c : Circuit n // c.size ≤ S} => c.1.eval) h_card
+  exact ⟨f, fun c hc => hf ⟨c, hc⟩⟩
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
