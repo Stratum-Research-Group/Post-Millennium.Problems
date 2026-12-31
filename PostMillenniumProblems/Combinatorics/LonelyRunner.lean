@@ -538,7 +538,7 @@ theorem lonelyRunner_of_exists_certCheck {k : ℕ} (Q : ℕ) (v : Fin k → ℤ)
   exact lonelyRunner_rational_cert hq p.1 (v i) hi.1.2 hi.2 n
 
 /-- Verified instance of the machinery: `k = 3` Lonely Runner check for `1 ≤ v i ≤ 4`
-via `decide` with `q = 12` and `lonelyRunner_rational_cert`. -/
+via `decide` with `q = 12` and `lonelyRunner_of_exists_certCheck`. -/
 theorem lonelyRunner_three_bounded (v : Fin 3 → ℤ)
     (hv : ∀ i : Fin 3, 1 ≤ v i ∧ v i ≤ 4) (hinj : Function.Injective v) :
     ∃ t : ℝ, ∀ i : Fin 3, ∀ n : ℤ,
