@@ -379,4 +379,88 @@ theorem dual_dual {n : ℕ} (c : Circuit n) : c.dual.dual = c := by
 
 end Circuit
 
+/-!
+## Impagliazzo's Five Worlds (Problem 7: Which Computational Universe Do We Live In?)
+
+Defines `ImpagliazzoModel` extending `ComplexityModel` with average-case NP easiness
+(`hasAvgCaseNP`), one-way functions (`hasOWF`), and public-key encryption (`hasPKE`),
+together with the standard implication chain `hasPKE → hasOWF → ¬ hasAvgCaseNP → PNeNP`,
+and proves that the five worlds (`Algorithmica`, `Heuristica`, `Pessiland`, `Minicrypt`,
+`Cryptomania`) form an exhaustive, pairwise-disjoint partition.
+-/
+
+/-- A complexity model equipped with Impagliazzo's five-worlds primitives and the
+standard implications between them. -/
+structure ImpagliazzoModel extends ComplexityModel where
+  /-- Average-case NP is easy (`DistNP ⊆ AvgP`). -/
+  hasAvgCaseNP : Prop
+  /-- One-way functions exist. -/
+  hasOWF : Prop
+  /-- Public-key encryption exists. -/
+  hasPKE : Prop
+  /-- Public-key encryption implies one-way functions. -/
+  pke_implies_owf : hasPKE → hasOWF
+  /-- One-way functions imply hard-on-average NP problems. -/
+  owf_implies_not_avgCaseNP : hasOWF → ¬ hasAvgCaseNP
+  /-- Hard-on-average NP implies worst-case `P ≠ NP`. -/
+  not_avgCaseNP_implies_pNeNP : ¬ hasAvgCaseNP → PNeNP toComplexityModel
+
+/-- **Algorithmica**: `P = NP` (worst-case NP is easy). -/
+def Algorithmica (M : ImpagliazzoModel) : Prop :=
+  ¬ PNeNP M.toComplexityModel
+
+/-- **Heuristica**: `P ≠ NP`, but NP is easy on average (`DistNP ⊆ AvgP`). -/
+def Heuristica (M : ImpagliazzoModel) : Prop :=
+  PNeNP M.toComplexityModel ∧ M.hasAvgCaseNP
+
+/-- **Pessiland**: hard-on-average NP exists, but one-way functions do not exist. -/
+def Pessiland (M : ImpagliazzoModel) : Prop :=
+  ¬ M.hasAvgCaseNP ∧ ¬ M.hasOWF
+
+/-- **Minicrypt**: one-way functions exist, but public-key encryption does not exist. -/
+def Minicrypt (M : ImpagliazzoModel) : Prop :=
+  M.hasOWF ∧ ¬ M.hasPKE
+
+/-- **Cryptomania**: public-key encryption exists. -/
+def Cryptomania (M : ImpagliazzoModel) : Prop :=
+  M.hasPKE
+
+/-- The five Impagliazzo worlds are exhaustive: every `ImpagliazzoModel` inhabits
+at least one of the five worlds. -/
+theorem impagliazzo_five_worlds_exhaustive (M : ImpagliazzoModel) :
+    Algorithmica M ∨ Heuristica M ∨ Pessiland M ∨ Minicrypt M ∨ Cryptomania M := by
+  by_cases hP : PNeNP M.toComplexityModel
+  · by_cases hA : M.hasAvgCaseNP
+    · exact Or.inr (Or.inl ⟨hP, hA⟩)
+    · by_cases hO : M.hasOWF
+      · by_cases hK : M.hasPKE
+        · exact Or.inr (Or.inr (Or.inr (Or.inr hK)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hO, hK⟩)))
+      · exact Or.inr (Or.inr (Or.inl ⟨hA, hO⟩))
+  · exact Or.inl hP
+
+/-- The five Impagliazzo worlds are pairwise disjoint: no `ImpagliazzoModel`
+inhabits two distinct worlds. -/
+theorem impagliazzo_five_worlds_pairwise_disjoint (M : ImpagliazzoModel) :
+    (Algorithmica M → ¬ Heuristica M) ∧
+    (Algorithmica M → ¬ Pessiland M) ∧
+    (Algorithmica M → ¬ Minicrypt M) ∧
+    (Algorithmica M → ¬ Cryptomania M) ∧
+    (Heuristica M → ¬ Pessiland M) ∧
+    (Heuristica M → ¬ Minicrypt M) ∧
+    (Heuristica M → ¬ Cryptomania M) ∧
+    (Pessiland M → ¬ Minicrypt M) ∧
+    (Pessiland M → ¬ Cryptomania M) ∧
+    (Minicrypt M → ¬ Cryptomania M) := by
+  refine ⟨fun h1 h2 => h1 h2.1,
+    fun h1 h2 => h1 (M.not_avgCaseNP_implies_pNeNP h2.1),
+    fun h1 h2 => h1 (M.not_avgCaseNP_implies_pNeNP (M.owf_implies_not_avgCaseNP h2.1)),
+    fun h1 h2 => h1 (M.not_avgCaseNP_implies_pNeNP (M.owf_implies_not_avgCaseNP (M.pke_implies_owf h2))),
+    fun h1 h2 => h2.1 h1.2,
+    fun h1 h2 => M.owf_implies_not_avgCaseNP h2.1 h1.2,
+    fun h1 h2 => M.owf_implies_not_avgCaseNP (M.pke_implies_owf h2) h1.2,
+    fun h1 h2 => h1.2 h2.1,
+    fun h1 h2 => h1.2 (M.pke_implies_owf h2),
+    fun h1 h2 => h1.2 h2⟩
+
 end PostMillenniumProblems.Complexity
