@@ -12,7 +12,7 @@ Successor to the P vs NP problem.
 
 ## Current State
 
-**Statement shape formalised** (`ImpagliazzoModel`, `Algorithmica`, `Heuristica`, `Pessiland`, `Minicrypt`, `Cryptomania`, `impagliazzo_five_worlds_exhaustive`, and `impagliazzo_five_worlds_pairwise_disjoint` proved `sorry`-free in `PvsNPSuccessor.lean`; `NPNotInPPoly`, `PNeNP`, `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np` are also proved `sorry`-free).
+**Statement shape formalised** (`ImpagliazzoModel`, `Algorithmica`, `Heuristica`, `Pessiland`, `Minicrypt`, `Cryptomania`, `impagliazzo_five_worlds_exhaustive`, and `impagliazzo_five_worlds_pairwise_disjoint` proved `sorry`-free in `PvsNPSuccessor.lean`; `NPNotInPPoly`, `PNeNP`, `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np` are also proved `sorry`-free). The implication chain `hasPKE → hasOWF → ¬ hasAvgCaseNP → PNeNP` is carried as fields of `ImpagliazzoModel` (assumed in the model rather than derived from Turing-machine reductions).
 
 ## What Would Have to Be True to Finish
 
