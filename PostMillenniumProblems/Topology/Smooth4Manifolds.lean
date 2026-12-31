@@ -181,32 +181,9 @@ theorem eleven_eighths_nonvanishing_sig_bounds (S : Smooth4ManifoldModel)
     (hsig : (S.invariants M).signature ≠ 0) :
     22 ≤ (S.invariants M).b2 ∧
     3 ≤ (S.invariants M).b2Plus ∧
-    3 ≤ (S.invariants M).b2Minus := by
-  have hrok : (16 : ℤ) ∣ (S.invariants M).signature := S.rokhlin M heven
-  have h118 : (S.invariants M).satisfiesElevenEighths := hconj M heven
-  obtain ⟨k, hk⟩ := hrok
-  have hk_ne : k ≠ 0 := by
-    intro hk0
-    apply hsig
-    rw [hk, hk0, mul_zero]
-  have habs_sig : 16 ≤ |(S.invariants M).signature| := by
-    rw [hk]
-    rcases le_or_gt k 0 with hk_le | hk_gt
-    · have hk_neg : k ≤ -1 := by omega
-      rw [abs_of_nonpos (by nlinarith)]
-      nlinarith
-    · have hk_pos : 1 ≤ k := by omega
-      rw [abs_of_nonneg (by nlinarith)]
-      nlinarith
-  have hb2 : 11 * |(S.invariants M).signature| ≤ 8 * ((S.invariants M).b2 : ℤ) := h118
-  have hb2_def : (S.invariants M).b2 = (S.invariants M).b2Plus + (S.invariants M).b2Minus := rfl
-  have hsig_def : (S.invariants M).signature =
-      ((S.invariants M).b2Plus : ℤ) - (S.invariants M).b2Minus := rfl
-  rcases abs_choice (S.invariants M).signature with h_pos | h_neg
-  · rw [h_pos, hsig_def] at habs_sig hb2
-    exact ⟨by omega, by omega, by omega⟩
-  · rw [h_neg, hsig_def] at habs_sig hb2
-    exact ⟨by omega, by omega, by omega⟩
+    3 ≤ (S.invariants M).b2Minus :=
+  FourManifoldInvariants.elevenEighths_minimal_nonzero_signature (S.invariants M)
+    (S.rokhlin M heven) hsig (hconj M heven)
 
 end ProblemStatement
 
