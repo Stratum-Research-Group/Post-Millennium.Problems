@@ -683,4 +683,77 @@ theorem phi42_root :
     rw [hfac2, h14]
   exact (mul_eq_zero.mp hzero2).resolve_left h6
 
+/-- `ζ₄₂ ^ 21 = -1`. -/
+theorem z42_pow_21 : ζ₄₂ ^ 21 = -1 := by
+  rw [ζ₄₂, ← Complex.exp_natCast_mul]
+  have harg : ((21 : ℕ) : ℂ) * (↑Real.pi * Complex.I / 21) = ↑Real.pi * Complex.I := by
+    push_cast; ring
+  rw [harg, Complex.exp_pi_mul_I]
+
+/-- `star ζ₄₂ = ζ₄₂⁻¹ = -ζ₄₂ ^ 20`. -/
+theorem star_z42 : star ζ₄₂ = -(ζ₄₂ ^ 20) := by
+  have hnorm : ‖ζ₄₂‖ = 1 := by
+    rw [ζ₄₂]
+    have harg : (↑Real.pi * Complex.I / 21 : ℂ) = ↑(Real.pi / 21) * Complex.I := by
+      push_cast; ring
+    rw [harg]
+    exact Complex.norm_exp_ofReal_mul_I (Real.pi / 21)
+  have hmul : ζ₄₂ * star ζ₄₂ = 1 := by
+    change ζ₄₂ * starRingEnd ℂ ζ₄₂ = 1
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm]
+    norm_num
+  have hmul2 : ζ₄₂ * -(ζ₄₂ ^ 20) = 1 := by
+    calc ζ₄₂ * -(ζ₄₂ ^ 20) = -(ζ₄₂ ^ 21) := by ring
+      _ = -(-1) := by rw [z42_pow_21]
+      _ = 1 := by norm_num
+  have hne : ζ₄₂ ≠ 0 := by
+    intro h0; rw [h0, zero_mul] at hmul; exact zero_ne_one hmul
+  exact mul_left_cancel₀ hne (hmul.trans hmul2.symm)
+
+/-- Complex value of `(c₀ + c₁ ζ₄₂ + ⋯ + c₁₁ ζ₄₂¹¹) / 49`. -/
+noncomputable def z42Complex (c : Fin 12 → ℤ) : ℂ :=
+  (∑ k : Fin 12, (c k : ℂ) * ζ₄₂ ^ (k : ℕ)) / 49
+
+/-- Difference of two `embedZ42` points is the `embedZ42` of the coefficient difference. -/
+theorem embedZ42_sub (a b : Fin 12 → ℤ) :
+    ((embedZ42 a).1 - (embedZ42 b).1, (embedZ42 a).2 - (embedZ42 b).2) =
+      embedZ42 (fun k => a k - b k) := by
+  have hsub : z42Complex a - z42Complex b = z42Complex (fun k => a k - b k) := by
+    simp only [z42Complex, ← sub_div, ← Finset.sum_sub_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    push_cast; ring
+  have hre : (z42Complex a).re - (z42Complex b).re = (z42Complex (fun k => a k - b k)).re := by
+    rw [← Complex.sub_re, hsub]
+  have him : (z42Complex a).im - (z42Complex b).im = (z42Complex (fun k => a k - b k)).im := by
+    rw [← Complex.sub_im, hsub]
+  exact Prod.ext hre him
+
+/-- Computable check that `∑ k l, d k * d l * ζ₄₂^(k + 42 - l) = 2401` by reducing
+mod `ζ₄₂^21 = -1` and `Φ₄₂(ζ₄₂) = 0`. -/
+def z42NormSqEq49Sq (d : Fin 12 → ℤ) : Bool :=
+  let s42 : Fin 42 → ℤ := fun m =>
+    ∑ k : Fin 12, ∑ l : Fin 12, if (k.1 + 42 - l.1) % 42 == m.1 then d k * d l else 0
+  let s21 : Fin 21 → ℤ := fun m => s42 ⟨m.1, by omega⟩ - s42 ⟨m.1 + 21, by omega⟩
+  -- Reduce degree 20 down to degree 11 using Φ₄₂(X) = X¹² + X¹¹ - X⁹ - X⁸ + X⁶ - X⁴ - X³ + X + 1
+  let rec reduce (deg : ℕ) (p : Fin 21 → ℤ) : Fin 21 → ℤ :=
+    if h : deg < 12 then p
+    else if h21 : 21 ≤ deg then p
+    else
+      let c := p ⟨deg, by omega⟩
+      let p' : Fin 21 → ℤ := fun i =>
+        if i.1 == deg then 0
+        else if i.1 == deg - 1 then p i - c
+        else if i.1 == deg - 3 then p i + c
+        else if i.1 == deg - 4 then p i + c
+        else if i.1 == deg - 6 then p i - c
+        else if i.1 == deg - 8 then p i + c
+        else if i.1 == deg - 9 then p i + c
+        else if i.1 == deg - 11 then p i - c
+        else if i.1 == deg - 12 then p i - c
+        else p i
+      reduce (deg - 1) p'
+  let res := reduce 20 s21
+  decide (res ⟨0, by omega⟩ == 2401 ∧ ∀ i : Fin 21, i.1 ≠ 0 → res i == 0)
+
 end PostMillenniumProblems.Combinatorics
