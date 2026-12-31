@@ -1800,4 +1800,82 @@ noncomputable def polyAwayToConeAway :
     (by
       simpa [polyToConeAway] using IsLocalization.Away.algebraMap_isUnit coneX)
 
+lemma polyAwayToConeAway_surjective : Function.Surjective polyAwayToConeAway := by
+  intro w
+  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers coneX) w
+  obtain ⟨n, hn⟩ := s.2
+  have hmk : IsLocalization.mk' (Localization.Away coneX) a s =
+      algebraMap QuadricCone (Localization.Away coneX) a *
+        (IsLocalization.Away.invSelf coneX) ^ n := by
+    have h1 : IsLocalization.Away.invSelf coneX *
+        algebraMap QuadricCone (Localization.Away coneX) coneX = 1 := by
+      rw [mul_comm, IsLocalization.Away.mul_invSelf]
+    have hs : (s : QuadricCone) = coneX ^ n := hn.symm
+    rw [IsLocalization.mk'_eq_iff_eq_mul, hs, map_pow]
+    calc algebraMap QuadricCone (Localization.Away coneX) a
+        = algebraMap QuadricCone (Localization.Away coneX) a * 1 := (mul_one _).symm
+      _ = algebraMap QuadricCone (Localization.Away coneX) a *
+            (IsLocalization.Away.invSelf coneX *
+              algebraMap QuadricCone (Localization.Away coneX) coneX) ^ n := by
+          rw [h1, one_pow]
+      _ = algebraMap QuadricCone (Localization.Away coneX) a *
+            IsLocalization.Away.invSelf coneX ^ n *
+            algebraMap QuadricCone (Localization.Away coneX) coneX ^ n := by
+          rw [mul_pow]; ring
+  have hinv : ∃ y, polyAwayToConeAway y = IsLocalization.Away.invSelf coneX := by
+    refine ⟨IsLocalization.Away.invSelf (Polynomial.X : Polynomial (Polynomial ℚ)), ?_⟩
+    apply (IsLocalization.Away.algebraMap_isUnit coneX).mul_left_cancel
+    have hX : polyAwayToConeAway (algebraMap (Polynomial (Polynomial ℚ)) _ Polynomial.X) =
+        algebraMap QuadricCone (Localization.Away coneX) coneX := by
+      unfold polyAwayToConeAway
+      rw [IsLocalization.Away.lift_eq]
+      simp [polyToConeAway]
+    conv_lhs => rw [← hX, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+    rw [IsLocalization.Away.mul_invSelf]
+  obtain ⟨y_inv, hy_inv⟩ := hinv
+  have ha : ∀ b : QuadricCone, ∃ x, polyAwayToConeAway x = algebraMap QuadricCone (Localization.Away coneX) b := by
+    intro b
+    obtain ⟨b_val, hb_mem⟩ := b
+    induction hb_mem using Algebra.adjoin_induction with
+    | mem x hx =>
+      rcases hx with rfl | rfl | rfl
+      · refine ⟨algebraMap (Polynomial (Polynomial ℚ)) _ Polynomial.X, ?_⟩
+        unfold polyAwayToConeAway
+        rw [IsLocalization.Away.lift_eq]
+        simp [polyToConeAway]; rfl
+      · refine ⟨algebraMap (Polynomial (Polynomial ℚ)) _ (Polynomial.C (Polynomial.X ^ 2) * Polynomial.X), ?_⟩
+        unfold polyAwayToConeAway
+        rw [IsLocalization.Away.lift_eq]
+        simp only [polyToConeAway, map_mul, map_pow, Polynomial.coe_eval₂RingHom,
+          Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X]
+        rw [coneTLoc_sq]; rfl
+      · refine ⟨algebraMap (Polynomial (Polynomial ℚ)) _ (Polynomial.C Polynomial.X * Polynomial.X), ?_⟩
+        unfold polyAwayToConeAway
+        rw [IsLocalization.Away.lift_eq]
+        simp only [polyToConeAway, map_mul, Polynomial.coe_eval₂RingHom,
+          Polynomial.eval₂_C, Polynomial.eval₂_X, coneTLoc, mul_assoc]
+        rw [mul_comm (IsLocalization.Away.invSelf coneX), IsLocalization.Away.mul_invSelf,
+          mul_one]
+        rfl
+    | algebraMap q =>
+      refine ⟨algebraMap _ _ (Polynomial.C (Polynomial.C q)), ?_⟩
+      unfold polyAwayToConeAway
+      rw [IsLocalization.Away.lift_eq]
+      simp [polyToConeAway]
+      rfl
+    | add x y hx hy ihx ihy =>
+      obtain ⟨x', hx'⟩ := ihx
+      obtain ⟨y', hy'⟩ := ihy
+      refine ⟨x' + y', ?_⟩
+      rw [map_add, hx', hy']
+      exact (map_add (algebraMap QuadricCone (Localization.Away coneX)) ⟨x, hx⟩ ⟨y, hy⟩).symm
+    | mul x y hx hy ihx ihy =>
+      obtain ⟨x', hx'⟩ := ihx
+      obtain ⟨y', hy'⟩ := ihy
+      refine ⟨x' * y', ?_⟩
+      rw [map_mul, hx', hy']
+      exact (map_mul _ _ _).symm.trans (by congr 1)
+  obtain ⟨x, hx⟩ := ha a
+  exact ⟨x * y_inv ^ n, by rw [map_mul, map_pow, hx, hy_inv, ← hmk]⟩
+
 end AlgebraicGeometry.AlgebraicCycle
