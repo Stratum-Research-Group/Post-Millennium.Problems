@@ -102,7 +102,7 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       have ha1_eq : a + 1 = a1 := Fin.ext (by
         simp only [Fin.val_add, Fin.val_one, a1]
         rw [Nat.mod_eq_of_lt ha1_lt])
-      have hadj : G.Adj (f a) (f a1) := by simpa [ha1_eq] using hf_adj a
+      have hadj : G.Adj (f a) (f a1) := by simpa [← ha1_eq] using hf_adj a
       obtain ⟨w, hw⟩ := ih a1 (by simp [a1]; omega) (by simp [a1]; omega) (by simp [a1]; omega)
       refine ⟨Walk.cons hadj w, fun z hz => ?_⟩
       simp only [Walk.support_cons, List.mem_cons] at hz
@@ -128,7 +128,7 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       · rw [Set.disjoint_singleton_left]
         rintro ⟨k, hk, hfk⟩
         have h' := congrArg Fin.val (hf_inj hfk)
-        simp at h'; omega
+        rw [Fin.val_zero] at h'; omega
       · rw [Set.disjoint_singleton]
         intro h
         have h' := congrArg Fin.val (hf_inj h)
@@ -136,17 +136,17 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       · rw [Set.disjoint_singleton_left]
         rintro ⟨k, hk, hfk⟩
         have h' := congrArg Fin.val (hf_inj hfk)
-        have h1 : (1 : Fin (2 * n + 1)).1 = 1 := Nat.mod_eq_of_lt (by omega)
+        have h1 : (1 : Fin (2 * n + 1)).val = 1 := Nat.mod_eq_of_lt (by omega)
         rw [h1] at h'; omega
       · rw [Set.disjoint_singleton_right]
         rintro ⟨k, hk, hfk⟩
         have h' := congrArg Fin.val (hf_inj hfk)
-        have h0 : (0 : Fin (2 * n + 1)).1 = 0 := rfl
-        rw [h0] at h'; omega
+        have h0 : (0 : Fin (2 * n + 1)).val = 0 := rfl
+        rw [Fin.val_zero] at h'; omega
       · rw [Set.disjoint_singleton_right]
         rintro ⟨k, hk, hfk⟩
         have h' := congrArg Fin.val (hf_inj hfk)
-        have h1 : (1 : Fin (2 * n + 1)).1 = 1 := Nat.mod_eq_of_lt (by omega)
+        have h1 : (1 : Fin (2 * n + 1)).val = 1 := Nat.mod_eq_of_lt (by omega)
         rw [h1] at h'; omega
     connected := fun i x hx y hy => by
       fin_cases i
@@ -172,12 +172,12 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       · refine ⟨f 1, rfl, f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, ?_⟩
         have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
           simp [Fin.val_add, Fin.val_one]; rw [Nat.mod_eq_of_lt (by omega)])
-        simpa [h12'] using hf_adj 1
+        simpa [← h12'] using hf_adj 1
       · exact ⟨f last, ⟨last, by simp [last]; omega, rfl⟩, f 0, rfl, hlast_adj⟩
       · refine ⟨f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, f 1, rfl, ?_⟩
         have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
           simp [Fin.val_add, Fin.val_one]; rw [Nat.mod_eq_of_lt (by omega)])
-        simpa [h12'] using (hf_adj 1).symm
+        simpa [← h12'] using (hf_adj 1).symm
   }⟩
 
 end PostMillenniumProblems.Combinatorics
