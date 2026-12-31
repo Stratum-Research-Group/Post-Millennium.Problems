@@ -173,4 +173,55 @@ theorem dirichletCharLFunction_eq_eulerProduct {N : ℕ} [NeZero N]
   rw [DirichletCharacter.LFunction_eq_LSeries χ hs]
   exact (DirichletCharacter.LSeries_eulerProduct_tprod χ hs).symm
 
+/-- The nontrivial zero set of `DirichletCharacter.LFunction χ` in the open critical strip
+`0 < Re s < 1`. -/
+def dirichletLZeroSet {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) : Set ℂ :=
+  {s : ℂ | DirichletCharacter.LFunction χ s = 0 ∧ 0 < s.re ∧ s.re < 1}
+
+/-- The Grand Riemann Hypothesis for a Dirichlet character `χ`: every zero of
+`DirichletCharacter.LFunction χ` in the open critical strip lies on `Re s = 1 / 2`. -/
+def DirichletGRH {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) : Prop :=
+  ∀ s ∈ dirichletLZeroSet χ, s.re = 1 / 2
+
+/-- **Functional-equation symmetry of `dirichletLZeroSet`:** for a primitive Dirichlet
+character `χ`, `s ↦ 1 - s` maps `dirichletLZeroSet χ` into `dirichletLZeroSet χ⁻¹`. -/
+theorem dirichletLZeroSet_symm {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
+    (hχ : χ.IsPrimitive) {s : ℂ} (hs : s ∈ dirichletLZeroSet χ) :
+    1 - s ∈ dirichletLZeroSet χ⁻¹ := by
+  obtain ⟨hs0, h0, h1⟩ := hs
+  refine ⟨?_, by simp [Complex.sub_re]; linarith, by simp [Complex.sub_re]; linarith⟩
+  have hfe := hχ.inv.completedLFunction_one_sub s
+  have hgf1 : DirichletCharacter.gammaFactor χ s ≠ 0 := by
+    intro hgf0
+    rcases χ.even_or_odd with he | ho
+    · rw [DirichletCharacter.gammaFactor_eq_zero_iff_of_even he] at hgf0
+      obtain ⟨n, hn⟩ := hgf0
+      have hre := congrArg Complex.re hn
+      simp at hre
+      linarith [show (0 : ℝ) ≤ n from Nat.cast_nonneg n]
+    · rw [DirichletCharacter.gammaFactor_eq_zero_iff_of_odd ho] at hgf0
+      obtain ⟨n, hn⟩ := hgf0
+      have hre := congrArg Complex.re hn
+      simp at hre
+      linarith [show (0 : ℝ) ≤ n from Nat.cast_nonneg n]
+  have hsne : s ≠ 0 := by intro h; rw [h] at h0; simp at h0
+  have h1sne : 1 - s ≠ 0 := by
+    intro h
+    have hre := congrArg Complex.re h
+    simp at hre
+    linarith
+  have hcomp : DirichletCharacter.completedLFunction χ s = 0 := by
+    have hL := DirichletCharacter.LFunction_eq_completed_div_gammaFactor χ s (.inl hsne)
+    rw [hL, div_eq_zero_iff] at hs0
+    exact hs0.resolve_right hgf1
+  have hL2 := DirichletCharacter.LFunction_eq_completed_div_gammaFactor χ⁻¹ (1 - s) (.inl h1sne)
+  rw [hL2, hfe, inv_inv, hcomp, mul_zero, zero_div]
+
+/-- Self-symmetric corollary: if `χ = χ⁻¹` (e.g. a real/quadratic character), then
+`s ↦ 1 - s` preserves `dirichletLZeroSet χ`. -/
+theorem dirichletLZeroSet_symm_self {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
+    (hχ : χ.IsPrimitive) (hself : χ⁻¹ = χ) {s : ℂ} (hs : s ∈ dirichletLZeroSet χ) :
+    1 - s ∈ dirichletLZeroSet χ :=
+  hself ▸ dirichletLZeroSet_symm hχ hs
+
 end PostMillenniumProblems.NumberTheory
