@@ -79,4 +79,102 @@ theorem hadwiger_two : HadwigerConjecture 2 := by
       · exact absurd rfl hij
   }⟩
 
+/-- A `K_3` minor from an odd cycle `f : Fin (2 * n + 1) → W` (`1 ≤ n`). -/
+theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 ≤ n)
+    (f : Fin (2 * n + 1) → W) (hf_inj : Function.Injective f)
+    (hf_adj : ∀ i : Fin (2 * n + 1), G.Adj (f i) (f (i + 1))) :
+    IsMinor (⊤ : SimpleGraph (Fin 3)) G := by
+  let b2 : Set W := {w | ∃ k : Fin (2 * n + 1), 2 ≤ k.1 ∧ f k = w}
+  have hwalk : ∀ a b : Fin (2 * n + 1), 2 ≤ a.1 → 2 ≤ b.1 → a.1 ≤ b.1 →
+      ∃ w : G.Walk (f a) (f b), ∀ z ∈ w.support, z ∈ b2 := by
+    intro a b ha hb hab
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hab
+    induction d generalizing a with
+    | zero =>
+      have hab_eq : a = b := Fin.ext (by omega)
+      subst hab_eq
+      exact ⟨Walk.nil, fun z hz => by
+        simp only [Walk.support_nil, List.mem_singleton] at hz
+        exact ⟨a, ha, hz.symm⟩⟩
+    | succ d ih =>
+      have ha1_lt : a.1 + 1 < 2 * n + 1 := by omega
+      let a1 : Fin (2 * n + 1) := ⟨a.1 + 1, ha1_lt⟩
+      have ha1_eq : a + 1 = a1 := Fin.ext (by
+        simp only [Fin.val_add, Fin.val_one, a1]
+        rw [Nat.mod_eq_of_lt ha1_lt])
+      have hadj : G.Adj (f a) (f a1) := by rw [← ha1_eq]; exact hf_adj a
+      obtain ⟨w, hw⟩ := ih a1 (by simp [a1]; omega) (by simp [a1]; omega) (by simp [a1]; omega)
+      refine ⟨Walk.cons hadj w, fun z hz => ?_⟩
+      simp only [Walk.support_cons, List.mem_cons] at hz
+      rcases hz with rfl | hz
+      · exact ⟨a, ha, rfl⟩
+      · exact hw z hz
+  refine ⟨{
+    branch := fun i => match i with
+      | 0 => {f 0}
+      | 1 => {f 1}
+      | 2 => b2
+    nonempty := fun i => by
+      fin_cases i
+      · exact ⟨f 0, rfl⟩
+      · exact ⟨f 1, rfl⟩
+      · exact ⟨f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩⟩
+    disjoint := fun i j hij => by
+      fin_cases i <;> fin_cases j <;> simp_all only [ne_eq, not_true_eq_false]
+      · rw [Set.disjoint_singleton]
+        intro h
+        have h' := congrArg Fin.val (hf_inj h)
+        simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)] at h'
+      · rw [Set.disjoint_singleton_left]
+        rintro ⟨k, hk, hfk⟩
+        have h' := congrArg Fin.val (hf_inj hfk)
+        simp at h'; omega
+      · rw [Set.disjoint_singleton]
+        intro h
+        have h' := congrArg Fin.val (hf_inj h)
+        simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)] at h'
+      · rw [Set.disjoint_singleton_left]
+        rintro ⟨k, hk, hfk⟩
+        have h' := congrArg Fin.val (hf_inj hfk)
+        simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)] at h'; omega
+      · rw [Set.disjoint_singleton_right]
+        rintro ⟨k, hk, hfk⟩
+        have h' := congrArg Fin.val (hf_inj hfk)
+        simp at h'; omega
+      · rw [Set.disjoint_singleton_right]
+        rintro ⟨k, hk, hfk⟩
+        have h' := congrArg Fin.val (hf_inj hfk)
+        simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)] at h'; omega
+    connected := fun i x hx y hy => by
+      fin_cases i
+      · simp at hx hy; subst hx; subst hy; exact ⟨Walk.nil, by simp⟩
+      · simp at hx hy; subst hx; subst hy; exact ⟨Walk.nil, by simp⟩
+      · rcases hx with ⟨a, ha, rfl⟩
+        rcases hy with ⟨b, hb, rfl⟩
+        rcases le_or_gt a.1 b.1 with hab | hba
+        · exact hwalk a b ha hb hab
+        · obtain ⟨w, hw⟩ := hwalk b a hb ha (by omega)
+          exact ⟨w.reverse, fun z hz => hw z (by simpa [Walk.support_reverse] using hz)⟩
+    adj_lift := fun i j hij => by
+      have h01 : (0 : Fin 3) + 1 = 1 := rfl
+      have h12 : (1 : Fin 3) + 1 = 2 := rfl
+      let last : Fin (2 * n + 1) := ⟨2 * n, by omega⟩
+      have hlast : last + 1 = 0 := Fin.ext (by
+        simp [last, Fin.val_add, Fin.val_one])
+      have hlast_adj : G.Adj (f last) (f 0) := hlast ▸ hf_adj last
+      fin_cases i <;> fin_cases j <;> simp_all only [top_adj, ne_eq, not_true_eq_false]
+      · exact ⟨f 0, rfl, f 1, rfl, by simpa using hf_adj 0⟩
+      · exact ⟨f 0, rfl, f last, ⟨last, by simp [last]; omega, rfl⟩, hlast_adj.symm⟩
+      · exact ⟨f 1, rfl, f 0, rfl, by simpa using (hf_adj 0).symm⟩
+      · refine ⟨f 1, rfl, f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, ?_⟩
+        have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
+          simp [Fin.val_add, Fin.val_one]; rw [Nat.mod_eq_of_lt (by omega)])
+        rw [← h12']; exact hf_adj 1
+      · exact ⟨f last, ⟨last, by simp [last]; omega, rfl⟩, f 0, rfl, hlast_adj⟩
+      · refine ⟨f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, f 1, rfl, ?_⟩
+        have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
+          simp [Fin.val_add, Fin.val_one]; rw [Nat.mod_eq_of_lt (by omega)])
+        rw [← h12']; exact (hf_adj 1).symm
+  }⟩
+
 end PostMillenniumProblems.Combinatorics
