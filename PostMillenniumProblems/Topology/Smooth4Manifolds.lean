@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Geometry.Manifold.Diffeomorph
+import Mathlib.Geometry.Manifold.Instances.Sphere
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -258,6 +259,11 @@ def SmoothPoincare4DConcrete (S4 : Type*) [TopologicalSpace S4]
     Nonempty (M ≃ₜ S4) →
     Nonempty (Diffeomorph (modelWithCornersSelf ℝ (EuclideanSpace ℝ (Fin 4)))
       (modelWithCornersSelf ℝ (EuclideanSpace ℝ (Fin 4))) M S4 ⊤)
+
+/-- **Smooth Poincaré Conjecture in Dimension 4** instantiated at the standard unit 4-sphere
+`Metric.sphere (0 : EuclideanSpace ℝ (Fin 5)) 1`. -/
+def SmoothPoincare4DStandard : Prop :=
+  SmoothPoincare4DConcrete.{0, 0} (Metric.sphere (0 : EuclideanSpace ℝ (Fin 5)) 1)
 
 end ProblemStatement
 
