@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Data.Complex.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -53,6 +54,25 @@ then $\operatorname{Re}(1 - s) = \frac{1}{2}$. -/
 lemma critical_line_symm {s : ℂ} (hs : s.re = 1 / 2) : (1 - s).re = 1 / 2 := by
   simp [hs]
   norm_num
+
+/-- Concrete `LanglandsModel` over `ℚ` instantiated with the trivial motive / trivial
+automorphic representation and Mathlib's `riemannZeta`. -/
+noncomputable def riemannZetaModel : LanglandsModel where
+  Motive := Unit
+  AutomorphicRep := Unit
+  motiveL := fun _ => riemannZeta
+  automorphicL := fun _ => riemannZeta
+
+/-- `LanglandsReciprocity` holds for `riemannZetaModel`. -/
+theorem riemannZetaModel_reciprocity : LanglandsReciprocity riemannZetaModel :=
+  fun _ => ⟨(), fun _ => rfl⟩
+
+/-- `GrandRiemannHypothesis riemannZetaModel` is the classical Riemann Hypothesis for
+`riemannZeta` in the critical strip `0 < Re(s) < 1`. -/
+theorem grh_riemannZetaModel_iff :
+    GrandRiemannHypothesis riemannZetaModel ↔
+      ∀ s : ℂ, riemannZeta s = 0 → 0 < s.re → s.re < 1 → s.re = 1 / 2 := by
+  simp [GrandRiemannHypothesis, riemannZetaModel]
 
 /-- The critical strip $0 < \operatorname{Re}(s) < 1$ is preserved under $s \mapsto 1 - s$. -/
 lemma critical_strip_symm {s : ℂ} :
