@@ -133,11 +133,42 @@ structure HaagKastlerNet (Region HSpace : Type*) [Preorder Region]
   Q_local : ∀ R : ℕ, Q R ∈ localAlg (ball R)
   /-- Symmetry is broken in the vacuum: $\langle \Omega, \delta A\,\Omega \rangle \neq 0$. -/
   broken : inner ℝ Ω (δA Ω) ≠ 0
-  /-- Charge-integrability / stabilisation:
-  $\langle \Omega, [Q_R, A]\,\Omega \rangle \to \langle \Omega, \delta A\,\Omega \rangle$. -/
-  stabilises : Tendsto (fun R => inner ℝ Ω ((Q R * A - A * Q R) Ω)) atTop (𝓝 (inner ℝ Ω (δA Ω)))
+  /-- Radius $R_0$ beyond which the charge increment $Q_{R+1} - Q_R$ is spacelike-separated
+  from $\mathcal{O}_0$ and hence commutes with $A \in \mathcal{A}(\mathcal{O}_0)$ by locality. -/
+  R₀ : ℕ
+  /-- At $R_0$, the smeared charge generates the symmetry variation: $[Q_{R_0}, A] = \delta A$. -/
+  comm_base : Q R₀ * A - A * Q R₀ = δA
+  /-- By locality, for all $R \ge R_0$, the charge increment $Q_{R+1} - Q_R$ commutes with $A$. -/
+  increment_comm : ∀ R : ℕ, R₀ ≤ R → (Q (R + 1) - Q R) * A - A * (Q (R + 1) - Q R) = 0
 
-/-- Every `HaagKastlerNet` induces a `GoldstoneData`. -/
+/-- **Locality implies stabilisation:** from `comm_base` and `increment_comm`,
+$[Q_R, A] = \delta A$ for all $R \ge R_0$, so $\langle \Omega, [Q_R, A]\,\Omega \rangle$
+stabilises to $\langle \Omega, \delta A\,\Omega \rangle$. -/
+theorem HaagKastlerNet.comm_eq_delta {Region HSpace : Type*} [Preorder Region]
+    [NormedAddCommGroup HSpace] [InnerProductSpace ℝ HSpace]
+    (N : HaagKastlerNet Region HSpace) :
+    ∀ R : ℕ, N.R₀ ≤ R → N.Q R * N.A - N.A * N.Q R = N.δA := by
+  intro R hR
+  induction R with
+  | zero =>
+    have h0 : N.R₀ = 0 := Nat.le_zero.mp hR
+    rw [← h0]
+    exact N.comm_base
+  | succ R ih =>
+    rcases Nat.eq_or_lt_of_le hR with h_eq | h_lt
+    · rw [← h_eq]
+      exact N.comm_base
+    · have hR' : N.R₀ ≤ R := Nat.lt_succ_iff.mp h_lt
+      have h_inc := N.increment_comm R hR'
+      have h_ih := ih hR'
+      calc N.Q (R + 1) * N.A - N.A * N.Q (R + 1)
+          = ((N.Q (R + 1) - N.Q R) * N.A - N.A * (N.Q (R + 1) - N.Q R)) +
+              (N.Q R * N.A - N.A * N.Q R) := by
+            rw [sub_mul, mul_sub]; abel
+        _ = 0 + N.δA := by rw [h_inc, h_ih]
+        _ = N.δA := zero_add _
+
+/-- Every `HaagKastlerNet` induces a `GoldstoneData` with `stabilises` derived from locality. -/
 def HaagKastlerNet.toGoldstoneData {Region HSpace : Type*} [Preorder Region]
     [NormedAddCommGroup HSpace] [InnerProductSpace ℝ HSpace]
     (N : HaagKastlerNet Region HSpace) : GoldstoneData HSpace where
@@ -148,7 +179,11 @@ def HaagKastlerNet.toGoldstoneData {Region HSpace : Type*} [Preorder Region]
   δA := N.δA
   Q := N.Q
   broken := N.broken
-  stabilises := N.stabilises
+  stabilises := by
+    have h_ev : ∀ᶠ R in atTop, inner ℝ N.Ω ((N.Q R * N.A - N.A * N.Q R) N.Ω) =
+        inner ℝ N.Ω (N.δA N.Ω) :=
+      eventually_atTop.mpr ⟨N.R₀, fun R hR => by rw [N.comm_eq_delta R hR]⟩
+    exact tendsto_const_nhds.congr' (h_ev.mono fun _ h => h.symm)
 
 /-- **Net-level Goldstone theorem (no mass gap):** in a Haag–Kastler net with a
 broken locally-generated symmetry whose smeared charge commutator stabilises,
