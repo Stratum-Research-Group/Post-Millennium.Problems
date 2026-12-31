@@ -3,7 +3,8 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.Combinatorics.SimpleGraph.Basic
+import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Data.Real.Basic
 
 /-!
@@ -28,13 +29,24 @@ theorem bunkbedGraph_horizontal_adj {V : Type*} (G : SimpleGraph V) {u v : V} (b
     (h : G.Adj u v) : (bunkbedGraph G).Adj (u, b) (v, b) := by
   simp [bunkbedGraph, SimpleGraph.fromRel, h, G.ne_of_adj h]
 
+/-- Independent bond percolation connection probability `ℙ_p(x ↔ y)` on a finite graph `H`:
+the sum over all edge subsets `S ⊆ E(H)` in which `x` reaches `y` of
+`p ^ |S| * (1 - p) ^ (|E(H)| - |S|)`. -/
+noncomputable def connProb {W : Type*} [Fintype W] [DecidableEq W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] (p : ℝ) (x y : W) : ℝ :=
+  letI := Classical.propDecidable
+  ∑ S ∈ H.edgeFinset.powerset,
+    if (SimpleGraph.fromEdgeSet (S : Set (Sym2 W))).Reachable x y then
+      p ^ S.card * (1 - p) ^ (H.edgeFinset.card - S.card)
+    else 0
+
 /-- **Bunkbed Conjecture (refuted, PNAS 2025):** under independent bond percolation
-on `bunkbedGraph G`, `ℙ((u, false) ↔ (v, false)) ≥ ℙ((u, false) ↔ (v, true))`. -/
-def BunkbedConjecture
-    (connProb : ∀ {V : Type} [Fintype V], SimpleGraph (V × Bool) →
-      (V × Bool) → (V × Bool) → ℝ) : Prop :=
-  ∀ (V : Type) [Fintype V] (G : SimpleGraph V) (u v : V),
-    connProb (bunkbedGraph G) (u, false) (v, true) ≤
-      connProb (bunkbedGraph G) (u, false) (v, false)
+on `bunkbedGraph G`, `ℙ_p((u, false) ↔ (v, false)) ≥ ℙ_p((u, false) ↔ (v, true))`. -/
+def BunkbedConjecture : Prop :=
+  ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (u v : V) (p : ℝ), 0 ≤ p → p ≤ 1 →
+    letI := Classical.decRel (bunkbedGraph G).Adj
+    connProb (bunkbedGraph G) p (u, false) (v, true) ≤
+      connProb (bunkbedGraph G) p (u, false) (v, false)
 
 end PostMillenniumProblems.Combinatorics
