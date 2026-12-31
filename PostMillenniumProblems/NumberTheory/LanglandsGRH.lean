@@ -217,13 +217,6 @@ theorem dirichletLZeroSet_symm {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ
   have hL2 := DirichletCharacter.LFunction_eq_completed_div_gammaFactor χ⁻¹ (1 - s) (.inl h1sne)
   rw [hL2, hfe, inv_inv, hcomp, mul_zero, zero_div]
 
-/-- Self-symmetric corollary: if `χ = χ⁻¹` (e.g. a real/quadratic character), then
-`s ↦ 1 - s` preserves `dirichletLZeroSet χ`. -/
-theorem dirichletLZeroSet_symm_self {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-    (hχ : χ.IsPrimitive) (hself : χ⁻¹ = χ) {s : ℂ} (hs : s ∈ dirichletLZeroSet χ) :
-    1 - s ∈ dirichletLZeroSet χ :=
-  hself ▸ dirichletLZeroSet_symm hχ hs
-
 /-- Changing level preserves `dirichletLZeroSet`: if `M ∣ N`, then `changeLevel hMN χ`
 and `χ` have the exact same zeros in the open critical strip `0 < Re s < 1`. -/
 theorem dirichletLZeroSet_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN : M ∣ N)
@@ -284,6 +277,13 @@ theorem dirichletLZeroSet_symm_general {N : ℕ} [NeZero N] (χ : DirichletChara
       ← DirichletCharacter.changeLevel_trans, DirichletCharacter.changeLevel_primitiveCharacter]
   rw [dirichletLZeroSet_eq_primitive χ⁻¹, hprim_inv]
   rwa [dirichletLZeroSet_changeLevel]
+
+/-- Self-symmetric corollary: if `χ = χ⁻¹` (e.g. a real/quadratic character), then
+`s ↦ 1 - s` preserves `dirichletLZeroSet χ`. -/
+theorem dirichletLZeroSet_symm_self {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
+    (hself : χ⁻¹ = χ) {s : ℂ} (hs : s ∈ dirichletLZeroSet χ) :
+    1 - s ∈ dirichletLZeroSet χ :=
+  hself ▸ dirichletLZeroSet_symm_general χ hs
 
 /-- For any Dirichlet character `χ`, `DirichletGRH χ ↔ DirichletGRH χ⁻¹`. -/
 theorem dirichletGRH_inv_iff {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) :
