@@ -81,9 +81,9 @@ theorem b2_even_of_rokhlin (inv : FourManifoldInvariants) (h_rok : (16 : ℤ) �
   obtain ⟨b, hb⟩ := signature_add_b2_even inv
   exact ⟨b - a, by omega⟩
 
-/-- **Minimality of K3 under Rokhlin + $\frac{11}{8}$:**
+/-- **Lower bound attained by K3 under Rokhlin + $\frac{11}{8}$:**
 if $16 \mid \sigma$, $\sigma \neq 0$, and $8 b_2 \ge 11 |\sigma|$, then
-$b_2 \ge 22$, $b_2^+ \ge 3$, and $b_2^- \ge 3$. -/
+$b_2 \ge 22$, $b_2^+ \ge 3$, and $b_2^- \ge 3$ (a bound attained by K3). -/
 theorem elevenEighths_minimal_nonzero_signature (inv : FourManifoldInvariants)
     (h_rok : (16 : ℤ) ∣ inv.signature) (h_nz : inv.signature ≠ 0)
     (h118 : inv.satisfiesElevenEighths) :
