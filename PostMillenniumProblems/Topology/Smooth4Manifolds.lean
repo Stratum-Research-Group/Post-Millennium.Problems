@@ -55,6 +55,32 @@ theorem k3_satisfies_elevenEighths :
     11 * |k3Invariants.signature| = 8 * (k3Invariants.b2 : ℤ) := by
   decide
 
+/-- Connected sum of $k$ copies of the K3 surface ($b_2^+ = 3k$, $b_2^- = 19k$, even). -/
+def k3ConnectedSum (k : ℕ) : FourManifoldInvariants :=
+  { b2Plus := 3 * k, b2Minus := 19 * k, isEven := true }
+
+/-- Every connected sum of $k$ copies of K3 achieves equality in the $\frac{11}{8}$-bound. -/
+theorem k3ConnectedSum_satisfies_elevenEighths (k : ℕ) :
+    11 * |(k3ConnectedSum k).signature| = 8 * ((k3ConnectedSum k).b2 : ℤ) := by
+  unfold k3ConnectedSum signature b2
+  push_cast
+  have h_neg : (3 * k : ℤ) - (19 * k : ℤ) ≤ 0 := by omega
+  rw [abs_of_nonpos h_neg]
+  omega
+
+/-- $\sigma \equiv b_2 \pmod 2$ for any `FourManifoldInvariants`. -/
+theorem signature_add_b2_even (inv : FourManifoldInvariants) :
+    (2 : ℤ) ∣ inv.signature + (inv.b2 : ℤ) := by
+  unfold signature b2
+  exact ⟨inv.b2Plus, by omega⟩
+
+/-- If $16 \mid \sigma$ (Rokhlin's theorem), then $b_2$ is even. -/
+theorem b2_even_of_rokhlin (inv : FourManifoldInvariants) (h_rok : (16 : ℤ) ∣ inv.signature) :
+    (2 : ℤ) ∣ (inv.b2 : ℤ) := by
+  obtain ⟨a, ha⟩ := dvd_trans (by decide : (2 : ℤ) ∣ 16) h_rok
+  obtain ⟨b, hb⟩ := signature_add_b2_even inv
+  exact ⟨b - a, by omega⟩
+
 /-- **$\frac{11}{8}$ bound on $b_2^+$ and $b_2^-$:** if $8 b_2 \ge 11 |\sigma|$ and
 $16 \mid \sigma$, then $16 b_2^+ \ge 3 |\sigma|$ and $16 b_2^- \ge 3 |\sigma|$. -/
 theorem elevenEighths_implies_b2Plus_b2Minus_ge (inv : FourManifoldInvariants)
