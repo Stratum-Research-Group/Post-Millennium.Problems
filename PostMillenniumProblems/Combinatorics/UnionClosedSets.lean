@@ -78,9 +78,15 @@ theorem frankl_of_pair_mem {α : Type*} [DecidableEq α]
     · intro A₁ hA₁ A₂ hA₂ heq
       simp only [Fnone, Finset.mem_coe, Finset.mem_filter] at hA₁ hA₂
       have h1 : ((A₁ ∪ {x, y}).erase x).erase y = A₁ := by
-        simp [Finset.erase_union_distrib, hA₁.2.1, hA₁.2.2]
+        ext z
+        simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+        exact ⟨fun ⟨hzy, hzx, h⟩ => h.elim id (fun h' => h'.elim (fun hx => absurd hx hzx) (fun hy => absurd hy hzy)),
+               fun hz => ⟨fun h => hA₁.2.2 (h ▸ hz), fun h => hA₁.2.1 (h ▸ hz), Or.inl hz⟩⟩
       have h2 : ((A₂ ∪ {x, y}).erase x).erase y = A₂ := by
-        simp [Finset.erase_union_distrib, hA₂.2.1, hA₂.2.2]
+        ext z
+        simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+        exact ⟨fun ⟨hzy, hzx, h⟩ => h.elim id (fun h' => h'.elim (fun hx => absurd hx hzx) (fun hy => absurd hy hzy)),
+               fun hz => ⟨fun h => hA₂.2.2 (h ▸ hz), fun h => hA₂.2.1 (h ▸ hz), Or.inl hz⟩⟩
       calc A₁ = ((A₁ ∪ {x, y}).erase x).erase y := h1.symm
         _ = ((A₂ ∪ {x, y}).erase x).erase y := congrArg (fun S => (S.erase x).erase y) heq
         _ = A₂ := h2
@@ -94,11 +100,12 @@ theorem frankl_of_pair_mem {α : Type*} [DecidableEq α]
     rw [h_none] at h_part
     exact h_part
   have h_inter : Fx ∩ Fy = Fboth := by
-    ext A; simp [Fx, Fy, Fboth, Finset.mem_filter]
+    ext A; simp [Fx, Fy, Fboth, Finset.mem_filter, and_assoc]
   have h_card : (Fx ∪ Fy).card + Fboth.card = Fx.card + Fy.card := by
     rw [← h_inter]
     exact Finset.card_union_add_card_inter Fx Fy
   have h_sum : F.card ≤ Fx.card + Fy.card := by omega
+  dsimp only [Fx, Fy] at h_sum
   omega
 
 end PostMillenniumProblems.Combinatorics
