@@ -3,6 +3,7 @@ import PostMillenniumProblems.AlgebraicGeometry.RegularInCodimOne
 import PostMillenniumProblems.AlgebraicGeometry.QuadricCone
 import PostMillenniumProblems.PDE.ZerothLawOfTurbulence
 import PostMillenniumProblems.Topology.Smooth4Manifolds
+import PostMillenniumProblems.Topology.NovikovConjecture
 import PostMillenniumProblems.Physics.ConfinementChiralSymmetry
 import PostMillenniumProblems.Physics.Goldstone
 import PostMillenniumProblems.NumberTheory.LanglandsGRH
