@@ -9,7 +9,7 @@
 
 [![Lean 4](https://img.shields.io/badge/Lean-4-blue.svg)](lean-toolchain)
 [![Mathlib4](https://img.shields.io/badge/Mathlib-4-3776AB.svg)](lakefile.toml)
-[![Problems](https://img.shields.io/badge/Problems-7%20Millennium%20Targets-2ea44f.svg)](problems/)
+[![Problems](https://img.shields.io/badge/Problems-19%20Targets-2ea44f.svg)](problems/)
 [![Organization](https://img.shields.io/badge/Owner-Stratum%20Research%20Group-black.svg)](https://github.com/Stratum-Research-Group/Post-Millennium.Problems)
 
 ---
@@ -22,13 +22,13 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 
 ## Post-Millennium Problems
 
-1. **Langlands Reciprocity and the Grand Riemann Hypothesis** — [`problems/langlands-reciprocity-grand-riemann-hypothesis.md`](problems/langlands-reciprocity-grand-riemann-hypothesis.md) (*stated*)
-2. **Bloch–Kato Conjecture** — [`problems/bloch-kato.md`](problems/bloch-kato.md) (*stated*)
+1. **Langlands Reciprocity and the Grand Riemann Hypothesis** — [`problems/langlands-reciprocity-grand-riemann-hypothesis.md`](problems/langlands-reciprocity-grand-riemann-hypothesis.md) (*Statement shape formalised in [`LanglandsGRH.lean`](PostMillenniumProblems/NumberTheory/LanglandsGRH.lean) over `LanglandsModel`*)
+2. **Bloch–Kato Conjecture** — [`problems/bloch-kato.md`](problems/bloch-kato.md) (*Statement shape formalised in [`BlochKato.lean`](PostMillenniumProblems/ArithmeticGeometry/BlochKato.lean) over `BlochKatoModel`*)
 3. **Grothendieck's Pure Motives** — [`problems/grothendieck-pure-motives.md`](problems/grothendieck-pure-motives.md) (*supporting witness: quadric cone, proved*)
 4. **Confinement and Chiral Symmetry Breaking** — [`problems/confinement-chiral-symmetry-breaking.md`](problems/confinement-chiral-symmetry-breaking.md) (*stated; Goldstone count proved*)
 5. **The Zeroth Law of Turbulence** — [`problems/zeroth-law-of-turbulence.md`](problems/zeroth-law-of-turbulence.md) (*stated; energy-dissipation lemmas proved*)
 6. **Geography and Botany of Smooth 4-Manifolds** — [`problems/smooth-4-manifolds-geography-botany.md`](problems/smooth-4-manifolds-geography-botany.md) (*stated; $\frac{11}{8}$-bound & K3 sharpness proved*)
-7. **P vs NP Successor** — [`problems/p-vs-np-successor.md`](problems/p-vs-np-successor.md) (*Baez's 7th post unpublished; placeholder candidate [`PvsNPSuccessor.lean`](PostMillenniumProblems/Complexity/PvsNPSuccessor.lean) defines `NPNotInPPoly` and `PNeNP`, and proves `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np`*)
+7. **Which Computational Universe Do We Live In?** — [`problems/p-vs-np-successor.md`](problems/p-vs-np-successor.md) (*Baez's 7th post, on Impagliazzo's five worlds, is published; five-worlds formalisation not started; [`PvsNPSuccessor.lean`](PostMillenniumProblems/Complexity/PvsNPSuccessor.lean) defines `NPNotInPPoly` and `PNeNP`, and proves `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np`*)
 8. **Novikov Conjecture** — [`problems/novikov-conjecture.md`](problems/novikov-conjecture.md) (*statement formalised in [`NovikovConjecture.lean`](PostMillenniumProblems/Topology/NovikovConjecture.lean)*)
 9. **Smooth Poincaré Conjecture in Dimension 4** — [`problems/smooth-poincare-4d.md`](problems/smooth-poincare-4d.md) (*`SmoothPoincare4D` formalised in [`Smooth4Manifolds.lean`](PostMillenniumProblems/Topology/Smooth4Manifolds.lean)*)
 10. **Lonely Runner Conjecture** — [`problems/lonely-runner.md`](problems/lonely-runner.md) (*statement formalised in [`LonelyRunner.lean`](PostMillenniumProblems/Combinatorics/LonelyRunner.lean); `lonelyRunner_one` and `lonelyRunner_two` proved*)
@@ -52,7 +52,7 @@ Formalization of Post-Millennium Problems in Lean 4, following John Baez's [Post
 
 - `PostMillenniumProblems/AlgebraicGeometry/DedekindDivisor.lean` — Codimension-one cycles and principal divisors on Dedekind domains (vendored from `3453-315h/mathlib4` branch `feat/codim-one-regular`, commit `3d2909052`).
 - `PostMillenniumProblems/AlgebraicGeometry/RegularInCodimOne.lean` — Regularity in codimension one (`IsRegularInCodimensionOne`) and `WeilDivisorClassGroup` (vendored from `3453-315h/mathlib4` branch `feat/codim-one-regular`, commit `3d2909052`).
-- `PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean` — The quadric cone $xz = y^2$ over $\mathbb{Q}$, realised as the subring of $\mathbb{Q}[u, v]$ fixed by the sign involution $(u, v) \mapsto (-u, -v)$, together with its Weil divisor class group.
+- `PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean` — The quadric cone $z^2 = xy$ over $\mathbb{Q}$, realised as the subring of $\mathbb{Q}[u, v]$ fixed by the sign involution $(u, v) \mapsto (-u, -v)$, together with its Weil divisor class group.
 - `problems/weil-divisor-class-group-quadric-cone.md` — Problem statement, status, and remaining obligations for the quadric cone.
 
 ## Status
@@ -66,6 +66,10 @@ In `PostMillenniumProblems/AlgebraicGeometry/QuadricCone.lean`:
   - `regularPrincipalDivisor_coneX` and `two_smul_coneP_eq_zero`: $2 \cdot [\mathrm{coneP}] = 0$ in `WeilDivisorClassGroup QuadricCone`.
   - `regularPrincipalDivisor_eq_zero_imp_const`: a rational function on `QuadricCone` with trivial principal divisor is a nonzero constant in $\mathbb{Q}^\times$.
   - `nontrivial_weilDivisorClassGroup_quadricCone`: `Nontrivial (WeilDivisorClassGroup QuadricCone)`.
+  - `coneX_not_mem_of_ne_coneP`: `coneP` is the unique height-1 prime of `QuadricCone` containing `coneX`.
+  - `neg_coneP_class`: `-[coneP] = [coneP]` in `WeilDivisorClassGroup QuadricCone`.
+  - `coneT`, `coneT_sq`, `coneTLoc`, `coneTLoc_sq`: `t = z / x` in `FractionRing QuadricCone` and `Localization.Away coneX` with `t² * x = y`.
+  - `polyAwayToConeAway_surjective`, `polyToConeAway_injective`, `polyAwayToConeAway_injective`, `locAwayConeXEquivPolyAway`, `uniqueFactorizationMonoid_locAwayConeX`: `Localization.Away coneX ≃+* Localization.Away Polynomial.X` (over `Polynomial ℚ`), so `Localization.Away coneX` is a UFD.
 
 ## Building
 
