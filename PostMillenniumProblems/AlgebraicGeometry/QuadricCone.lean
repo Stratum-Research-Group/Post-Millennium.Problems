@@ -1703,10 +1703,11 @@ theorem coneX_not_mem_of_ne_coneP (Q : HeightOnePrime QuadricCone) (hQ : Q ≠ c
       refine ⟨⟨2, ![⟨⊥, Ideal.isPrime_bot⟩, ⟨coneP_prime.asIdeal, coneP_prime.isPrime⟩, ⟨Q.asIdeal, Q.isPrime⟩], ?_⟩, ?_⟩
       · intro i
         fin_cases i
-        · exact bot_lt_iff_ne_bot.mpr (by
-            intro h
-            have h_as : coneP_prime.asIdeal = ⊥ := PrimeSpectrum.ext_iff.mp h.symm
-            exact coneX_ne_zero (Ideal.mem_bot.mp (h_as ▸ Ideal.subset_span (Or.inl rfl))))
+        · exact lt_of_le_of_ne bot_le (fun h => by
+            have h_as : coneP_prime.asIdeal = (⊥ : PrimeSpectrum QuadricCone).asIdeal :=
+              PrimeSpectrum.ext_iff.mp h.symm
+            have hx : coneX ∈ (⊥ : Ideal QuadricCone) := h_as ▸ Ideal.subset_span (Or.inl rfl)
+            exact coneX_ne_zero (Ideal.mem_bot.mp hx))
         · exact hlt
       · decide
     have hQ1 : Order.height (⟨Q.asIdeal, Q.isPrime⟩ : PrimeSpectrum QuadricCone) = 1 := by
