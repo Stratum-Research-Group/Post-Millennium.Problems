@@ -205,6 +205,50 @@ theorem shannon_circuit_lower_bound {n S : ℕ}
     (fun c : {c : Circuit n // c.size ≤ S} => c.1.eval) h_card
   exact ⟨f, fun c hc => hf ⟨c, hc⟩⟩
 
+/-- Depth of a Boolean circuit (longest path from an input/constant leaf to the root). -/
+def depth {n : ℕ} : Circuit n → ℕ
+  | input _ => 0
+  | const _ => 0
+  | not c => c.depth + 1
+  | and c₁ c₂ => max c₁.depth c₂.depth + 1
+  | or c₁ c₂ => max c₁.depth c₂.depth + 1
+
+/-- Every circuit of depth `d` has size strictly less than `2 ^ (d + 1)`. -/
+theorem size_lt_two_pow_depth_succ {n : ℕ} (c : Circuit n) :
+    c.size < 2 ^ (c.depth + 1) := by
+  induction c with
+  | input _ => simp [size, depth]
+  | const _ => simp [size, depth]
+  | not c ih =>
+    simp only [size, depth]
+    have hpow : 2 ^ (c.depth + 1) ≤ 2 ^ (c.depth + 1 + 1) :=
+      Nat.pow_le_pow_right (by omega) (by omega)
+    omega
+  | and c₁ c₂ ih₁ ih₂ =>
+    simp only [size, depth]
+    have h1 : c₁.depth + 1 ≤ max c₁.depth c₂.depth + 1 := by omega
+    have h2 : c₂.depth + 1 ≤ max c₁.depth c₂.depth + 1 := by omega
+    have hp1 : 2 ^ (c₁.depth + 1) ≤ 2 ^ (max c₁.depth c₂.depth + 1) :=
+      Nat.pow_le_pow_right (by omega) h1
+    have hp2 : 2 ^ (c₂.depth + 1) ≤ 2 ^ (max c₁.depth c₂.depth + 1) :=
+      Nat.pow_le_pow_right (by omega) h2
+    have hsplit : 2 ^ (max c₁.depth c₂.depth + 1 + 1) =
+        2 ^ (max c₁.depth c₂.depth + 1) + 2 ^ (max c₁.depth c₂.depth + 1) := by
+      rw [Nat.pow_succ]; omega
+    omega
+  | or c₁ c₂ ih₁ ih₂ =>
+    simp only [size, depth]
+    have h1 : c₁.depth + 1 ≤ max c₁.depth c₂.depth + 1 := by omega
+    have h2 : c₂.depth + 1 ≤ max c₁.depth c₂.depth + 1 := by omega
+    have hp1 : 2 ^ (c₁.depth + 1) ≤ 2 ^ (max c₁.depth c₂.depth + 1) :=
+      Nat.pow_le_pow_right (by omega) h1
+    have hp2 : 2 ^ (c₂.depth + 1) ≤ 2 ^ (max c₁.depth c₂.depth + 1) :=
+      Nat.pow_le_pow_right (by omega) h2
+    have hsplit : 2 ^ (max c₁.depth c₂.depth + 1 + 1) =
+        2 ^ (max c₁.depth c₂.depth + 1) + 2 ^ (max c₁.depth c₂.depth + 1) := by
+      rw [Nat.pow_succ]; omega
+    omega
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
