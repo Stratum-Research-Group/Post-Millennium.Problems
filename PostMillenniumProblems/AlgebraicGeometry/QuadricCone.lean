@@ -2121,9 +2121,8 @@ lemma class_eq_zsmul_coneP (Q : HeightOnePrime QuadricCone) :
       rw [← Ideal.mem_span_singleton, ← hmax, ← IsLocalization.AtPrime.map_eq_maximalIdeal Q.asIdeal]
       exact Ideal.mem_map_of_mem _ ha_mem
     have hle1 : 1 ≤ n := by
-      have h1 : IsDiscreteValuationRing.addVal (Localization.AtPrime Q.asIdeal) ϖ =
-          ((1 : ℕ) : WithTop ℕ) := by
-        simpa using hϖ.addVal_pow 1
+      have h1 : IsDiscreteValuationRing.addVal (Localization.AtPrime Q.asIdeal) ϖ = 1 :=
+        IsDiscreteValuationRing.addVal_uniformizer hϖ
       have hd := IsDiscreteValuationRing.addVal_le_iff_dvd.mpr hdvd1
       rw [h1, ← hn] at hd
       exact WithTop.coe_le_coe.mp hd
@@ -2152,13 +2151,9 @@ lemma class_eq_zsmul_coneP (Q : HeightOnePrime QuadricCone) :
       rw [Ideal.mem_span_singleton] at hϖ_mem
       obtain ⟨r, hr⟩ := hϖ_mem
       have hϖ_ne : ϖ ≠ 0 := hϖ.ne_zero
-      have h1 : ϖ * (r * ϖ) = ϖ := by
-        calc ϖ * (r * ϖ) = ϖ ^ 2 * r := by ring
-          _ = ϖ := hr.symm
-      have hunit : IsUnit ϖ := isUnit_iff_exists_inv.mpr ⟨r * ϖ, by
-        rw [mul_comm]
+      have hunit : IsUnit ϖ := isUnit_iff_exists_inv.mpr ⟨r, by
         apply mul_left_cancel₀ hϖ_ne
-        rw [h1, mul_one]⟩
+        rw [← mul_assoc, ← pow_two, ← hr, mul_one]⟩
       exact hϖ.not_isUnit hunit
     have hlt2 : n < 2 := by
       by_contra hge2
@@ -2267,7 +2262,9 @@ noncomputable def weilDivisorClassGroup_quadricCone_equiv_zmod2 :
       rw [hnr, map_add, show f (2 * q) = q • f 2 from by simp [f, mul_comm 2 q, mul_zsmul],
         hf2, smul_zero, zero_add] at hn
       interval_cases r
-      · exact ⟨q, by omega⟩
+      · refine ⟨q, ?_⟩
+        have hnq : n = 2 * q := by omega
+        simpa [zsmul_eq_mul, mul_comm] using hnq.symm
       · exfalso
         have hf1 : f 1 = 0 := hn
         have htriv : ∀ y : WeilDivisorClassGroup QuadricCone, y = 0 := by
@@ -2279,7 +2276,7 @@ noncomputable def weilDivisorClassGroup_quadricCone_equiv_zmod2 :
         exact hy (by rw [htriv y1, htriv y2])
     · rintro ⟨q, rfl⟩
       have hf2 : f 2 = 0 := two_smul_coneP_eq_zero
-      rw [show f (2 * q) = q • f 2 from by simp [f, mul_comm 2 q, mul_zsmul], hf2, smul_zero]
+      rw [map_zsmul f q 2, hf2, smul_zero]
   exact ((QuotientAddGroup.quotientKerEquivOfSurjective f hsurj).symm.trans
     (QuotientAddGroup.quotientAddEquivOfEq hker)).trans
     (Int.quotientZMultiplesNatEquivZMod 2)
