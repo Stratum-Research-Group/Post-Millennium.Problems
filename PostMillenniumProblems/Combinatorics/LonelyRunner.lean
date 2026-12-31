@@ -274,4 +274,193 @@ theorem exists_rat_of_exists_real {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (
       linarith [hεle i n, htri, h2]
     linarith [hεpos i, step]
 
+/-- The set of real witnesses for the lonely-runner inequality is closed. -/
+private lemma goodSet_closed {k : ℕ} (v : Fin k → ℤ) :
+    IsClosed {s : ℝ | ∀ (i : Fin k) (n : ℤ), 1 / ((k : ℝ) + 1) ≤ |s * (v i : ℝ) - (n : ℝ)|} := by
+  have hset : {s : ℝ | ∀ (i : Fin k) (n : ℤ),
+      1 / ((k : ℝ) + 1) ≤ |s * (v i : ℝ) - (n : ℝ)|}
+      = ⋂ (i : Fin k), ⋂ (n : ℤ), {s : ℝ | 1 / ((k : ℝ) + 1) ≤ |s * (v i : ℝ) - (n : ℝ)|} := by
+    ext s
+    simp
+  rw [hset]
+  refine isClosed_iInter fun i => isClosed_iInter fun n => ?_
+  exact isClosed_le continuous_const ((continuous_id.mul_const _).sub continuous_const).abs
+
+/-- The witness set is invariant under integer translations. -/
+private lemma goodSet_shift {k : ℕ} (v : Fin k → ℤ) {s : ℝ} {m : ℤ}
+    (hs : s ∈ {s : ℝ | ∀ (i : Fin k) (n : ℤ), 1 / ((k : ℝ) + 1) ≤ |s * (v i : ℝ) - (n : ℝ)|}) :
+    s + (m : ℝ) ∈ {s : ℝ | ∀ (i : Fin k) (n : ℤ), 1 / ((k : ℝ) + 1) ≤ |s * (v i : ℝ) - (n : ℝ)|} := by
+  intro i n
+  have h1 := hs i (n - m * v i)
+  have heq : (s + (m : ℝ)) * (v i : ℝ) - (n : ℝ) = s * (v i : ℝ) - ((n - m * v i : ℤ) : ℝ) := by
+    push_cast
+    ring
+  rw [heq]
+  exact h1
+
+/-- **Bounded-denominator lonely-runner lemma.** If a real `t` satisfies the lonely-runner
+inequality then so does a real `a` whose denominator divides `(k+1) * v i` for some `i`. -/
+theorem exists_rat_bounded {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (hv : ∀ i, v i ≠ 0)
+    (h : ∃ t : ℝ, ∀ (i : Fin k) (n : ℤ), 1 / ((k : ℝ) + 1) ≤ |t * (v i : ℝ) - (n : ℝ)|) :
+    ∃ a : ℝ, (∀ (j : Fin k) (m : ℤ), 1 / ((k : ℝ) + 1) ≤ |a * (v j : ℝ) - (m : ℝ)|) ∧
+      ∃ (i : Fin k) (n : ℤ), a * (((k : ℝ) + 1) * (v i : ℝ)) = ((k : ℝ) + 1) * (n : ℝ) + 1 ∨
+        a * (((k : ℝ) + 1) * (v i : ℝ)) = ((k : ℝ) + 1) * (n : ℝ) - 1 := by
+  classical
+  set c : ℝ := 1 / ((k : ℝ) + 1) with hc
+  have hcpos : 0 < c := by rw [hc]; positivity
+  have hc1 : c ≤ 1 := by
+    rw [hc, div_le_one (by positivity)]
+    push_cast
+    linarith
+  set G : Set ℝ := {s : ℝ | ∀ (i : Fin k) (n : ℤ), c ≤ |s * (v i : ℝ) - (n : ℝ)|} with hG
+  have hGclosed : IsClosed G := goodSet_closed v
+  have hshift : ∀ (s : ℝ) (m : ℤ), s ∈ G → s + (m : ℝ) ∈ G :=
+    fun s m hs => goodSet_shift v hs
+  have hshift' : ∀ (s : ℝ) (m : ℤ), s + (m : ℝ) ∈ G → s ∈ G := by
+    intro s m hs
+    have := hshift (s + (m : ℝ)) (-m) hs
+    simpa using this
+  obtain ⟨t₀, ht₀⟩ := h
+  have ht₀G : t₀ ∈ G := ht₀
+  have hfrac : t₀ - ((⌊t₀⌋ : ℤ) : ℝ) ∈ G := by
+    refine hshift' (t₀ - ((⌊t₀⌋ : ℤ) : ℝ)) ⌊t₀⌋ ?_
+    have hsum : t₀ - ((⌊t₀⌋ : ℤ) : ℝ) + ((⌊t₀⌋ : ℤ) : ℝ) = t₀ := by ring
+    rw [hsum]
+    exact ht₀G
+  have hfrac_nonneg : 0 ≤ t₀ - ((⌊t₀⌋ : ℤ) : ℝ) := by
+    have := Int.floor_le t₀; linarith
+  have hfrac_le : t₀ - ((⌊t₀⌋ : ℤ) : ℝ) ≤ 1 := by
+    have := Int.lt_floor_add_one t₀; linarith
+  have hzero : (0:ℝ) ∉ G := by
+    intro h0
+    have h1 := h0 ⟨0, hk⟩ 0
+    simp only [Int.cast_zero, zero_mul, sub_zero, abs_zero] at h1
+    linarith
+  set G1 : Set ℝ := G ∩ Set.Icc 0 1 with hG1
+  have hG1ne : G1.Nonempty := ⟨_, hfrac, hfrac_nonneg, hfrac_le⟩
+  have hG1closed : IsClosed G1 := hGclosed.inter isClosed_Icc
+  have hG1bdd : BddBelow G1 := ⟨0, fun x hx => hx.2.1⟩
+  set a : ℝ := sInf G1 with ha
+  have haG1 : a ∈ G1 := hG1closed.csInf_mem hG1ne hG1bdd
+  have haG : a ∈ G := haG1.1
+  have ha0 : 0 ≤ a := haG1.2.1
+  have ha1 : a ≤ 1 := haG1.2.2
+  have hapos : 0 < a := by
+    rcases lt_or_eq_of_le ha0 with hh | hh
+    · exact hh
+    · exact absurd (hh ▸ haG) hzero
+  have hlt : ∀ s : ℝ, 0 ≤ s → s < a → s ∉ G := by
+    intro s hs0 hsa hGs
+    have h1 : a ≤ s := csInf_le hG1bdd ⟨hGs, hs0, le_trans hsa.le ha1⟩
+    linarith
+  set V : ℝ := ∑ i, |(v i : ℝ)| with hV
+  have hVnn : 0 ≤ V := Finset.sum_nonneg (fun i _ => abs_nonneg _)
+  have hVle : ∀ i : Fin k, |(v i : ℝ)| ≤ V := fun i =>
+    Finset.single_le_sum (f := fun i => |(v i : ℝ)|) (fun i _ => abs_nonneg _) (Finset.mem_univ i)
+  set M : ℤ := ⌈(|a| + 1) * V⌉ + 2 with hM
+  have hMle : (|a| + 1) * V + 1 ≤ (M : ℝ) := by
+    have h1 : (|a| + 1) * V ≤ ((⌈(|a| + 1) * V⌉ : ℤ) : ℝ) := Int.le_ceil _
+    have h2 : ((⌈(|a| + 1) * V⌉ : ℤ) : ℝ) + 2 = (M : ℝ) := by simp [hM]
+    linarith
+  set S : Finset (Fin k × ℤ) := Finset.univ.product (Finset.Icc (-M) M) with hS
+  set W : Set ℝ := ⋃ p ∈ S, {s : ℝ | |s * (v p.1 : ℝ) - ((p.2 : ℤ) : ℝ)| < c} with hW
+  have hseq : ∀ m : ℕ, (a - a / ((m : ℝ) + 1)) ∈ W := by
+    intro m
+    have hden : (0:ℝ) < (m : ℝ) + 1 := by positivity
+    have hq : a / ((m : ℝ) + 1) ≤ a := by
+      rw [div_le_iff₀ hden]
+      nlinarith [hapos]
+    have hqpos : 0 < a / ((m : ℝ) + 1) := div_pos hapos hden
+    have hs0 : 0 ≤ a - a / ((m : ℝ) + 1) := by linarith
+    have hs : a - a / ((m : ℝ) + 1) < a := by linarith
+    have hsG : ¬ ∀ (i : Fin k) (n : ℤ),
+        c ≤ |(a - a / ((m : ℝ) + 1)) * (v i : ℝ) - (n : ℝ)| := hlt _ hs0 hs
+    simp only [not_forall, not_le] at hsG
+    obtain ⟨i, n, hn'⟩ := hsG
+    have hsv : |(a - a / ((m : ℝ) + 1)) * (v i : ℝ)| ≤ (|a| + 1) * V := by
+      rw [abs_mul]
+      have hle1 : a / ((m : ℝ) + 1) ≤ 1 := by
+        rw [div_le_one hden]
+        linarith
+      have h1 : |a - a / ((m : ℝ) + 1)| ≤ |a| + 1 := by
+        rw [abs_le]
+        constructor
+        · have := neg_abs_le a; linarith
+        · have := le_abs_self a; linarith
+      exact mul_le_mul h1 (hVle i) (abs_nonneg _) (by positivity)
+    have hbound : |(n : ℝ)| ≤ (|a| + 1) * V + 1 := by
+      have hsplit : |(n : ℝ)| ≤ |(n : ℝ) - (a - a / ((m : ℝ) + 1)) * (v i : ℝ)|
+          + |(a - a / ((m : ℝ) + 1)) * (v i : ℝ)| := by
+        have hsum : ((n : ℝ) - (a - a / ((m : ℝ) + 1)) * (v i : ℝ))
+            + ((a - a / ((m : ℝ) + 1)) * (v i : ℝ)) = (n : ℝ) := by ring
+        calc |(n : ℝ)| = |((n : ℝ) - (a - a / ((m : ℝ) + 1)) * (v i : ℝ))
+              + ((a - a / ((m : ℝ) + 1)) * (v i : ℝ))| := by rw [hsum]
+          _ ≤ |(n : ℝ) - (a - a / ((m : ℝ) + 1)) * (v i : ℝ)|
+              + |(a - a / ((m : ℝ) + 1)) * (v i : ℝ)| := abs_add_le _ _
+      have h1 : |(n : ℝ) - (a - a / ((m : ℝ) + 1)) * (v i : ℝ)| < c := by
+        rw [abs_sub_comm]; exact hn'
+      linarith
+    have hmem : n ∈ Finset.Icc (-M) M := by
+      rw [Finset.mem_Icc]
+      have hz : |n| ≤ M := by
+        have hcast : ((|n| : ℤ) : ℝ) ≤ (M : ℝ) := by
+          rw [Int.cast_abs]
+          linarith
+        exact_mod_cast hcast
+      exact abs_le.mp hz
+    rw [hW]
+    exact Set.mem_iUnion.mpr ⟨(i, n), Set.mem_iUnion.mpr
+      ⟨Finset.mem_coe.mpr (Finset.mem_product.mpr ⟨Finset.mem_univ i, hmem⟩), hn'⟩⟩
+  have hmem_closure : a ∈ closure W := by
+    rw [Metric.mem_closure_iff]
+    intro ε hε
+    obtain ⟨m, hm⟩ := exists_nat_one_div_lt (div_pos hε hapos)
+    have hden : (0:ℝ) < (m : ℝ) + 1 := by positivity
+    refine ⟨a - a / ((m : ℝ) + 1), hseq m, ?_⟩
+    rw [Real.dist_eq]
+    have hdiff : a - (a - a / ((m : ℝ) + 1)) = a / ((m : ℝ) + 1) := by ring
+    rw [hdiff, abs_of_pos (div_pos hapos hden)]
+    have h2 : a / ((m : ℝ) + 1) < ε := by
+      have h3 := mul_lt_mul_of_pos_left hm hapos
+      rw [mul_div_cancel₀ ε (ne_of_gt hapos)] at h3
+      have h4 : a * (1 / ((m : ℝ) + 1)) = a / ((m : ℝ) + 1) := by ring
+      linarith [h3, h4]
+    linarith
+  have hclosure_eq : closure W = ⋃ p ∈ S,
+      closure {s : ℝ | |s * (v p.1 : ℝ) - ((p.2 : ℤ) : ℝ)| < c} := by
+    rw [hW]
+    exact Set.Finite.closure_biUnion (Finset.finite_toSet S) _
+  rw [hclosure_eq] at hmem_closure
+  simp only [Set.mem_iUnion] at hmem_closure
+  obtain ⟨p, hpS, hp⟩ := hmem_closure
+  have hclosed : IsClosed {s : ℝ | |s * (v p.1 : ℝ) - ((p.2 : ℤ) : ℝ)| ≤ c} :=
+    isClosed_le ((continuous_id.mul_const _).sub continuous_const).abs continuous_const
+  have hle : |a * (v p.1 : ℝ) - ((p.2 : ℤ) : ℝ)| ≤ c :=
+    hclosed.closure_subset (closure_mono (fun s hs => show |s * (v p.1 : ℝ) - ((p.2 : ℤ) : ℝ)| ≤ c from le_of_lt hs) hp)
+  have hge : c ≤ |a * (v p.1 : ℝ) - ((p.2 : ℤ) : ℝ)| := haG p.1 p.2
+  have heq : |a * (v p.1 : ℝ) - ((p.2 : ℤ) : ℝ)| = c := le_antisymm hle hge
+  refine ⟨a, haG, p.1, p.2, ?_⟩
+  have hk1 : ((k : ℝ) + 1) ≠ 0 := by positivity
+  have hfac : ∀ r : ℝ, (r + 1 / ((k : ℝ) + 1)) * ((k : ℝ) + 1) = r * ((k : ℝ) + 1) + 1 := by
+    intro r
+    field_simp
+  have hfac2 : ∀ r : ℝ, (r - 1 / ((k : ℝ) + 1)) * ((k : ℝ) + 1) = r * ((k : ℝ) + 1) - 1 := by
+    intro r
+    field_simp
+  rcases (abs_eq hcpos.le).mp heq with hh | hh
+  · left
+    rw [hc] at hh
+    have hh' : a * (v p.1 : ℝ) = (p.2 : ℝ) + 1 / ((k : ℝ) + 1) := by linarith
+    calc a * (((k : ℝ) + 1) * (v p.1 : ℝ)) = (a * (v p.1 : ℝ)) * ((k : ℝ) + 1) := by ring
+      _ = ((p.2 : ℝ) + 1 / ((k : ℝ) + 1)) * ((k : ℝ) + 1) := by rw [hh']
+      _ = (p.2 : ℝ) * ((k : ℝ) + 1) + 1 := hfac _
+      _ = ((k : ℝ) + 1) * (p.2 : ℝ) + 1 := by ring
+  · right
+    rw [hc] at hh
+    have hh' : a * (v p.1 : ℝ) = (p.2 : ℝ) - 1 / ((k : ℝ) + 1) := by linarith
+    calc a * (((k : ℝ) + 1) * (v p.1 : ℝ)) = (a * (v p.1 : ℝ)) * ((k : ℝ) + 1) := by ring
+      _ = ((p.2 : ℝ) - 1 / ((k : ℝ) + 1)) * ((k : ℝ) + 1) := by rw [hh']
+      _ = (p.2 : ℝ) * ((k : ℝ) + 1) - 1 := hfac2 _
+      _ = ((k : ℝ) + 1) * (p.2 : ℝ) - 1 := by ring
+
 end PostMillenniumProblems.Combinatorics
