@@ -349,6 +349,31 @@ theorem eval_restrict {n : ℕ} (i : Fin n) (b : Bool) (c : Circuit n) (x : Fin 
   | and c₁ c₂ ih₁ ih₂ => simp [restrict, eval, ih₁, ih₂]
   | or c₁ c₂ ih₁ ih₂ => simp [restrict, eval, ih₁, ih₂]
 
+/-- Dual circuit: swaps `const b` with `const (!b)` and `and` with `or`. -/
+def dual {n : ℕ} : Circuit n → Circuit n
+  | input j => input j
+  | const b => const (!b)
+  | not c => not c.dual
+  | and c₁ c₂ => or c₁.dual c₂.dual
+  | or c₁ c₂ => and c₁.dual c₂.dual
+
+theorem dual_size {n : ℕ} (c : Circuit n) : c.dual.size = c.size := by
+  induction c <;> simp [dual, size, *]
+
+theorem dual_depth {n : ℕ} (c : Circuit n) : c.dual.depth = c.depth := by
+  induction c <;> simp [dual, depth, *]
+
+/-- **De Morgan duality for circuits:** `c.dual` on negated inputs computes the negation
+of `c` on the original inputs. -/
+theorem eval_dual {n : ℕ} (c : Circuit n) (x : Fin n → Bool) :
+    c.dual.eval (fun i => !(x i)) = !(c.eval x) := by
+  induction c with
+  | input j => simp [dual, eval]
+  | const b => simp [dual, eval]
+  | not c ih => simp [dual, eval, ih]
+  | and c₁ c₂ ih₁ ih₂ => simp [dual, eval, ih₁, ih₂, Bool.not_and]
+  | or c₁ c₂ ih₁ ih₂ => simp [dual, eval, ih₁, ih₂, Bool.not_or]
+
 end Circuit
 
 end PostMillenniumProblems.Complexity
