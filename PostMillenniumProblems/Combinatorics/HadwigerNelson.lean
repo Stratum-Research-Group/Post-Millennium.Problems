@@ -3,7 +3,8 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.Data.Real.Sqrt
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
 
 /-!
 # Hadwiger-Nelson Problem (Problem 13)
@@ -40,10 +41,12 @@ theorem not_two_colorable :
   have h12 : unitDist p₁ p₂ := by unfold unitDist; norm_num
   have h13 : unitDist p₁ p₃ := by
     unfold unitDist
+    simp only [p₁, p₃]
     have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
     nlinarith
   have h23 : unitDist p₂ p₃ := by
     unfold unitDist
+    simp only [p₂, p₃]
     have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
     nlinarith
   have hc12 : c p₁ ≠ c p₂ := hc p₁ p₂ h12
