@@ -111,6 +111,55 @@ def finTM2MaxOps (tm : FinTM2) : ℕ :=
   letI := tm.ΛFin
   Finset.univ.sup (fun l : tm.Λ => stmtMaxOps (tm.m l))
 
+/-- Exact number of atomic operations executed by `TM2.stepAux q v S`. -/
+def stmtOpsCount {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*} :
+    TM2.Stmt Γ Λ σ → σ → (∀ k, List (Γ k)) → ℕ
+  | .push k f q, v, S => 1 + stmtOpsCount q v (Function.update S k (f v :: S k))
+  | .peek k f q, v, S => 1 + stmtOpsCount q (f v (S k).head?) S
+  | .pop k f q, v, S => 1 + stmtOpsCount q (f v (S k).head?) (Function.update S k (S k).tail)
+  | .load f q, v, S => 1 + stmtOpsCount q (f v) S
+  | .branch p q₁ q₂, v, S => 1 + (bif p v then stmtOpsCount q₁ v S else stmtOpsCount q₂ v S)
+  | .goto _, _, _ => 1
+  | .halt, _, _ => 1
+
+/-- Every execution path of `TM2.stepAux` performs at most `stmtMaxOps q` atomic operations. -/
+theorem stmtOpsCount_le_stmtMaxOps {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*}
+    (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)) :
+    stmtOpsCount q v S ≤ stmtMaxOps q := by
+  induction q generalizing v S with
+  | push k f q ih =>
+    simp only [stmtOpsCount, stmtMaxOps]
+    have h := ih v (Function.update S k (f v :: S k))
+    omega
+  | peek k f q ih =>
+    simp only [stmtOpsCount, stmtMaxOps]
+    have h := ih (f v (S k).head?) S
+    omega
+  | pop k f q ih =>
+    simp only [stmtOpsCount, stmtMaxOps]
+    have h := ih (f v (S k).head?) (Function.update S k (S k).tail)
+    omega
+  | load f q ih =>
+    simp only [stmtOpsCount, stmtMaxOps]
+    have h := ih (f v) S
+    omega
+  | branch p q₁ q₂ ih₁ ih₂ =>
+    simp only [stmtOpsCount, stmtMaxOps]
+    cases p v
+    · have h := ih₂ v S; simp; omega
+    · have h := ih₁ v S; simp; omega
+  | goto _ => simp [stmtOpsCount, stmtMaxOps]
+  | halt => simp [stmtOpsCount, stmtMaxOps]
+
+/-- Any macro step of `tm` performs at most `finTM2MaxOps tm` atomic operations. -/
+theorem finTM2_step_ops_le (tm : FinTM2) (l : tm.Λ) (v : tm.σ) (S : ∀ k, List (tm.Γ k)) :
+    stmtOpsCount (tm.m l) v S ≤ finTM2MaxOps tm := by
+  let _ := tm.ΛFin
+  have h1 := stmtOpsCount_le_stmtMaxOps (tm.m l) v S
+  have h2 : stmtMaxOps (tm.m l) ≤ finTM2MaxOps tm :=
+    Finset.le_sup (f := fun l => stmtMaxOps (tm.m l)) (Finset.mem_univ l)
+  omega
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
