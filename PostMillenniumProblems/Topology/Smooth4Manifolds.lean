@@ -186,6 +186,13 @@ theorem connectedSum_assoc (inv₁ inv₂ inv₃ : FourManifoldInvariants) :
 
 end FourManifoldInvariants
 
+theorem k3ConnectedSum_add (k₁ k₂ : ℕ) :
+    FourManifoldInvariants.connectedSum
+        (FourManifoldInvariants.k3ConnectedSum k₁)
+        (FourManifoldInvariants.k3ConnectedSum k₂) =
+      FourManifoldInvariants.k3ConnectedSum (k₁ + k₂) := by
+  simp [FourManifoldInvariants.connectedSum, FourManifoldInvariants.k3ConnectedSum, Nat.mul_add]
+
 section ProblemStatement
 
 /-- Abstract model of smooth, closed, simply-connected 4-manifolds with their
