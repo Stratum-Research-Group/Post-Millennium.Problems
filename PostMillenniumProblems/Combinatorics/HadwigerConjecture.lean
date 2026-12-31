@@ -404,7 +404,7 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
       apply cp.toHom.map_adj
       simp only [cycleGraph]
       right
-      ring
+      simp [add_sub_cancel_left]
   · intro h_free ⟨n, hn, f, hf_inj, hf_adj⟩
     cases n with
     | zero => omega
@@ -416,9 +416,11 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
       }⟩
       simp only [cycleGraph] at hij
       rcases hij with h1 | h1
-      · have : j = i + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
-        subst this; exact hf_adj i
-      · have : i = j + 1 := eq_add_of_sub_eq (by rw [← h1]; ring)
+      · have : i = j + 1 := by rw [← h1]; simp [add_comm]
         subst this; exact (hf_adj j).symm
+      · have : j = i + 1 := by
+          have h' := congrArg (fun x => x + j + 1) h1
+          simpa [sub_add_cancel, add_assoc] using h'.symm
+        subst this; exact hf_adj i
 
 end PostMillenniumProblems.Combinatorics
