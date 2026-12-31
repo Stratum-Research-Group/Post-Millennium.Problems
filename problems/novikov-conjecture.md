@@ -12,7 +12,7 @@ Generalizes the Hirzebruch signature theorem and homotopy invariance of the ordi
 
 ## Current State
 
-**Nothing** (not yet formalised; foothold is Novikov additivity of the signature under connected sum, currently assumed at the invariant level in `Smooth4Manifolds.lean`).
+**Statement shape formalised** (`HigherSignatureModel` and `NovikovConjecture` in `NovikovConjecture.lean`, with `CohomologyClass`, `ClassifyingMap`, `higherSig`, and `isHomotopyEquiv` as unconstrained parameters, `sorry`-free).
 
 ## What Would Have to Be True to Finish
 
@@ -20,4 +20,4 @@ A formalisation of the statement (and/or Novikov additivity of the signature), p
 
 ## Lean File
 
-None yet (related invariant-level connected sum in [`PostMillenniumProblems/Topology/Smooth4Manifolds.lean`](../PostMillenniumProblems/Topology/Smooth4Manifolds.lean)).
+[`PostMillenniumProblems/Topology/NovikovConjecture.lean`](../PostMillenniumProblems/Topology/NovikovConjecture.lean)

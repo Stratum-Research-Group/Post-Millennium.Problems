@@ -10,7 +10,7 @@ Dimension 4 is the only dimension in which the smooth Poincaré conjecture remai
 
 ## Current State
 
-**Nothing** (not yet formalised; shares the Rokhlin and $\frac{11}{8}$ machinery in `Smooth4Manifolds.lean`).
+**Statement shape formalised** (`SmoothPoincare4D` in `Smooth4Manifolds.lean`, with `isHomeomorphic` and `isDiffeomorphic` as unconstrained parameters on `Smooth4ManifoldModel`, sharing the Rokhlin and $\frac{11}{8}$ machinery, `sorry`-free).
 
 ## What Would Have to Be True to Finish
 
@@ -18,4 +18,4 @@ A formalisation of the statement in the `Smooth4ManifoldModel` framework, plus a
 
 ## Lean File
 
-None yet (related 4-manifold invariants in [`PostMillenniumProblems/Topology/Smooth4Manifolds.lean`](../PostMillenniumProblems/Topology/Smooth4Manifolds.lean)).
+[`PostMillenniumProblems/Topology/Smooth4Manifolds.lean`](../PostMillenniumProblems/Topology/Smooth4Manifolds.lean)
