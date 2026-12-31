@@ -95,16 +95,16 @@ ROWS = [
   "hadwiger_two, odd_cycle_of_odd_closed_walk, and hadwiger_three proved (distinct from row 13)"),
  ("Analysis", "geometric measure theory",
   "Kakeya Conjecture", "Kakeya sets in R^n have dimension n",
-  "—", "Statement shape formalised",
-  "Solved in R^3 (Wang-Zahl 2025); hausdorffDim is a parameter; kakeya_one_contains_unit_interval proved"),
+  "—", "Statement formalised",
+  "Solved in R^3 (Wang-Zahl 2025); KakeyaConjecture via Mathlib dimH; kakeya_one_contains_unit_interval proved"),
  ("Geometry", "plane topology",
   "Inscribed Square Problem", "every Jordan curve contains a square",
   "—", "Statement formalised",
   "IsSquare and InscribedSquareConjecture formalised"),
  ("Combinatorics", "percolation (refuted)",
   "Bunkbed Conjecture", "P(u0 <-> v0) >= P(u0 <-> v1)",
-  "—", "Statement shape formalised",
-  "Refuted PNAS 2025; bunkbedGraph formalised; connProb is a parameter"),
+  "—", "Statement formalised",
+  "Refuted PNAS 2025; bunkbedGraph and finite percolation connProb formalised"),
 ]
 
 def wrap(text, font, width, draw):
