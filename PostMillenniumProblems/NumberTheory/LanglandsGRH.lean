@@ -143,4 +143,24 @@ theorem dirichletCharModel_reciprocity {N : ℕ} (χ : DirichletCharacter ℂ N)
   show L ↗χ s = ∏' p : Nat.Primes, (1 - χ p * (p : ℂ) ^ (-s))⁻¹
   exact (DirichletCharacter.LSeries_eulerProduct_tprod χ hs).symm
 
+/-- **Langlands reciprocity on the half-plane of convergence:** every motive has an
+automorphic representation whose `L`-function agrees with it for `1 < Re s`. This is the
+form the concrete models satisfy; `LanglandsReciprocity` quantifies over all `s` and needs
+the meromorphic continuation to be closed. -/
+def LanglandsReciprocityOnConvergence (LM : LanglandsModel) : Prop :=
+  ∀ M : LM.Motive, ∃ π : LM.AutomorphicRep, ∀ s : ℂ, 1 < s.re → LM.motiveL M s = LM.automorphicL π s
+
+/-- Global reciprocity implies reciprocity on the half-plane of convergence. -/
+theorem langlandsReciprocity_implies_onConvergence (LM : LanglandsModel)
+    (h : LanglandsReciprocity LM) : LanglandsReciprocityOnConvergence LM := by
+  intro M
+  obtain ⟨π, hπ⟩ := h M
+  exact ⟨π, fun s _ => hπ s⟩
+
+/-- `dirichletCharModel` satisfies reciprocity on the half-plane of convergence, by the
+Euler product theorem for Dirichlet `L`-series. -/
+theorem dirichletCharModel_reciprocityOnConvergence (N : ℕ) :
+    LanglandsReciprocityOnConvergence (dirichletCharModel N) :=
+  fun χ => ⟨χ, fun s hs => dirichletCharModel_reciprocity χ hs⟩
+
 end PostMillenniumProblems.NumberTheory
