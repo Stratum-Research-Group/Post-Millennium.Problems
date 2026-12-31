@@ -245,7 +245,7 @@ private def walk_split_two {W : Type*} {G : SimpleGraph W} :
   | _, _, Walk.cons hadj w', i + 1, j + 1, hij, hj =>
     let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (Nat.le_of_succ_le_succ hij)
       (by simp only [Walk.length_cons] at hj; omega)
-    ⟨Walk.cons hadj w₁, w₂, w₃, ⟨by simp [h1], h2, by simp [h3]⟩⟩
+    ⟨Walk.cons hadj w₁, w₂, w₃, ⟨by simp [h1], by simp [h2], by simp [h3]⟩⟩
 
 /-- A shortest odd closed walk in `G` yields an injective odd cycle of length `2 * n + 1 ≥ 3`. -/
 theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
@@ -319,9 +319,7 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
         rw [h_len_eq, Walk.getVert_length, Walk.getVert_zero]
       have h_adj : G.Adj (w.getVert (2 * n)) (w.getVert (2 * n + 1)) :=
         w.adj_getVert_succ (by omega : 2 * n < w.length)
-      rw [h_end] at h_adj
-      rw [h_eq, hi_last]
-      exact h_adj
+      simpa [h_end, h_eq, hi_last] using h_adj
 
 /-- **Hadwiger's conjecture for `k = 3`:** every graph that is not 2-colorable
 contains `K_3` as a minor. -/
