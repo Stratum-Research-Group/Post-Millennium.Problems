@@ -216,39 +216,30 @@ theorem odd_closed_walk_of_not_two_colorable {W : Type*} {G : SimpleGraph W}
   dsimp only [w_u] at h_ev
   omega
 
-private lemma walk_split_at {W : Type*} {G : SimpleGraph W} {u v : W}
-    (w : G.Walk u v) (k : ℕ) (hk : k ≤ w.length) :
-    ∃ (w₁ : G.Walk u (w.getVert k)) (w₂ : G.Walk (w.getVert k) v),
-      w₁.length = k ∧ w₂.length = w.length - k := by
-  induction k generalizing u w with
-  | zero => exact ⟨Walk.nil, w, rfl, by simp⟩
-  | succ k ih =>
-    cases w with
-    | nil => simp at hk
-    | cons hadj w' =>
-      obtain ⟨w₁, w₂, h1, h2⟩ := ih w' (by simp at hk; omega)
-      refine ⟨Walk.cons hadj w₁, w₂, by simp [h1], ?_⟩
-      simp at h2 ⊢; omega
+private def walk_split_at {W : Type*} {G : SimpleGraph W} :
+    ∀ {u v : W} (w : G.Walk u v) (k : ℕ), k ≤ w.length →
+      Σ (w₁ : G.Walk u (w.getVert k)) (w₂ : G.Walk (w.getVert k) v),
+        PLift (w₁.length = k ∧ w₂.length = w.length - k)
+  | _, _, w, 0, _ => ⟨Walk.nil, w, ⟨rfl, by simp⟩⟩
+  | _, _, Walk.nil, k + 1, hk => by simp at hk
+  | _, _, Walk.cons hadj w', k + 1, hk =>
+    let ⟨w₁, w₂, ⟨h1, h2⟩⟩ := walk_split_at w' k (by simp at hk; omega)
+    ⟨Walk.cons hadj w₁, w₂, ⟨by simp [h1], by simp [h2]; omega⟩⟩
 
-private lemma walk_split_two {W : Type*} {G : SimpleGraph W} {u v : W}
-    (w : G.Walk u v) (i j : ℕ) (hij : i ≤ j) (hj : j ≤ w.length) :
-    ∃ (w₁ : G.Walk u (w.getVert i))
-      (w₂ : G.Walk (w.getVert i) (w.getVert j))
-      (w₃ : G.Walk (w.getVert j) v),
-      w₁.length = i ∧ w₂.length = j - i ∧ w₃.length = w.length - j := by
-  induction i generalizing u w j with
-  | zero =>
-    obtain ⟨w₂, w₃, h2, h3⟩ := walk_split_at w j hj
-    exact ⟨Walk.nil, w₂, w₃, rfl, by simp [h2], h3⟩
-  | succ i ih =>
-    cases w with
-    | nil => simp at hj; omega
-    | cons hadj w' =>
-      obtain ⟨j', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
-      obtain ⟨w₁, w₂, w₃, h1, h2, h3⟩ := ih w' j' (by omega) (by simp at hj; omega)
-      refine ⟨Walk.cons hadj w₁, w₂, w₃, by simp [h1], ?_, ?_⟩
-      · simpa using h2
-      · simpa using h3
+private def walk_split_two {W : Type*} {G : SimpleGraph W} :
+    ∀ {u v : W} (w : G.Walk u v) (i j : ℕ), i ≤ j → j ≤ w.length →
+      Σ (w₁ : G.Walk u (w.getVert i))
+        (w₂ : G.Walk (w.getVert i) (w.getVert j))
+        (w₃ : G.Walk (w.getVert j) v),
+        PLift (w₁.length = i ∧ w₂.length = j - i ∧ w₃.length = w.length - j)
+  | _, _, w, 0, j, _, hj =>
+    let ⟨w₂, w₃, ⟨h2, h3⟩⟩ := walk_split_at w j hj
+    ⟨Walk.nil, w₂, w₃, ⟨rfl, by simp [h2], h3⟩⟩
+  | _, _, Walk.nil, i + 1, j, hij, hj => by simp at hj; omega
+  | _, _, Walk.cons hadj w', i + 1, 0, hij, _ => by omega
+  | _, _, Walk.cons hadj w', i + 1, j + 1, hij, hj =>
+    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega) (by simp at hj; omega)
+    ⟨Walk.cons hadj w₁, w₂, w₃, ⟨by simp [h1], h2, by simp [h3]⟩⟩
 
 /-- A shortest odd closed walk in `G` yields an injective odd cycle of length `2 * n + 1 ≥ 3`. -/
 theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
@@ -263,16 +254,19 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
   obtain ⟨hm_odd, v, w, hw_len⟩ := Nat.find_spec hP
   have hm_min : ∀ k < m, ¬ (Odd k ∧ ∃ v' : W, ∃ w' : G.Walk v' v', w'.length = k) :=
     fun k hk => Nat.find_min hP hk
-  have hm_ne0 : m ≠ 0 := by rintro rfl; exact absurd hm_odd (by decide)
+  have hm_ne0 : m ≠ 0 := by
+    intro hm0
+    have h0 : Odd 0 := hm0 ▸ hm_odd
+    exact absurd h0 (by decide)
   have hm_ne1 : m ≠ 1 := by
     intro hm1
-    rw [hm1] at hw_len
+    have hw1 : w.length = 1 := hw_len.trans hm1
     cases w with
-    | nil => simp at hw_len
+    | nil => simp at hw1
     | cons hadj w' =>
       cases w' with
       | nil => exact G.loopless v hadj
-      | cons _ _ => simp at hw_len
+      | cons _ _ => simp at hw1
   have hm_ge3 : 3 ≤ m := by
     rcases hm_odd with ⟨k, hk⟩
     omega
@@ -285,7 +279,7 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
     by_contra hne
     wlog hlt : i.1 < j.1 generalizing i j
     · exact this j i hij.symm (Ne.symm hne) (by omega)
-    obtain ⟨w₁, w₂, w₃, h1, h2, h3⟩ := walk_split_two w i.1 j.1 (by omega) (by omega)
+    obtain ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w i.1 j.1 (by omega) (by omega)
     let w_mid : G.Walk (w.getVert i.1) (w.getVert i.1) := w₂.copy rfl hij.symm
     let w_rest : G.Walk v v := w₁.append (w₃.copy hij.symm rfl)
     have h_mid_len : w_mid.length = j.1 - i.1 := by
