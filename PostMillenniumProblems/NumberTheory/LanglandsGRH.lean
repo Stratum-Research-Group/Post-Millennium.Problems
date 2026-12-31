@@ -250,4 +250,39 @@ theorem dirichletGRH_of_half_le {N : ℕ} [NeZero N] {χ : DirichletCharacter �
   simp only [Complex.sub_re, Complex.one_re] at hsym
   linarith
 
+/-- Changing level preserves `dirichletLZeroSet`: if `M ∣ N`, then `changeLevel hMN χ`
+and `χ` have the exact same zeros in the open critical strip `0 < Re s < 1`. -/
+theorem dirichletLZeroSet_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN : M ∣ N)
+    (χ : DirichletCharacter ℂ M) :
+    dirichletLZeroSet (DirichletCharacter.changeLevel hMN χ) = dirichletLZeroSet χ := by
+  ext s
+  simp only [dirichletLZeroSet, Set.mem_setOf_eq]
+  constructor <;> rintro ⟨hs0, h0, h1⟩ <;> refine ⟨?_, h0, h1⟩
+  · have hs1 : s ≠ 1 := by intro h; rw [h] at h1; simp at h1
+    rw [DirichletCharacter.LFunction_changeLevel hMN χ (.inr hs1)] at hs0
+    refine (mul_eq_zero.mp hs0).resolve_right ?_
+    intro hprod
+    rw [Finset.prod_eq_zero_iff] at hprod
+    obtain ⟨p, hp, hzero⟩ := hprod
+    have hp2 : (1 : ℝ) < (p : ℝ) := by
+      exact_mod_cast (Nat.Prime.one_lt (Nat.prime_of_mem_primeFactors hp))
+    have hpow : ‖(p : ℂ) ^ (-s)‖ < 1 := by
+      rw [Complex.norm_natCast_cpow_of_pos (Nat.Prime.pos (Nat.prime_of_mem_primeFactors hp))]
+      exact Real.rpow_lt_one_of_one_lt_of_neg hp2 (by simp; exact h0)
+    have hχp : ‖χ ↑p‖ ≤ 1 := by
+      rcases eq_or_ne (χ ↑p) 0 with hzero | hne
+      · simp [hzero]
+      · have hunit : IsUnit (χ ↑p) := isUnit_iff_ne_zero.mpr hne
+        exact (χ.norm_le_one ↑p)
+    have heq : χ ↑p * (p : ℂ) ^ (-s) = 1 := (sub_eq_zero.mp hzero).symm
+    have hnorm : ‖χ ↑p * (p : ℂ) ^ (-s)‖ = 1 := by rw [heq, norm_one]
+    rw [norm_mul] at hnorm
+    have hle : ‖χ ↑p‖ * ‖(p : ℂ) ^ (-s)‖ < 1 := by
+      have : ‖χ ↑p‖ * ‖(p : ℂ) ^ (-s)‖ ≤ 1 * ‖(p : ℂ) ^ (-s)‖ :=
+        mul_le_mul_of_nonneg_right hχp (norm_nonneg _)
+      linarith
+    linarith
+  · have hs1 : s ≠ 1 := by intro h; rw [h] at h1; simp at h1
+    rw [DirichletCharacter.LFunction_changeLevel hMN χ (.inr hs1), hs0, zero_mul]
+
 end PostMillenniumProblems.NumberTheory
