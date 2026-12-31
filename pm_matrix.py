@@ -62,7 +62,7 @@ ROWS = [
   "—", "Statement shape formalised",
   "HigherSignatureModel, NovikovConjecture, and novikov_implies_signature_homotopy_invariant"),
  ("Topology", "smooth 4-manifolds",
-  "Smooth Poincaré Conjecture in 4D", "every smooth homotopy 4-sphere is S^4",
+  "Smooth Poincaré Conjecture in 4D", "every smooth 4-manifold homeomorphic to S^4 is S^4",
   "Poincaré Conjecture", "Statement formalised",
   "SmoothPoincare4DStandard via Homeomorph and Diffeomorph on S^4, plus Smooth4ManifoldModel"),
  ("Combinatorics", "Diophantine approximation",
