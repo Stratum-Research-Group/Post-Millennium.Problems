@@ -617,4 +617,49 @@ theorem lonelyRunner_seven_le_8 (v : Fin 7 → ℤ)
   norm_num at hcert ⊢
   exact hcert
 
+/-- Stage 3 of the `k = 7` bounded check: every injective `v : Fin 7 → ℤ` with
+`1 ≤ v i ≤ 9` satisfies the `k = 7` Lonely Runner inequality (via `decide` over the
+omitted pairs `(m₁, m₂)` in `{1, ..., 9}`). -/
+theorem lonelyRunner_seven_le_9 (v : Fin 7 → ℤ)
+    (hv : ∀ i : Fin 7, 1 ≤ v i ∧ v i ≤ 9) (hinj : Function.Injective v) :
+    ∃ t : ℝ, ∀ i : Fin 7, ∀ n : ℤ,
+      (1 : ℝ) / 8 ≤ |t * (v i : ℝ) - (n : ℝ)| := by
+  have hdec : ∀ m₁ m₂ : Fin 9, m₁ ≠ m₂ → ∃ q : Fin 25, 8 ≤ q.1 ∧
+      ∃ p : Fin 25, (p.1 : ℤ) < q.1 ∧
+        ∀ x : Fin 9, x ≠ m₁ → x ≠ m₂ →
+          ((q.1 : ℤ) ≤ 8 * ((p.1 : ℤ) * ((x.1 : ℤ) + 1) % (q.1 : ℤ)) ∧
+            (q.1 : ℤ) ≤ 8 * ((q.1 : ℤ) - (p.1 : ℤ) * ((x.1 : ℤ) + 1) % (q.1 : ℤ))) := by
+    decide
+  let s : Finset (Fin 9) := Finset.univ.image (fun i : Fin 7 =>
+    ⟨(v i - 1).toNat, by have := (hv i).1; have := (hv i).2; omega⟩)
+  have hs_card : s.card = 7 := by
+    rw [Finset.card_image_of_injective _ (fun i j h => by
+      apply hinj
+      have h1 := (hv i).1; have h2 := (hv j).1
+      have hval := congrArg Fin.val h
+      dsimp at hval
+      omega)]
+    simp
+  have hdiff_card : (Finset.univ \ s).card = 2 := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ s), Finset.card_univ,
+      Fintype.card_fin, hs_card]
+  obtain ⟨m₁, m₂, hm_ne, hm_eq⟩ := Finset.card_eq_two.mp hdiff_card
+  have hm₁_not : m₁ ∉ s := by
+    have : m₁ ∈ Finset.univ \ s := hm_eq ▸ Finset.mem_insert_self m₁ {m₂}
+    exact (Finset.mem_sdiff.mp this).2
+  have hm₂_not : m₂ ∉ s := by
+    have : m₂ ∈ Finset.univ \ s := hm_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self m₂)
+    exact (Finset.mem_sdiff.mp this).2
+  obtain ⟨q, hq8, p, hpq, hcheck⟩ := hdec m₁ m₂ hm_ne
+  refine ⟨((p.1 : ℤ) : ℝ) / (q.1 : ℝ), fun i n => ?_⟩
+  let x : Fin 9 := ⟨(v i - 1).toNat, by have := (hv i).1; have := (hv i).2; omega⟩
+  have hx_ne₁ : x ≠ m₁ := fun h => hm₁_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
+  have hx_ne₂ : x ≠ m₂ := fun h => hm₂_not (h ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
+  have hx_eq : ((x.1 : ℤ) + 1) = v i := by dsimp [x]; have := (hv i).1; omega
+  obtain ⟨h1, h2⟩ := hcheck x hx_ne₁ hx_ne₂
+  rw [hx_eq] at h1 h2
+  have hcert := lonelyRunner_rational_cert (k := 7) (q := q.1) (by omega) p.1 (v i) h1 h2 n
+  norm_num at hcert ⊢
+  exact hcert
+
 end PostMillenniumProblems.Combinatorics
