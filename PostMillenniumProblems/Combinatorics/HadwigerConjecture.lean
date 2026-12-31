@@ -243,7 +243,7 @@ private def walk_split_two {W : Type*} {G : SimpleGraph W} :
   | _, _, Walk.nil, i + 1, j, hij, hj => by simp at hj; omega
   | _, _, Walk.cons hadj w', i + 1, 0, hij, _ => by omega
   | _, _, Walk.cons hadj w', i + 1, j + 1, hij, hj =>
-    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega) (by simp at hj; omega)
+    let ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w' i j (by omega) (by simp only [Walk.length_cons] at hj; omega)
     ⟨Walk.cons hadj w₁, w₂, w₃, ⟨by simp [h1], h2, by simp [h3]⟩⟩
 
 /-- A shortest odd closed walk in `G` yields an injective odd cycle of length `2 * n + 1 ≥ 3`. -/
@@ -270,7 +270,7 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
     | nil => simp at hw1
     | cons hadj w' =>
       cases w' with
-      | nil => exact G.loopless v hadj
+      | nil => exact G.loopless hadj
       | cons _ _ => simp at hw1
   have hm_ge3 : 3 ≤ m := by
     rcases hm_odd with ⟨k, hk⟩
@@ -283,7 +283,7 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
   · intro i j hij
     by_contra hne
     wlog hlt : i.1 < j.1 generalizing i j
-    · exact this j i hij.symm (Ne.symm hne) (by omega)
+    · exact this j i (Ne.symm hne) (by omega) hij.symm
     obtain ⟨w₁, w₂, w₃, ⟨h1, h2, h3⟩⟩ := walk_split_two w i.1 j.1 (by omega) (by omega)
     let w_mid : G.Walk (w.getVert i.1) (w.getVert i.1) := w₂.copy rfl hij.symm
     let w_rest : G.Walk v v := w₁.append (w₃.copy hij.symm rfl)
