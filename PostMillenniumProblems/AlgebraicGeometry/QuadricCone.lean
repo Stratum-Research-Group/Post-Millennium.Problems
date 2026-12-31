@@ -6,6 +6,7 @@ Authors: Nicholas Charles Mynhardt
 import PostMillenniumProblems.AlgebraicGeometry.RegularInCodimOne
 import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
+import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.RingTheory.Algebraic.Basic
 
 /-!
@@ -1745,5 +1746,15 @@ theorem coneT_sq :
   unfold coneT
   rw [div_pow, ← map_pow, h_eq, map_mul]
   field_simp [hx_ne]
+
+/-- `ℚ`-algebra homomorphism from `LaurentPolynomial (Polynomial ℚ)` into
+`FractionRing QuadricCone`, sending `X ↦ coneT` and `T 1 ↦ coneX`. -/
+noncomputable def laurentToFrac :
+    LaurentPolynomial (Polynomial ℚ) →ₐ[ℚ] FractionRing QuadricCone :=
+  (LaurentPolynomial.aeval
+    (Polynomial.aeval coneT : Polynomial ℚ →ₐ[ℚ] FractionRing QuadricCone)
+    (Units.mk0 (algebraMap QuadricCone (FractionRing QuadricCone) coneX)
+      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero))))
 
 end AlgebraicGeometry.AlgebraicCycle
