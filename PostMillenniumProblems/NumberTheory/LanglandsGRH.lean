@@ -54,4 +54,26 @@ lemma critical_line_symm {s : ℂ} (hs : s.re = 1 / 2) : (1 - s).re = 1 / 2 := b
   simp [hs]
   norm_num
 
+/-- The critical strip $0 < \operatorname{Re}(s) < 1$ is preserved under $s \mapsto 1 - s$. -/
+lemma critical_strip_symm {s : ℂ} :
+    (0 < s.re ∧ s.re < 1) ↔ (0 < (1 - s).re ∧ (1 - s).re < 1) := by
+  simp only [Complex.sub_re, Complex.one_re]
+  constructor <;> rintro ⟨h0, h1⟩ <;> exact ⟨by linarith, by linarith⟩
+
+/-- If $L(\pi, s) = 0 \iff L(\tilde{\pi}, 1 - s) = 0$ (functional equation), then GRH at $s$
+is equivalent to GRH at $1 - s$. -/
+lemma grh_functional_eq_iff {L : LanglandsModel} {π π_dual : L.AutomorphicRep}
+    (h_feq : ∀ s : ℂ, L.automorphicL π s = 0 ↔ L.automorphicL π_dual (1 - s) = 0)
+    (s : ℂ) :
+    (L.automorphicL π s = 0 → 0 < s.re → s.re < 1 → s.re = 1 / 2) ↔
+    (L.automorphicL π_dual (1 - s) = 0 → 0 < (1 - s).re → (1 - s).re < 1 → (1 - s).re = 1 / 2) := by
+  rw [h_feq s]
+  constructor <;> intro h hz h0 h1
+  · obtain ⟨h0', h1'⟩ := critical_strip_symm.mpr ⟨h0, h1⟩
+    exact critical_line_symm (h hz h0' h1')
+  · obtain ⟨h0', h1'⟩ := critical_strip_symm.mp ⟨h0, h1⟩
+    have h' := h hz h0' h1'
+    simp only [Complex.sub_re, Complex.one_re] at h'
+    linarith
+
 end PostMillenniumProblems.NumberTheory
