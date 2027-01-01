@@ -412,6 +412,19 @@ noncomputable def initCellCircuit (tm : FinTM2) [∀ k, Fintype (tm.Γ k)]
   else
     blankCellCircuit (tm.Γ k) n
 
+/-- Initial stack circuit for stack `k`, folding `initCellCircuit` over `pos : Fin W`. -/
+noncomputable def initStackCircuit (tm : FinTM2) [∀ k, Fintype (tm.Γ k)]
+    (inputAlpha : tm.Γ tm.k₀ ≃ Bool) (n W : ℕ) (k : tm.K) :
+    Circuit n (W * Fintype.card (Option (tm.Γ k))) :=
+  match W with
+  | 0 => (Nat.zero_mul _).symm ▸ .nil
+  | W' + 1 =>
+    let rest := initStackCircuit tm inputAlpha n W' k
+    let cell := initCellCircuit tm inputAlpha n (W' + 1) k ⟨W', Nat.lt_succ_self W'⟩
+    have hmul : W' * Fintype.card (Option (tm.Γ k)) + Fintype.card (Option (tm.Γ k)) =
+        (W' + 1) * Fintype.card (Option (tm.Γ k)) := by ring
+    hmul ▸ rest.append cell
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
