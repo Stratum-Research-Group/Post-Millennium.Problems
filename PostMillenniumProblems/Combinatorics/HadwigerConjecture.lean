@@ -354,7 +354,7 @@ theorem no_odd_cycle_of_two_colorable {W : Type*} {G : SimpleGraph W}
       have ihk := ih hk'
       have hadj : G.Adj (f ⟨k, hk'⟩) (f ⟨k + 1, hk⟩) := by
         have h_eq : (⟨k, hk'⟩ : Fin (2 * n + 1)) + 1 = ⟨k + 1, hk⟩ := Fin.ext (by
-          simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+          simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
             Nat.mod_eq_of_lt hk])
         rw [← h_eq]
         exact hf_adj ⟨k, hk'⟩
@@ -366,7 +366,7 @@ theorem no_odd_cycle_of_two_colorable {W : Type*} {G : SimpleGraph W}
   have h_last := h_parity (2 * n) (by omega)
   have h_adj_last : G.Adj (f ⟨2 * n, by omega⟩) (f 0) := by
     have h_eq : (⟨2 * n, by omega⟩ : Fin (2 * n + 1)) + 1 = 0 := Fin.ext (by
-      simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)])
+      simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)])
     rw [← h_eq]
     exact hf_adj ⟨2 * n, by omega⟩
   have hne := hc _ _ h_adj_last
@@ -416,9 +416,9 @@ theorem isBipartite_iff_odd_cycle_free {W : Type*} (G : SimpleGraph W) :
       }⟩
       simp only [cycleGraph] at hij
       rcases hij with h1 | h1
-      · have : i = j + 1 := by rw [← h1]; simp [add_comm]
+      · have : i = j + 1 := by rw [← h1]; simp
         subst this; exact (hf_adj j).symm
-      · have : j = i + 1 := by rw [← h1]; simp [add_comm]
+      · have : j = i + 1 := by rw [← h1]; simp
         subst this; exact hf_adj i
 
 end PostMillenniumProblems.Combinatorics
