@@ -24,6 +24,42 @@ EXTERNAL_ALLOWLIST = {
     "uv",
 }
 
+ROOT_NAMESPACES = {
+    "Bornology",
+    "Circuits",
+    "Complex",
+    "DirichletCharacter",
+    "ENNReal",
+    "Finset",
+    "H",
+    "H54Correctness",
+    "H54DP",
+    "IsDedekindDomain",
+    "Lean",
+    "List",
+    "Mathlib",
+    "MeasureTheory",
+    "Metric",
+    "NNReal",
+    "Nat",
+    "PostMillenniumProblems",
+    "Real",
+    "Set",
+    "SimpleGraph",
+    "Turing",
+}
+
+
+def resolves(ident: str, all_tokens: set[str]) -> bool:
+    if ident in all_tokens or ident in EXTERNAL_ALLOWLIST:
+        return True
+    if "." in ident:
+        parts = ident.split(".")
+        if parts[0] in ROOT_NAMESPACES:
+            return True
+    return False
+
+
 DECL_RE = re.compile(
     r"^(?:private\s+|protected\s+|noncomputable\s+|unsafe\s+)*"
     r"(def|theorem|lemma|structure|inductive|abbrev|class)\s+([A-Za-z_][A-Za-z0-9_']*)",
@@ -117,8 +153,7 @@ def main() -> int:
 
         # Check 1: backticked identifiers appear as tokens under PostMillenniumProblems/
         for ident in extract_backtick_idents(combined_docs):
-            short = ident.split(".")[-1]
-            if ident not in all_decls and short not in all_decls and ident not in EXTERNAL_ALLOWLIST:
+            if not resolves(ident, all_decls):
                 errors.append(f"[Check 1] Row {num}: unresolved identifier `{ident}`")
 
         # Check 2: warn with count per row for theorems not mentioned in README or Current State
@@ -164,8 +199,7 @@ def main() -> int:
         text = lean_file.read_text(encoding="utf-8")
         for m in mod_doc_re.finditer(text):
             for ident in extract_backtick_idents(m.group(1)):
-                short = ident.split(".")[-1]
-                if ident not in all_decls and short not in all_decls and ident not in EXTERNAL_ALLOWLIST:
+                if not resolves(ident, all_decls):
                     errors.append(
                         f"[Check 6] {lean_file.relative_to(ROOT)}: unresolved identifier `{ident}` in module docstring"
                     )

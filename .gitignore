@@ -1,4 +1,6 @@
-.lake/
+.lake
+__pycache__/
+*.pyc/
 build/
 lake-packages/
 *.olean
