@@ -2857,6 +2857,44 @@ theorem runAlg2_eq_mathD (pIdx : ℕ) (hp : pIdx < 52) :
         exact stepColumn_getD s (by omega) _ hval rIdx hr
   exact (hdp 51 le_rfl).2 50 (by omega) pIdx hp
 
+private lemma list_sum_eq_sum_getD (xs : List ℕ) (hxs : xs.length = 52) :
+    xs.sum = ((List.range 52).map (fun i => xs.getD i 0)).sum := by
+  refine congrArg List.sum (List.ext_getElem (by simp [hxs]) fun i hi1 hi2 => ?_)
+  rw [List.getElem_map, List.getElem_range, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem (by omega : i < xs.length), Option.getD_some]
+
+private lemma runAlg2_length : runAlg2.length = 52 := by
+  have hlen : ∀ k, ((List.range k).foldl (fun dp t => dp ++ [stepColumn t dp]) []).length = k := by
+    intro k; induction k with
+    | zero => simp
+    | succ k ih => rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]; simp [ih]
+  have hlast : ∀ k, (((List.range (k + 1)).foldl (fun dp t => dp ++ [stepColumn t dp]) []).getD k []).length = 52 := by
+    intro k
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [hlen k]),
+      hlen k, Nat.sub_self, List.getElem?_cons_zero, Option.getD_some]
+    exact stepColumn_length k _
+  exact hlast 50
+
+/-- `H54DP.runAlg2` sums to `2 ^ 130` (proving `H54DP.lean:136` without `decide`). -/
+theorem runAlg2_sum_eq : runAlg2.foldl (· + ·) 0 = 2 ^ 130 := by
+  have hgen : ∀ (xs : List ℕ), xs.length = 52 →
+      (∀ pIdx < 52, xs.getD pIdx 0 = mathD 50 (allPartitions.getD pIdx [])) →
+      xs.foldl (· + ·) 0 = 2 ^ 130 := by
+    intro xs hlen hval
+    have hfold : xs.foldl (· + ·) 0 = xs.sum := by
+      have h : ∀ (ys : List ℕ) (a : ℕ), ys.foldl (· + ·) a = a + ys.sum := by
+        intro ys; induction ys with
+        | nil => intro a; simp
+        | cons y t ih => intro a; simp only [List.foldl_cons, List.sum_cons, ih]; omega
+      exact (h xs 0).trans (zero_add _)
+    rw [hfold, list_sum_eq_sum_getD xs hlen, sum_map_range]
+    have h1 : ∑ pIdx ∈ Finset.range 52, xs.getD pIdx 0 =
+        ∑ pIdx ∈ Finset.range 52, mathD 50 (allPartitions.getD pIdx []) :=
+      Finset.sum_congr rfl fun pIdx hp => hval pIdx (Finset.mem_range.mp hp)
+    rw [h1, ← sum_allPartitions_toFinset (mathD 50), mathD_sum_eq 50, prefixEdges_card_50]
+  exact hgen runAlg2 runAlg2_length runAlg2_eq_mathD
+
 end Bridge
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
