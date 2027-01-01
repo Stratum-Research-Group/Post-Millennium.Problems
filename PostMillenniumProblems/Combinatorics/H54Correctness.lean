@@ -3431,6 +3431,213 @@ theorem glueConnected_eq_true_iff (p1 p2 : RGS) (targetIsPlus : Bool) :
       | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
     exact hmain 3 tgt hrel
 
+private def h54Posts : Finset (Fin 54) := {51, 52, 53}
+
+private def layerEdges (S : Finset (Bool × H54.edgeSet)) (b : Bool) : Finset (Sym2 (Fin 54)) :=
+  (S.filter (fun p => p.1 = b)).image (fun p => p.2.1)
+
+private def glueVertex : Fin 7 → Fin 54 × Bool
+  | 0 => (51, false)
+  | 1 => (52, false)
+  | 2 => (53, false)
+  | 3 => (0, false)
+  | 4 => (50, false)
+  | 5 => (0, true)
+  | 6 => (50, true)
+
+private noncomputable def h54FixedPostGraph (S : Finset (Bool × H54.edgeSet)) :
+    SimpleGraph (Fin 54 × Bool) :=
+  letI := Classical.propDecidable
+  SimpleGraph.fromEdgeSet
+    ({e | ∃ p₀ ∈ S, ∃ (u v : Fin 54), p₀.2.1 = s(u, v) ∧ e = s((u, p₀.1), (v, p₀.1))} ∪
+     {e | ∃ v ∈ h54Posts, e = s((v, false), (v, true))})
+
+private lemma lift_layer_reachable (S : Finset (Bool × H54.edgeSet)) (b : Bool) {u v : Fin 54}
+    (h : (SimpleGraph.fromEdgeSet (layerEdges S b : Set (Sym2 (Fin 54)))).Reachable u v) :
+    (h54FixedPostGraph S).Reachable (u, b) (v, b) := by
+  rcases h with ⟨w⟩
+  induction w with
+  | nil => exact SimpleGraph.Reachable.refl _
+  | @cons x y z hxy _ ih =>
+    refine SimpleGraph.Reachable.trans (SimpleGraph.Adj.reachable ?_) ih
+    rw [SimpleGraph.fromEdgeSet_adj] at hxy
+    unfold h54FixedPostGraph; rw [SimpleGraph.fromEdgeSet_adj]
+    rcases hxy with ⟨hmem, hne⟩
+    refine ⟨Or.inl ?_, fun heq => hne (Prod.ext_iff.mp heq).1⟩
+    rcases Finset.mem_image.mp hmem with ⟨p₀, hp₀, hp₀_eq⟩
+    rcases Finset.mem_filter.mp hp₀ with ⟨hp₀S, hp₀b⟩
+    exact ⟨p₀, hp₀S, x, y, hp₀_eq, by simp [hp₀b]⟩
+
+private lemma post_adj (S : Finset (Bool × H54.edgeSet)) {v : Fin 54} (hv : v ∈ h54Posts) :
+    (h54FixedPostGraph S).Adj (v, false) (v, true) := by
+  unfold h54FixedPostGraph; rw [SimpleGraph.fromEdgeSet_adj]
+  exact ⟨Or.inr ⟨v, hv, rfl⟩, by simp⟩
+
+private lemma glueRel_imp_reachable (S : Finset (Bool × H54.edgeSet)) (a b : Fin 7)
+    (h : glueRel (inducedPartition (layerEdges S false)) (inducedPartition (layerEdges S true)) a b) :
+    (h54FixedPostGraph S).Reachable (glueVertex a) (glueVertex b) := by
+  induction h with
+  | rel x y hxy =>
+    rcases hxy with ⟨i, j, hx, hy, hp1⟩ | ⟨i, j, hx, hy, hp2⟩
+    · have hreach : (SimpleGraph.fromEdgeSet (layerEdges S false : Set (Sym2 (Fin 54)))).Reachable
+          (terminalIdx i) (terminalIdx j) :=
+        (inducedPartition_getD_eq_iff (layerEdges S false) i j).mp hp1
+      have hlift := lift_layer_reachable S false hreach
+      have hgv : ∀ (z : Fin 7) (k : Fin 5), z.val = k.val → glueVertex z = (terminalIdx k, false) := by
+        intro z k hzk; fin_cases k <;> fin_cases z <;> simp_all [glueVertex, terminalIdx]
+      rw [hgv x i hx, hgv y j hy]
+      exact hlift
+    · have hreach : (SimpleGraph.fromEdgeSet (layerEdges S true : Set (Sym2 (Fin 54)))).Reachable
+          (terminalIdx i) (terminalIdx j) :=
+        (inducedPartition_getD_eq_iff (layerEdges S true) i j).mp hp2
+      have hlift := lift_layer_reachable S true hreach
+      have hgv : ∀ (z : Fin 7) (k : Fin 5), z.val = glueMap2 k.val →
+          (h54FixedPostGraph S).Reachable (glueVertex z) (terminalIdx k, true) := by
+        intro z k hzk
+        fin_cases k <;> fin_cases z <;> simp_all [glueMap2, glueVertex, terminalIdx] <;>
+          first | exact (post_adj S (by simp [h54Posts])).reachable | exact SimpleGraph.Reachable.refl _
+      exact (hgv x i hx).trans (hlift.trans (hgv y j hy).symm)
+  | refl _ => exact SimpleGraph.Reachable.refl _
+  | symm _ _ _ ih => exact ih.symm
+  | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
+
+private lemma reachable_imp_glueRel (S : Finset (Bool × H54.edgeSet)) (targetIsPlus : Bool)
+    (h : (h54FixedPostGraph S).Reachable (0, false) (50, if targetIsPlus then false else true)) :
+    glueRel (inducedPartition (layerEdges S false)) (inducedPartition (layerEdges S true))
+      3 ⟨if targetIsPlus then 4 else 6, by cases targetIsPlus <;> decide⟩ := by
+  set p1 := inducedPartition (layerEdges S false)
+  set p2 := inducedPartition (layerEdges S true)
+  have hinv : ∀ v : Fin 54 × Bool, (h54FixedPostGraph S).Reachable (0, false) v →
+      (v.2 = false → ∃ k : Fin 5, glueRel p1 p2 3 ⟨k.val, by omega⟩ ∧
+        (SimpleGraph.fromEdgeSet (layerEdges S false : Set (Sym2 (Fin 54)))).Reachable (terminalIdx k) v.1) ∧
+      (v.2 = true → ∃ k : Fin 5, glueRel p1 p2 3 ⟨glueMap2 k.val, glueMap2_lt_seven k.val k.isLt⟩ ∧
+        (SimpleGraph.fromEdgeSet (layerEdges S true : Set (Sym2 (Fin 54)))).Reachable (terminalIdx k) v.1) := by
+    intro v hv
+    rw [SimpleGraph.reachable_iff_reflTransGen] at hv
+    induction hv using Relation.ReflTransGen.rec with
+    | refl =>
+      constructor
+      · intro _; exact ⟨3, Relation.EqvGen.refl _, SimpleGraph.Reachable.refl _⟩
+      · intro hfalse; simp at hfalse
+    | @tail b c _ hbc ih =>
+      unfold h54FixedPostGraph at hbc
+      rw [SimpleGraph.fromEdgeSet_adj] at hbc
+      rcases hbc with ⟨hmem, _⟩
+      rcases hmem with ⟨p₀, hp₀S, u, w, hp₀_eq, h_edge⟩ | ⟨t, ht, h_edge⟩
+      · -- Horizontal edge on layer p₀.1
+        have hlayer : (b = (u, p₀.1) ∧ c = (w, p₀.1)) ∨ (b = (w, p₀.1) ∧ c = (u, p₀.1)) := by
+          simpa [Sym2.eq_iff] using h_edge
+        have hadj : ∀ x y : Fin 54, s(x, y) = p₀.2.1 → x ≠ y →
+            (SimpleGraph.fromEdgeSet (layerEdges S p₀.1 : Set (Sym2 (Fin 54)))).Adj x y := by
+          intro x y hxy hne
+          rw [SimpleGraph.fromEdgeSet_adj]
+          refine ⟨Finset.mem_image.mpr ⟨p₀, Finset.mem_filter.mpr ⟨hp₀S, rfl⟩, hxy.symm⟩, hne⟩
+        have hne_uw : u ≠ w := by
+          intro heq; subst heq
+          have := p₀.2.2; rw [hp₀_eq] at this; exact H54.loopless.irrefl u this
+        rcases hlayer with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · have hadj_uw := hadj u w hp₀_eq.symm hne_uw
+          cases hp0b : p₀.1
+          · simp only [hp0b] at ih hadj_uw ⊢
+            constructor
+            · intro _
+              rcases ih.1 trivial with ⟨k, hk, hreach⟩
+              exact ⟨k, hk, hreach.trans hadj_uw.reachable⟩
+            · intro hfalse; simp at hfalse
+          · simp only [hp0b] at ih hadj_uw ⊢
+            constructor
+            · intro hfalse; simp at hfalse
+            · intro _
+              rcases ih.2 trivial with ⟨k, hk, hreach⟩
+              exact ⟨k, hk, hreach.trans hadj_uw.reachable⟩
+        · have hadj_wu := hadj w u (Sym2.eq_swap.trans hp₀_eq.symm) hne_uw.symm
+          cases hp0b : p₀.1
+          · simp only [hp0b] at ih hadj_wu ⊢
+            constructor
+            · intro _
+              rcases ih.1 trivial with ⟨k, hk, hreach⟩
+              exact ⟨k, hk, hreach.trans hadj_wu.reachable⟩
+            · intro hfalse; simp at hfalse
+          · simp only [hp0b] at ih hadj_wu ⊢
+            constructor
+            · intro hfalse; simp at hfalse
+            · intro _
+              rcases ih.2 trivial with ⟨k, hk, hreach⟩
+              exact ⟨k, hk, hreach.trans hadj_wu.reachable⟩
+      · -- Post edge between (t, false) and (t, true) for t ∈ {51, 52, 53}
+        have ht_idx : ∃ k' : Fin 5, k'.val < 3 ∧ terminalIdx k' = t := by
+          simp only [h54Posts, Finset.mem_insert, Finset.mem_singleton] at ht
+          rcases ht with rfl | rfl | rfl
+          · exact ⟨0, by decide, rfl⟩
+          · exact ⟨1, by decide, rfl⟩
+          · exact ⟨2, by decide, rfl⟩
+        rcases ht_idx with ⟨k', hk'3, rfl⟩
+        have hpost : (b = (terminalIdx k', false) ∧ c = (terminalIdx k', true)) ∨
+            (b = (terminalIdx k', true) ∧ c = (terminalIdx k', false)) := by
+          simpa [Sym2.eq_iff] using h_edge
+        have hgm : glueMap2 k'.val = k'.val := by
+          rcases (by omega : k'.val = 0 ∨ k'.val = 1 ∨ k'.val = 2) with h | h | h <;>
+            simp [glueMap2, h]
+        have hfin : (⟨glueMap2 k'.val, glueMap2_lt_seven k'.val k'.isLt⟩ : Fin 7) =
+            ⟨k'.val, by omega⟩ := Fin.ext hgm
+        rcases hpost with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · constructor
+          · intro hfalse; simp at hfalse
+          · intro _
+            rcases ih.1 rfl with ⟨k, hk, hreach⟩
+            have hp1_eq : p1.getD k.val 0 = p1.getD k'.val 0 :=
+              (inducedPartition_getD_eq_iff (layerEdges S false) k k').mpr hreach
+            have hstep : glueRel p1 p2 ⟨k.val, by omega⟩ ⟨k'.val, by omega⟩ :=
+              Relation.EqvGen.rel _ _ (Or.inl ⟨k, k', rfl, rfl, hp1_eq⟩)
+            refine ⟨k', ?_, SimpleGraph.Reachable.refl _⟩
+            rw [hfin]
+            exact Relation.EqvGen.trans _ _ _ hk hstep
+        · constructor
+          · intro _
+            rcases ih.2 rfl with ⟨k, hk, hreach⟩
+            have hp2_eq : p2.getD k.val 0 = p2.getD k'.val 0 :=
+              (inducedPartition_getD_eq_iff (layerEdges S true) k k').mpr hreach
+            have hstep : glueRel p1 p2 ⟨glueMap2 k.val, glueMap2_lt_seven k.val k.isLt⟩
+                ⟨glueMap2 k'.val, glueMap2_lt_seven k'.val k'.isLt⟩ :=
+              Relation.EqvGen.rel _ _ (Or.inr ⟨k, k', rfl, rfl, hp2_eq⟩)
+            refine ⟨k', ?_, SimpleGraph.Reachable.refl _⟩
+            rw [← hfin]
+            exact Relation.EqvGen.trans _ _ _ hk hstep
+          · intro hfalse; simp at hfalse
+  rcases hinv _ h with ⟨hf, ht⟩
+  cases targetIsPlus
+  · rcases ht rfl with ⟨k, hk, hreach⟩
+    have hp2_eq : p2.getD k.val 0 = p2.getD 4 0 :=
+      (inducedPartition_getD_eq_iff (layerEdges S true) k 4).mpr hreach
+    have hstep : glueRel p1 p2 ⟨glueMap2 k.val, glueMap2_lt_seven k.val k.isLt⟩
+        ⟨6, by decide⟩ :=
+      Relation.EqvGen.rel _ _ (Or.inr ⟨k, 4, rfl, rfl, hp2_eq⟩)
+    exact Relation.EqvGen.trans _ _ _ hk hstep
+  · rcases hf rfl with ⟨k, hk, hreach⟩
+    have hp1_eq : p1.getD k.val 0 = p1.getD 4 0 :=
+      (inducedPartition_getD_eq_iff (layerEdges S false) k 4).mpr hreach
+    have hstep : glueRel p1 p2 ⟨k.val, by omega⟩ ⟨4, by decide⟩ :=
+      Relation.EqvGen.rel _ _ (Or.inl ⟨k, 4, rfl, rfl, hp1_eq⟩)
+    exact Relation.EqvGen.trans _ _ _ hk hstep
+
+/-- Two-layer reachability in `h54FixedPostGraph S` between `(0, false)` and `(50, ±)`
+is equivalent to `glueConnected` on the induced layer partitions. -/
+theorem h54FixedPostGraph_reachable_iff_glueConnected (S : Finset (Bool × H54.edgeSet))
+    (targetIsPlus : Bool) :
+    (h54FixedPostGraph S).Reachable (0, false) (50, if targetIsPlus then false else true) ↔
+      glueConnected (inducedPartition (layerEdges S false))
+        (inducedPartition (layerEdges S true)) targetIsPlus = true := by
+  constructor
+  · intro h
+    exact (glueConnected_eq_true_iff _ _ targetIsPlus).mpr (reachable_imp_glueRel S targetIsPlus h)
+  · intro h
+    have hrel := (glueConnected_eq_true_iff _ _ targetIsPlus).mp h
+    have hreach := glueRel_imp_reachable S 3
+      ⟨if targetIsPlus then 4 else 6, by cases targetIsPlus <;> decide⟩ hrel
+    cases targetIsPlus
+    · simpa [glueVertex] using hreach
+    · simpa [glueVertex] using hreach
+
 end GapBridge
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
