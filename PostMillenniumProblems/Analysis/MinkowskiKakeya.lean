@@ -23,24 +23,37 @@ namespace PostMillenniumProblems.Analysis
 open scoped ENNReal NNReal
 open MeasureTheory Filter Topology
 
-/-- Lower Minkowski (box-counting) dimension of `K ⊆ ℝ^n`, defined via the
-Lebesgue volume of its `δ`-thickening `Metric.thickening δ K`. -/
-noncomputable def lowerMinkowskiDim (n : ℕ) (K : Set (Fin n → ℝ)) : ℝ≥0∞ :=
+/-- Lower Minkowski (box-counting) dimension of a bounded set `K ⊆ ℝ^n`, defined via
+the Lebesgue volume of its `δ`-thickening `Metric.thickening δ K`. -/
+noncomputable def lowerMinkowskiDimBounded (n : ℕ) (K : Set (Fin n → ℝ)) : ℝ≥0∞ :=
   ⨆ (d : ℝ≥0) (_ : ∃ c > (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
       ENNReal.ofReal (c * δ ^ ((n : ℝ) - d)) ≤ volume (Metric.thickening δ K)), (d : ℝ≥0∞)
 
-/-- **Logarithmic neighbourhood bridge:** if the `δ`-thickening of `K ⊆ ℝ^2` has
-Lebesgue measure at least `c / log (1 / δ)` as `δ → 0⁺` (for some `c > 0`), then
+/-- Lower Minkowski (box-counting) dimension of `K ⊆ ℝ^n`, defined as the supremum
+over `R : ℕ` of `lowerMinkowskiDimBounded n (K ∩ Metric.ball 0 R)` so that it is
+well-behaved on unbounded sets as well. -/
+noncomputable def lowerMinkowskiDim (n : ℕ) (K : Set (Fin n → ℝ)) : ℝ≥0∞ :=
+  ⨆ R : ℕ, lowerMinkowskiDimBounded n (K ∩ Metric.ball 0 R)
+
+/-- **Logarithmic neighbourhood bridge:** if a bounded set `K ⊆ ℝ^2` has `δ`-thickening
+of Lebesgue measure at least `c / log (1 / δ)` as `δ → 0⁺` (for some `c > 0`), then
 `2 ≤ lowerMinkowskiDim 2 K`. -/
 theorem lowerMinkowskiDim_ge_two_of_log_bound (K : Set (Fin 2 → ℝ))
+    (hK_bdd : Bornology.IsBounded K)
     (hlog : ∃ c > (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
       ENNReal.ofReal (c / Real.log (1 / δ)) ≤ volume (Metric.thickening δ K)) :
     (2 : ℝ≥0∞) ≤ lowerMinkowskiDim 2 K := by
+  obtain ⟨R₀, hR₀⟩ := hK_bdd.subset_ball 0
+  obtain ⟨R, hR⟩ := exists_nat_gt R₀
+  have hK_eq : K ∩ Metric.ball (0 : Fin 2 → ℝ) R = K :=
+    Set.inter_eq_left.mpr (hR₀.trans (Metric.ball_subset_ball hR.le))
+  refine le_trans ?_ (le_iSup (fun R : ℕ => lowerMinkowskiDimBounded 2 (K ∩ Metric.ball 0 R)) R)
+  rw [hK_eq]
   obtain ⟨c, hc_pos, hc_ev⟩ := hlog
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
   by_cases h2 : (2 : ℝ≥0∞) ≤ ε
   · exact h2.trans le_add_self
-  · have h_lt : ∀ d : ℝ≥0, (d : ℝ) < 2 → (d : ℝ≥0∞) ≤ lowerMinkowskiDim 2 K := by
+  · have h_lt : ∀ d : ℝ≥0, (d : ℝ) < 2 → (d : ℝ≥0∞) ≤ lowerMinkowskiDimBounded 2 K := by
       intro d hd
       have h_exp : 0 < (2 : ℝ) - d := sub_pos.mpr hd
       have h_o : Real.log =o[atTop] fun x : ℝ => x ^ ((2 : ℝ) - d) :=
