@@ -1,7 +1,11 @@
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Topology.MetricSpace.Thickening
 import PostMillenniumProblems.Analysis.Kakeya
 
@@ -412,5 +416,236 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
           linarith [Real.two_le_pi]
         positivity
     _ = (1 + 36 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by ring
+
+/-! ### Step 3 & Step 5: Explicit direction grid and harmonic angular sum -/
+
+/-- Unit vector at angle `θ`. -/
+noncomputable def dirVec (θ : ℝ) : Fin 2 → ℝ :=
+  ![Real.cos θ, Real.sin θ]
+
+lemma dirVec_unit (θ : ℝ) : dirVec θ 0 ^ 2 + dirVec θ 1 ^ 2 = 1 := by
+  simp only [dirVec, Matrix.cons_val_zero, Matrix.cons_val_one]
+  exact Real.cos_sq_add_sin_sq θ
+
+lemma det2_dirVec (θ₁ θ₂ : ℝ) : det2 (dirVec θ₁) (dirVec θ₂) = Real.sin (θ₂ - θ₁) := by
+  simp only [det2, dirVec, Matrix.cons_val_zero, Matrix.cons_val_one, Real.sin_sub]
+  ring
+
+/-- Number of grid directions in `[0, π)` at spacing `δ / 2`. -/
+noncomputable def gridN (δ : ℝ) : ℕ :=
+  Nat.floor (2 * Real.pi / δ)
+
+lemma gridN_pos {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) : 0 < gridN δ := by
+  rw [gridN, Nat.floor_pos]
+  rw [le_div_iff₀ hδ0]
+  linarith [Real.two_le_pi]
+
+lemma gridN_ge {δ : ℝ} (_hδ0 : 0 < δ) : 2 * Real.pi / δ - 1 < (gridN δ : ℝ) :=
+  Nat.sub_one_lt_floor _
+
+lemma gridN_le {δ : ℝ} (hδ0 : 0 < δ) : (gridN δ : ℝ) ≤ 2 * Real.pi / δ :=
+  Nat.floor_le (by positivity)
+
+/-- Explicit grid of unit directions in `[0, π)` at angular spacing `δ / 2`. -/
+noncomputable def gridDir (δ : ℝ) (i : Fin (gridN δ)) : Fin 2 → ℝ :=
+  dirVec ((i : ℝ) * (δ / 2))
+
+lemma gridDir_unit (δ : ℝ) (i : Fin (gridN δ)) :
+    gridDir δ i 0 ^ 2 + gridDir δ i 1 ^ 2 = 1 :=
+  dirVec_unit _
+
+lemma gridDir_det_ge {δ : ℝ} (hδ0 : 0 < δ) (i j : Fin (gridN δ)) (hij : i ≠ j) :
+    ((min ((i.1 : ℤ) - j.1).natAbs (gridN δ - ((i.1 : ℤ) - j.1).natAbs) : ℕ) : ℝ) * δ / Real.pi ≤
+      |det2 (gridDir δ i) (gridDir δ j)| := by
+  rw [gridDir, gridDir, det2_dirVec]
+  set k : ℕ := ((i.1 : ℤ) - j.1).natAbs
+  have hk_pos : 1 ≤ k := by
+    rw [Nat.succ_le_iff, Int.natAbs_pos]
+    intro h
+    exact hij (Fin.ext (by omega))
+  have hk_lt : k < gridN δ := by
+    have hi : i.1 < gridN δ := i.2
+    have hj : j.1 < gridN δ := j.2
+    omega
+  have h_sin_abs : |Real.sin ((j : ℝ) * (δ / 2) - (i : ℝ) * (δ / 2))| =
+      Real.sin ((k : ℝ) * (δ / 2)) := by
+    have hk_eq : (k : ℝ) * (δ / 2) = |((j : ℝ) - (i : ℝ)) * (δ / 2)| := by
+      have hsub : ((j : ℝ) - (i : ℝ)) = -(((i.1 : ℤ) - j.1 : ℤ) : ℝ) := by push_cast; ring
+      rw [abs_mul, abs_of_pos (by linarith : 0 < δ / 2), hsub, abs_neg,
+        ← Int.cast_abs, Int.abs_eq_natAbs]
+      rfl
+    have h_le_pi : (k : ℝ) * (δ / 2) ≤ Real.pi := by
+      have hN : (gridN δ : ℝ) ≤ 2 * Real.pi / δ := gridN_le hδ0
+      have hk' : (k : ℝ) ≤ gridN δ := Nat.cast_le.mpr hk_lt.le
+      calc (k : ℝ) * (δ / 2) ≤ (gridN δ : ℝ) * (δ / 2) := by gcongr
+        _ ≤ (2 * Real.pi / δ) * (δ / 2) := by gcongr
+        _ = Real.pi := by field_simp
+    have h_nonneg : 0 ≤ Real.sin ((k : ℝ) * (δ / 2)) :=
+      Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) h_le_pi
+    rcases le_total (i : ℝ) (j : ℝ) with hij' | hji'
+    · have h_eq : (j : ℝ) * (δ / 2) - (i : ℝ) * (δ / 2) = (k : ℝ) * (δ / 2) := by
+        rw [← sub_mul, hk_eq, abs_of_nonneg (by nlinarith)]
+      rw [h_eq, abs_of_nonneg h_nonneg]
+    · have h_eq : (j : ℝ) * (δ / 2) - (i : ℝ) * (δ / 2) = -((k : ℝ) * (δ / 2)) := by
+        rw [← sub_mul, hk_eq, abs_of_nonpos (by nlinarith)]
+        ring
+      rw [h_eq, Real.sin_neg, abs_neg, abs_of_nonneg h_nonneg]
+  rw [h_sin_abs]
+  by_cases h_half : (k : ℝ) * (δ / 2) ≤ Real.pi / 2
+  · have hsin := Real.mul_le_sin (by positivity) h_half
+    have hmin : ((min k (gridN δ - k) : ℕ) : ℝ) ≤ k := Nat.cast_le.mpr (min_le_left k (gridN δ - k))
+    calc ((min k (gridN δ - k) : ℕ) : ℝ) * δ / Real.pi
+        ≤ (k : ℝ) * δ / Real.pi := by gcongr
+      _ = 2 / Real.pi * ((k : ℝ) * (δ / 2)) := by ring
+      _ ≤ Real.sin ((k : ℝ) * (δ / 2)) := hsin
+  · push Not at h_half
+    have hN : (gridN δ : ℝ) * (δ / 2) ≤ Real.pi := by
+      have := gridN_le hδ0
+      calc (gridN δ : ℝ) * (δ / 2) ≤ (2 * Real.pi / δ) * (δ / 2) := by gcongr
+        _ = Real.pi := by field_simp
+    have h_pi_sub : 0 ≤ Real.pi - (k : ℝ) * (δ / 2) := by
+      have hk' : (k : ℝ) ≤ gridN δ := by exact_mod_cast hk_lt.le
+      linarith [show (k : ℝ) * (δ / 2) ≤ (gridN δ : ℝ) * (δ / 2) by gcongr]
+    have h_pi_half : Real.pi - (k : ℝ) * (δ / 2) ≤ Real.pi / 2 := by linarith
+    have hsin := Real.mul_le_sin h_pi_sub h_pi_half
+    rw [Real.sin_pi_sub] at hsin
+    have hm_le : ((gridN δ - k : ℕ) : ℝ) * (δ / 2) ≤ Real.pi - (k : ℝ) * (δ / 2) := by
+      rw [Nat.cast_sub hk_lt.le]
+      linarith
+    have hmin : ((min k (gridN δ - k) : ℕ) : ℝ) ≤ (gridN δ - k : ℕ) :=
+      Nat.cast_le.mpr (min_le_right k (gridN δ - k))
+    calc ((min k (gridN δ - k) : ℕ) : ℝ) * δ / Real.pi
+        ≤ ((gridN δ - k : ℕ) : ℝ) * δ / Real.pi := by gcongr
+      _ = 2 / Real.pi * (((gridN δ - k : ℕ) : ℝ) * (δ / 2)) := by ring
+      _ ≤ 2 / Real.pi * (Real.pi - (k : ℝ) * (δ / 2)) := by gcongr
+      _ ≤ Real.sin ((k : ℝ) * (δ / 2)) := hsin
+
+lemma gridDir_det_ne_zero {δ : ℝ} (hδ0 : 0 < δ) (i j : Fin (gridN δ)) (hij : i ≠ j) :
+    det2 (gridDir δ i) (gridDir δ j) ≠ 0 := by
+  have hge := gridDir_det_ge hδ0 i j hij
+  set k := ((i.1 : ℤ) - j.1).natAbs
+  have hk_pos : 0 < k := Int.natAbs_pos.mpr (fun h => hij (Fin.ext (by omega)))
+  have hk_lt : k < gridN δ := by
+    have hi : i.1 < gridN δ := i.2
+    have hj : j.1 < gridN δ := j.2
+    omega
+  have hmin_pos : (0 : ℝ) < ((min k (gridN δ - k) : ℕ) : ℝ) :=
+    Nat.cast_pos.mpr (lt_min hk_pos (Nat.sub_pos_of_lt hk_lt))
+  have hpi := Real.pi_pos
+  have hpos : 0 < |det2 (gridDir δ i) (gridDir δ j)| :=
+    lt_of_lt_of_le (by positivity) hge
+  exact abs_pos.mp hpos
+
+lemma gridDir_ang_sum {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) (i : Fin (gridN δ)) :
+    ∑ j ∈ Finset.univ.erase i, (|det2 (gridDir δ i) (gridDir δ j)|)⁻¹ ≤
+      (32 / δ) * Real.log (8 * Real.pi / δ) := by
+  let m : Fin (gridN δ) → ℕ := fun j =>
+    min ((i.1 : ℤ) - j.1).natAbs (gridN δ - ((i.1 : ℤ) - j.1).natAbs)
+  have hm_mem : ∀ j ∈ Finset.univ.erase i, m j ∈ Finset.Icc 1 (gridN δ) := by
+    intro j hj
+    have hij : i ≠ j := (Finset.ne_of_mem_erase hj).symm
+    have hk_pos : 1 ≤ ((i.1 : ℤ) - j.1).natAbs := by
+      rw [Nat.succ_le_iff, Int.natAbs_pos]
+      intro h; exact hij (Fin.ext (by omega))
+    have hk_lt : ((i.1 : ℤ) - j.1).natAbs < gridN δ := by
+      have hi : i.1 < gridN δ := i.2
+      have hj' : j.1 < gridN δ := j.2
+      omega
+    rw [Finset.mem_Icc]
+    exact ⟨le_min hk_pos (Nat.sub_pos_of_lt hk_lt), le_trans (min_le_left _ _) hk_lt.le⟩
+  have h_term : ∀ j ∈ Finset.univ.erase i,
+      (|det2 (gridDir δ i) (gridDir δ j)|)⁻¹ ≤ Real.pi / δ * ((m j : ℝ)⁻¹) := by
+    intro j hj
+    have hij : i ≠ j := (Finset.ne_of_mem_erase hj).symm
+    have hge := gridDir_det_ge hδ0 i j hij
+    have hm_pos : (0 : ℝ) < (m j : ℝ) := by
+      exact_mod_cast (Finset.mem_Icc.mp (hm_mem j hj)).1
+    have hpi := Real.pi_pos
+    calc (|det2 (gridDir δ i) (gridDir δ j)|)⁻¹
+        ≤ (((m j : ℝ) * δ / Real.pi))⁻¹ :=
+          inv_anti₀ (by positivity) hge
+      _ = Real.pi / δ * (m j : ℝ)⁻¹ := by field_simp
+  have h_fib : ∀ k ∈ Finset.Icc 1 (gridN δ),
+      ((Finset.univ.erase i).filter (fun j => m j = k)).card ≤ 4 := by
+    intro k hk
+    let S : Finset ℕ := {i.1 + k, i.1 - k, i.1 + (gridN δ - k), i.1 - (gridN δ - k)}
+    have h_maps : Set.MapsTo Fin.val
+        ((Finset.univ.erase i).filter (fun j => m j = k) : Set (Fin (gridN δ))) (S : Set ℕ) := by
+      intro j hj
+      rw [Finset.mem_coe, Finset.mem_filter] at hj
+      have hmj : m j = k := hj.2
+      have hcases : ((i.1 : ℤ) - j.1).natAbs = k ∨
+          gridN δ - ((i.1 : ℤ) - j.1).natAbs = k := by
+        dsimp only [m] at hmj
+        rcases min_cases ((i.1 : ℤ) - j.1).natAbs (gridN δ - ((i.1 : ℤ) - j.1).natAbs) with
+          ⟨h1, _⟩ | ⟨h1, _⟩ <;> [left; right] <;> linarith
+      have hj_val : j.1 = i.1 + k ∨ j.1 = i.1 - k ∨
+          j.1 = i.1 + (gridN δ - k) ∨ j.1 = i.1 - (gridN δ - k) := by
+        rcases hcases with h | h <;> omega
+      rw [Finset.mem_coe]
+      rcases hj_val with h | h | h | h <;> simp [S, h]
+    have h_inj : Set.InjOn Fin.val
+        ((Finset.univ.erase i).filter (fun j => m j = k) : Set (Fin (gridN δ))) :=
+      fun _ _ _ _ h => Fin.ext h
+    calc ((Finset.univ.erase i).filter (fun j => m j = k)).card
+        ≤ S.card := Finset.card_le_card_of_injOn Fin.val h_maps h_inj
+      _ ≤ 4 := by
+          dsimp only [S]
+          have c1 := Finset.card_insert_le (i.1 + k) {i.1 - k, i.1 + (gridN δ - k), i.1 - (gridN δ - k)}
+          have c2 := Finset.card_insert_le (i.1 - k) {i.1 + (gridN δ - k), i.1 - (gridN δ - k)}
+          have c3 := Finset.card_insert_le (i.1 + (gridN δ - k)) {i.1 - (gridN δ - k)}
+          have c4 : ({i.1 - (gridN δ - k)} : Finset ℕ).card = 1 := Finset.card_singleton _
+          omega
+  have h_sum_inv : ∑ j ∈ Finset.univ.erase i, (m j : ℝ)⁻¹ ≤
+      4 * (harmonic (gridN δ) : ℝ) := by
+    rw [← Finset.sum_fiberwise_of_maps_to hm_mem (fun j => (m j : ℝ)⁻¹)]
+    calc ∑ k ∈ Finset.Icc 1 (gridN δ),
+          ∑ j ∈ (Finset.univ.erase i).filter (fun j => m j = k), (m j : ℝ)⁻¹
+        = ∑ k ∈ Finset.Icc 1 (gridN δ),
+            (((Finset.univ.erase i).filter (fun j => m j = k)).card : ℝ) * (k : ℝ)⁻¹ := by
+          refine Finset.sum_congr rfl fun k _ => ?_
+          rw [Finset.sum_congr rfl fun j hj => by rw [(Finset.mem_filter.mp hj).2]]
+          simp [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ k ∈ Finset.Icc 1 (gridN δ), 4 * (k : ℝ)⁻¹ := by
+          refine Finset.sum_le_sum fun k hk => ?_
+          gcongr
+          exact_mod_cast h_fib k hk
+      _ = 4 * ∑ k ∈ Finset.Icc 1 (gridN δ), (k : ℝ)⁻¹ := by rw [← Finset.mul_sum]
+      _ = 4 * (harmonic (gridN δ) : ℝ) := by
+          congr 1
+          rw [harmonic_eq_sum_Icc]
+          push_cast
+          rfl
+  have h_harm : (harmonic (gridN δ) : ℝ) ≤ 2 * Real.log (8 * Real.pi / δ) := by
+    have h1 := harmonic_le_one_add_log (gridN δ)
+    have hN_pos : 0 < gridN δ := gridN_pos hδ0 hδ1
+    have h_log_le : Real.log (gridN δ : ℝ) ≤ Real.log (2 * Real.pi / δ) :=
+      Real.log_le_log (Nat.cast_pos.mpr hN_pos) (gridN_le hδ0)
+    have h_one_le : 1 ≤ Real.log (8 * Real.pi / δ) := by
+      rw [← Real.log_exp 1]
+      apply Real.log_le_log (Real.exp_pos 1)
+      have hpi := Real.two_le_pi
+      have hexp : Real.exp 1 < 4 := by linarith [Real.exp_one_lt_d9]
+      rw [le_div_iff₀ hδ0]
+      nlinarith
+    have h_log_2 : Real.log (2 * Real.pi / δ) ≤ Real.log (8 * Real.pi / δ) := by
+      apply Real.log_le_log (by positivity)
+      have hpi := Real.pi_pos
+      gcongr; norm_num
+    linarith
+  calc ∑ j ∈ Finset.univ.erase i, (|det2 (gridDir δ i) (gridDir δ j)|)⁻¹
+      ≤ ∑ j ∈ Finset.univ.erase i, Real.pi / δ * (m j : ℝ)⁻¹ :=
+        Finset.sum_le_sum h_term
+    _ = Real.pi / δ * ∑ j ∈ Finset.univ.erase i, (m j : ℝ)⁻¹ := by rw [← Finset.mul_sum]
+    _ ≤ Real.pi / δ * (4 * (harmonic (gridN δ) : ℝ)) := by gcongr
+    _ ≤ Real.pi / δ * (4 * (2 * Real.log (8 * Real.pi / δ))) := by gcongr
+    _ = (8 * Real.pi / δ) * Real.log (8 * Real.pi / δ) := by ring
+    _ ≤ (32 / δ) * Real.log (8 * Real.pi / δ) := by
+        have h_log_pos : 0 ≤ Real.log (8 * Real.pi / δ) := by
+          apply Real.log_nonneg
+          rw [one_le_div hδ0]
+          linarith [Real.two_le_pi]
+        gcongr
+        linarith [Real.pi_lt_four]
 
 end PostMillenniumProblems.Analysis
