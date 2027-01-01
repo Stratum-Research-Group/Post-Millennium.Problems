@@ -478,6 +478,26 @@ def Circuit.appendOr {n m : ℕ} (c : Circuit n m) (a b : Fin m) : Circuit n (m 
 def Circuit.appendConst {n m : ℕ} (c : Circuit n m) (b : Bool) : Circuit n (m + 1) :=
   .cons (.const b) c
 
+theorem Circuit.evalWires_appendAnd {n m : ℕ} (c : Circuit n m) (a b : Fin m)
+    (inp : Fin n → Bool) :
+    (c.appendAnd a b).evalWires inp ⟨m, Nat.lt_succ_self m⟩ =
+      (c.evalWires inp a && c.evalWires inp b) := by
+  simp [Circuit.appendAnd, Circuit.evalWires, Gate.eval]
+  erw [Fin.snoc_last]
+
+theorem Circuit.evalWires_appendOr {n m : ℕ} (c : Circuit n m) (a b : Fin m)
+    (inp : Fin n → Bool) :
+    (c.appendOr a b).evalWires inp ⟨m, Nat.lt_succ_self m⟩ =
+      (c.evalWires inp a || c.evalWires inp b) := by
+  simp [Circuit.appendOr, Circuit.evalWires, Gate.eval]
+  erw [Fin.snoc_last]
+
+theorem Circuit.evalWires_appendConst {n m : ℕ} (c : Circuit n m) (b : Bool)
+    (inp : Fin n → Bool) :
+    (c.appendConst b).evalWires inp ⟨m, Nat.lt_succ_self m⟩ = b := by
+  simp [Circuit.appendConst, Circuit.evalWires, Gate.eval]
+  erw [Fin.snoc_last]
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
