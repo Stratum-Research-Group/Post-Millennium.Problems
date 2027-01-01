@@ -32,6 +32,20 @@ def segLen (ℓ : ℝ) (x v : Fin 2 → ℝ) : Set (Fin 2 → ℝ) :=
 def seg (x v : Fin 2 → ℝ) : Set (Fin 2 → ℝ) :=
   segLen 1 x v
 
+/-- The `δ`-thickening of a segment of length `ℓ` from `x` in direction `v`. -/
+def tubeLen (δ ℓ : ℝ) (x v : Fin 2 → ℝ) : Set (Fin 2 → ℝ) :=
+  Metric.thickening δ (segLen ℓ x v)
+
+/-- The `δ`-thickening of a unit segment from `x` in direction `v`. -/
+def tube (δ : ℝ) (x v : Fin 2 → ℝ) : Set (Fin 2 → ℝ) :=
+  tubeLen δ 1 x v
+
+lemma tubeLen_measurable (δ ℓ : ℝ) (x v : Fin 2 → ℝ) : MeasurableSet (tubeLen δ ℓ x v) :=
+  Metric.isOpen_thickening.measurableSet
+
+lemma tube_measurable (δ : ℝ) (x v : Fin 2 → ℝ) : MeasurableSet (tube δ x v) :=
+  tubeLen_measurable δ 1 x v
+
 /-- Two-dimensional determinant of `u, v : Fin 2 → ℝ`. -/
 def det2 (u v : Fin 2 → ℝ) : ℝ :=
   u 0 * v 1 - u 1 * v 0
@@ -443,6 +457,125 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
       (1 + 144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
   simpa [seg] using l2_tube_bound_len_of_hypotheses 1 δ one_pos hδ0 (by linarith)
     (by linarith [Real.two_le_pi]) v x hv hdet h_ang
+
+/-! ### Density form of the $L^2$ tube bound -/
+
+lemma sum_volume_inter_tube_le {ι : Type*} [Fintype ι]
+    (F : Set (Fin 2 → ℝ)) (hF : MeasurableSet F) (hF_fin : volume F ≠ ⊤)
+    (T : ι → Set (Fin 2 → ℝ)) (hT : ∀ i, MeasurableSet (T i)) (hT_fin : ∀ i, volume (T i) ≠ ⊤)
+    {C : ℝ} (hL2 : ∫ y, (∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y) ^ 2 ≤
+      C * ∑ i : ι, (volume (T i)).toReal) :
+    ∑ i : ι, (volume (F ∩ T i)).toReal ≤
+      Real.sqrt (volume F).toReal * Real.sqrt (C * ∑ i : ι, (volume (T i)).toReal) := by
+  classical
+  let f : (Fin 2 → ℝ) → ℝ := fun y => ∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y
+  let g : (Fin 2 → ℝ) → ℝ := F.indicator (fun _ => (1 : ℝ))
+  have h_sum_int : ∀ (s : Finset ι) (h : ι → (Fin 2 → ℝ) → ℝ),
+      (∀ i ∈ s, Integrable (h i) volume) →
+      Integrable (fun y => ∑ i ∈ s, h i y) volume ∧
+      ∫ y, (∑ i ∈ s, h i y) = ∑ i ∈ s, ∫ y, h i y := by
+    intro s h hh
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert a s ha ih =>
+      have ha_int := hh a (Finset.mem_insert_self a s)
+      have hs_int := ih fun i hi => hh i (Finset.mem_insert_of_mem hi)
+      refine ⟨?_, ?_⟩
+      · simp_rw [Finset.sum_insert ha]
+        exact ha_int.add hs_int.1
+      · simp_rw [Finset.sum_insert ha]
+        rw [integral_add ha_int hs_int.1, hs_int.2]
+  have hgf_eq : ∀ y, g y * f y = ∑ i : ι, (F ∩ T i).indicator (fun _ => (1 : ℝ)) y := by
+    intro y
+    dsimp only [g, f]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases hyF : y ∈ F <;> by_cases hyT : y ∈ T i <;> simp [hyF, hyT]
+  have hgf_each : ∀ i, Integrable (fun y => (F ∩ T i).indicator (fun _ => (1 : ℝ)) y) volume :=
+    fun i => (integrable_indicator_iff (hF.inter (hT i))).mpr
+      (integrableOn_const (hs := ne_top_of_le_ne_top hF_fin (measure_mono Set.inter_subset_left)))
+  have hgf_int : Integrable (fun y => g y * f y) volume := by
+    simp_rw [hgf_eq]
+    exact (h_sum_int Finset.univ _ fun i _ => hgf_each i).1
+  have hgf_val : ∫ y, g y * f y = ∑ i : ι, (volume (F ∩ T i)).toReal := by
+    simp_rw [hgf_eq]
+    rw [(h_sum_int Finset.univ _ fun i _ => hgf_each i).2]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_indicator_const _ (hF.inter (hT i)), smul_eq_mul, mul_one]
+    rfl
+  have hg_sq_int : Integrable (fun y => g y ^ 2) volume := by
+    have h_sq : (fun y => g y ^ 2) = g := by
+      ext y; by_cases hy : y ∈ F <;> simp [g, hy]
+    rw [h_sq]
+    exact (integrable_indicator_iff hF).mpr (integrableOn_const (hs := hF_fin))
+  have hg_sq_val : ∫ y, g y ^ 2 = (volume F).toReal := by
+    have h_sq : (fun y => g y ^ 2) = g := by
+      ext y; by_cases hy : y ∈ F <;> simp [g, hy]
+    rw [h_sq, integral_indicator_const _ hF, smul_eq_mul, mul_one]
+    rfl
+  have hf_sq_int : Integrable (fun y => f y ^ 2) volume := by
+    have h_sq : ∀ y, f y ^ 2 = ∑ i : ι, ∑ j : ι,
+        (T i ∩ T j).indicator (fun _ => (1 : ℝ)) y := by
+      intro y
+      rw [sq, Finset.sum_mul_sum]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      by_cases hi : y ∈ T i <;> by_cases hj : y ∈ T j <;> simp [hi, hj]
+    simp_rw [h_sq]
+    refine (h_sum_int Finset.univ _ fun i _ =>
+      (h_sum_int Finset.univ _ fun j _ => ?_).1).1
+    exact (integrable_indicator_iff ((hT i).inter (hT j))).mpr
+      (integrableOn_const (hs := ne_top_of_le_ne_top (hT_fin i) (measure_mono Set.inter_subset_left)))
+  have h_cs : (∫ y, g y * f y) ^ 2 ≤ (volume F).toReal * ∫ y, f y ^ 2 := by
+    have h_quad : ∀ t : ℝ, 0 ≤ t ^ 2 * (volume F).toReal -
+        2 * t * (∫ y, g y * f y) + ∫ y, f y ^ 2 := by
+      intro t
+      have h_nonneg : 0 ≤ ∫ y, (t * g y - f y) ^ 2 :=
+        integral_nonneg fun y => sq_nonneg _
+      have h_exp : (fun y => (t * g y - f y) ^ 2) =
+          fun y => t ^ 2 * g y ^ 2 - 2 * t * (g y * f y) + f y ^ 2 := by
+        ext y; ring
+      rw [h_exp] at h_nonneg
+      change 0 ≤ ∫ y, ((fun x => t ^ 2 * g x ^ 2) - fun x => 2 * t * (g x * f x)) y + f y ^ 2 at h_nonneg
+      rw [integral_add (hf := (hg_sq_int.const_mul (t ^ 2)).sub (hgf_int.const_mul (2 * t)))
+          (hg := hf_sq_int)] at h_nonneg
+      simp only [Pi.sub_apply] at h_nonneg
+      rw [integral_sub (hf := hg_sq_int.const_mul (t ^ 2)) (hg := hgf_int.const_mul (2 * t)),
+        MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul, hg_sq_val] at h_nonneg
+      exact h_nonneg
+    by_cases hF0 : (volume F).toReal = 0
+    · have hgf0 : ∫ y, g y * f y = 0 := by
+        by_contra hne
+        have h1 := h_quad (((∫ y, f y ^ 2) + 1) / (2 * ∫ y, g y * f y))
+        rw [hF0, mul_zero, zero_sub] at h1
+        have h2 : 2 * (((∫ y, f y ^ 2) + 1) / (2 * ∫ y, g y * f y)) * ∫ y, g y * f y =
+            (∫ y, f y ^ 2) + 1 := by
+          field_simp
+        have h3 : (∫ y, f y ^ 2) + 1 ≤ ∫ y, f y ^ 2 := by rw [← h2]; linarith
+        linarith
+      rw [hgf0, zero_pow two_ne_zero, hF0, zero_mul]
+    · have hF_pos : 0 < (volume F).toReal :=
+        lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hF0)
+      set V := (volume F).toReal
+      set I := ∫ y, g y * f y
+      set J := ∫ y, f y ^ 2
+      have h1 := h_quad (I / V)
+      have h2 : (I / V) ^ 2 * V - 2 * (I / V) * I + J = J - I ^ 2 / V := by
+        field_simp; ring
+      rw [h2] at h1
+      have h3 : I ^ 2 / V ≤ J := by linarith
+      exact (div_le_iff₀ hF_pos).mp h3 |>.trans_eq (mul_comm J V)
+  have h_sq_le : (∑ i : ι, (volume (F ∩ T i)).toReal) ^ 2 ≤
+      (volume F).toReal * (C * ∑ i : ι, (volume (T i)).toReal) := by
+    rw [← hgf_val]
+    exact h_cs.trans (mul_le_mul_of_nonneg_left hL2 ENNReal.toReal_nonneg)
+  have h_nonneg_sum : 0 ≤ ∑ i : ι, (volume (F ∩ T i)).toReal :=
+    Finset.sum_nonneg fun i _ => ENNReal.toReal_nonneg
+  calc ∑ i : ι, (volume (F ∩ T i)).toReal
+      = Real.sqrt ((∑ i : ι, (volume (F ∩ T i)).toReal) ^ 2) := (Real.sqrt_sq h_nonneg_sum).symm
+    _ ≤ Real.sqrt ((volume F).toReal * (C * ∑ i : ι, (volume (T i)).toReal)) :=
+        Real.sqrt_le_sqrt h_sq_le
+    _ = Real.sqrt (volume F).toReal * Real.sqrt (C * ∑ i : ι, (volume (T i)).toReal) :=
+        Real.sqrt_mul ENNReal.toReal_nonneg _
 
 /-! ### Step 3 & Step 5: Explicit direction grid and harmonic angular sum -/
 
