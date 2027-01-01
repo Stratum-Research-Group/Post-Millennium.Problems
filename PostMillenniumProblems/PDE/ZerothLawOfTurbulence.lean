@@ -38,6 +38,7 @@ noncomputable def kineticEnergy (u : H) : ℝ := (1 / 2 : ℝ) * ‖u‖ ^ 2
 and enstrophy $\Omega = \|\nabla u\|^2 \ge 0$. -/
 def dissipationRate (ν Ω : ℝ) : ℝ := ν * Ω
 
+set_option linter.unusedSectionVars false in
 lemma kineticEnergy_nonneg (u : H) : 0 ≤ kineticEnergy u := by
   unfold kineticEnergy
   positivity

@@ -95,7 +95,8 @@ theorem collatz_pow_two (k : ℕ) : collatzIter (2 ^ k) k = 1 := by
       unfold collatzStep
       have hmod : 2 ^ (k + 1) % 2 = 0 := by
         rw [Nat.pow_succ]; omega
-      rw [if_pos hmod, Nat.pow_succ, Nat.mul_div_cancel _ (by omega)]
+      rw [ite_eq_left, Nat.pow_succ, Nat.mul_div_cancel _ (by omega)]
+      · exact hmod
     change collatzStep^[k] (collatzStep (2 ^ (k + 1))) = 1
     rw [heven]
     exact ih

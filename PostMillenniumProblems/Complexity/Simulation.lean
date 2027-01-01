@@ -432,9 +432,9 @@ theorem Prog.pushAnd_val {n : ℕ} (P : Prog n) (a b : ℕ) (inp : Fin n → Boo
     rw [Prog.pushGate_val]; simp [Circuits.Gate.eval, Prog.val, ha, hb]
   · simp only [Prog.pushAnd, ha, hb, ↓reduceDIte]
     rw [Prog.pushGate_val]; simp [Circuits.Gate.eval, Prog.val, ha, hb]
-  · simp only [Prog.pushAnd, ha, hb, ↓reduceDIte]
+  · simp only [Prog.pushAnd, ha, ↓reduceDIte]
     rw [Prog.pushGate_val]; simp [Circuits.Gate.eval, Prog.val, ha, hb]
-  · simp only [Prog.pushAnd, ha, hb, ↓reduceDIte]
+  · simp only [Prog.pushAnd, ha, ↓reduceDIte]
     rw [Prog.pushGate_val]; simp [Circuits.Gate.eval, Prog.val, ha, hb]
 
 def Prog.pushOr {n : ℕ} (P : Prog n) (a b : ℕ) : Prog n × ℕ :=

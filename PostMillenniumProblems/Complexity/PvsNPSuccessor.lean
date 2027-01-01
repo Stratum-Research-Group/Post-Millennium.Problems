@@ -88,7 +88,7 @@ def size {n : ℕ} : Circuit n → ℕ
 
 /-- Every circuit has positive size. -/
 theorem size_pos {n : ℕ} (c : Circuit n) : 0 < c.size := by
-  cases c <;> simp [size] <;> omega
+  cases c <;> simp [size]
 
 /-- Semantics of a Boolean circuit on `n` input bits. -/
 def eval {n : ℕ} : Circuit n → BooleanFunction n
@@ -191,7 +191,7 @@ variables not computed by any `Circuit n` of size `≤ S`. -/
 theorem shannon_circuit_lower_bound {n S : ℕ}
     (h_bound : (S + 1) * (n + 5) ^ S < 2 ^ (2 ^ n)) :
     ∃ f : BooleanFunction n, ∀ c : Circuit n, c.size ≤ S → c.eval ≠ f := by
-  letI : Fintype {c : Circuit n // c.size ≤ S} :=
+  let : Fintype {c : Circuit n // c.size ≤ S} :=
     Fintype.ofInjective encodeBounded encodeBounded_injective
   have h_card : Fintype.card {c : Circuit n // c.size ≤ S} < 2 ^ (2 ^ n) := by
     have h_le : Fintype.card {c : Circuit n // c.size ≤ S} ≤
@@ -199,7 +199,7 @@ theorem shannon_circuit_lower_bound {n S : ℕ}
       Fintype.card_le_of_injective encodeBounded encodeBounded_injective
     have h_prod : Fintype.card (Fin (S + 1) × (Fin S → Fin (n + 5))) =
         (S + 1) * (n + 5) ^ S := by
-      simp [Fintype.card_prod, Fintype.card_fun]
+      simp
     omega
   obtain ⟨f, hf⟩ := exists_hard_boolean_function
     (fun c : {c : Circuit n // c.size ≤ S} => c.1.eval) h_card
