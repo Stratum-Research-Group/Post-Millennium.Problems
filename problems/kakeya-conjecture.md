@@ -14,7 +14,7 @@ Solved in $\mathbb{R}^2$ (Davies) and solved in $\mathbb{R}^3$ by Hong Wang and 
 
 ## What Would Have to Be True to Finish
 
-Formalisation of the statement and planar/Besicovitch results, plus a refereed proof for $n \ge 4$.
+Formalisation of the planar/Besicovitch results, plus a refereed proof for $n \ge 4$.
 
 ## Lean File
 
