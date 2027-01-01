@@ -498,6 +498,33 @@ theorem Circuit.evalWires_appendConst {n m : ℕ} (c : Circuit n m) (b : Bool)
   simp [Circuit.appendConst, Circuit.evalWires, Gate.eval]
   erw [Fin.snoc_last]
 
+/-- `stackPrefixSum tm W m` equals the `Finset.sum` over the first `m` stacks. -/
+theorem stackPrefixSum_eq_sum (tm : FinTM2) [∀ k, Fintype (tm.Γ k)] (W : ℕ) :
+    letI := tm.kFin
+    stackPrefixSum tm W (Fintype.card tm.K) =
+      ∑ k : tm.K, W * Fintype.card (Option (tm.Γ k)) := by
+  let _ := tm.kFin
+  have hrange : ∀ m ≤ Fintype.card tm.K,
+      stackPrefixSum tm W m =
+        ∑ i ∈ Finset.range m,
+          if hi : i < Fintype.card tm.K then
+            W * Fintype.card (Option (tm.Γ ((Fintype.equivFin tm.K).symm ⟨i, hi⟩)))
+          else 0 := by
+    intro m hm
+    induction m with
+    | zero => simp [stackPrefixSum]
+    | succ m ih =>
+      rw [stackPrefixSum, Finset.sum_range_succ, ih (Nat.le_of_lt hm)]
+  rw [hrange _ (le_refl _)]
+  rw [← Fin.sum_univ_eq_sum_range (fun i =>
+    if hi : i < Fintype.card tm.K then
+      W * Fintype.card (Option (tm.Γ ((Fintype.equivFin tm.K).symm ⟨i, hi⟩)))
+    else 0)]
+  rw [← Equiv.sum_comp (Fintype.equivFin tm.K).symm
+    (fun k => W * Fintype.card (Option (tm.Γ k)))]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [i.2]
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
