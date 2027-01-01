@@ -133,7 +133,7 @@ def runAlg2 : List ℕ :=
   let dp := (List.range N).foldl (fun dp t => dp ++ [stepColumn t dp]) []
   dp.getD (N - 1) []
 
-#eval runAlg2.foldl (· + ·) 0 == 2 ^ 130
+#guard runAlg2.foldl (· + ·) 0 == 2 ^ 130
 
 /-- Check whether `u⁺` (`3`) is connected to `v⁺` (`4`, if `targetIsPlus`) or `v⁻` (`6`,
 if `!targetIsPlus`) in the 7-element glued partition `π⁺ ⊔_T π⁻`
@@ -178,6 +178,6 @@ def h54GapCounts : ℕ × ℕ :=
           (if glueConnected p1 p2 true then np + w else np,
            if glueConnected p1 p2 false then nm + w else nm)) (np, nm)) (0, 0)
 
-#eval h54GapCounts.2 == h54GapCounts.1 + 44048346544912417043202761606423595644343
+#guard h54GapCounts.2 == h54GapCounts.1 + 44048346544912417043202761606423595644343
 
 end PostMillenniumProblems.Combinatorics.H54DP
