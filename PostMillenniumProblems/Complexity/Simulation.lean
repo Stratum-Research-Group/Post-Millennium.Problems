@@ -327,15 +327,18 @@ def cfgBitCount (tm : FinTM2) [∀ k, Fintype (tm.Γ k)] (W : ℕ) : ℕ :=
   Fintype.card (Option tm.Λ) + Fintype.card tm.σ +
     ∑ k : tm.K, W * Fintype.card (Option (tm.Γ k))
 
-/-- Self-contained 2-gate circuit decoding input bit `pos : Fin n`:
-wire `0` is `inp pos` and wire `1` is `!(inp pos)`. -/
-def inputBitDecoder {n : ℕ} (pos : Fin n) : Circuit n 2 :=
-  .cons (.not ⟨0, by omega⟩) (.cons (.input pos) .nil)
+/-- Self-contained 3-gate circuit decoding input bit `pos : Fin n` into `Option Bool` one-hot:
+wire `0` is `inp pos` (`some true`), wire `1` is `!(inp pos)` (`some false`),
+and wire `2` is `false` (blank `none`). -/
+def inputBitDecoder {n : ℕ} (pos : Fin n) : Circuit n 3 :=
+  .cons (.const false) (.cons (.not ⟨0, by omega⟩) (.cons (.input pos) .nil))
 
-/-- `inputBitDecoder pos` evaluates wire `0` to `inp pos` and wire `1` to `!(inp pos)`. -/
+/-- `inputBitDecoder pos` evaluates wire `0` to `inp pos`, wire `1` to `!(inp pos)`,
+and wire `2` to `false`. -/
 theorem evalWires_inputBitDecoder {n : ℕ} (pos : Fin n) (inp : Fin n → Bool) :
     (inputBitDecoder pos).evalWires inp ⟨0, by omega⟩ = inp pos ∧
-    (inputBitDecoder pos).evalWires inp ⟨1, by omega⟩ = !(inp pos) := by
+    (inputBitDecoder pos).evalWires inp ⟨1, by omega⟩ = !(inp pos) ∧
+    (inputBitDecoder pos).evalWires inp ⟨2, by omega⟩ = false := by
   simp [inputBitDecoder, Circuit.evalWires, Gate.eval, Fin.snoc]
 
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
