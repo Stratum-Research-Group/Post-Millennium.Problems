@@ -393,6 +393,25 @@ theorem evalWires_blankCellCircuit (α : Type*) [Fintype α] (n : ℕ) (inp : Fi
   rw [Circuit.evalWires_ofFn]
   rfl
 
+/-- Initial cell circuit at `(k, pos)`: `inputBitDecoder` when `k = tm.k₀` and `pos < n`,
+otherwise `blankCellCircuit`. -/
+noncomputable def initCellCircuit (tm : FinTM2) [∀ k, Fintype (tm.Γ k)]
+    (inputAlpha : tm.Γ tm.k₀ ≃ Bool) (n W : ℕ) (k : tm.K) (pos : Fin W) :
+    Circuit n (Fintype.card (Option (tm.Γ k))) :=
+  let _ := tm.kDecidableEq
+  if hk : k = tm.k₀ then
+    if hpos : pos.1 < n then
+      have hcard : 3 = Fintype.card (Option (tm.Γ k)) := by
+        subst hk
+        have e : Option (tm.Γ tm.k₀) ≃ Option Bool := Equiv.optionCongr inputAlpha
+        rw [Fintype.card_congr e]
+        decide
+      hcard ▸ inputBitDecoder ⟨pos.1, hpos⟩
+    else
+      blankCellCircuit (tm.Γ k) n
+  else
+    blankCellCircuit (tm.Γ k) n
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
