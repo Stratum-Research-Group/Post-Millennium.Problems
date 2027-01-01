@@ -679,4 +679,160 @@ theorem blockRGS_eq_inducedPartition (mask : Fin 8) (s t : ℕ) (hs : s ≤ t) (
       subst this
       exact SimpleGraph.Reachable.refl _
 
+/-- Counting non-empty subsets of `h54SpokeEdges h s t`: there are `2 ^ spokeCount h s t - 1` of them,
+which is `stepColumn`'s `hubWt` factor. -/
+theorem card_nonempty_spoke_subsets (h : Fin 3) (s t : ℕ) (hs : s ≤ t) (ht : t < N) :
+    ((h54SpokeEdges h s t).powerset.erase ∅).card = 2 ^ spokeCount h s t - 1 := by
+  rw [Finset.card_erase_of_mem (Finset.empty_mem_powerset _), Finset.card_powerset,
+    h54_spoke_count_eq h s t hs ht]
+
+/-- Invariance for arbitrary non-empty spoke subsets: for any `T_A ⊆ h54SpokeEdges 0 s t`,
+`T_B ⊆ h54SpokeEdges 1 s t`, `T_C ⊆ h54SpokeEdges 2 s t` that are non-empty whenever the
+corresponding bit of `mask` is set (and empty otherwise), the union of the path edges on `[s, t]`
+with `T_A ∪ T_B ∪ T_C` induces `blockRGS mask.1 s t`.
+This non-emptiness requirement is why `stepColumn` weights each active hub by `2 ^ spokeCount - 1`. -/
+theorem inducedPartition_path_union_spokes (mask : Fin 8) (s t : ℕ) (hs : s ≤ t) (ht : t < 51)
+    (TA TB TC : Finset (Sym2 (Fin 54)))
+    (hTA_sub : TA ⊆ h54SpokeEdges 0 s t) (hTB_sub : TB ⊆ h54SpokeEdges 1 s t)
+    (hTC_sub : TC ⊆ h54SpokeEdges 2 s t)
+    (hTA_ne : (mask.1 &&& 1 != 0) = true → TA.Nonempty)
+    (hTB_ne : (mask.1 &&& 2 != 0) = true → TB.Nonempty)
+    (hTC_ne : (mask.1 &&& 4 != 0) = true → TC.Nonempty)
+    (hTA_emp : (mask.1 &&& 1 != 0) = false → TA = ∅)
+    (hTB_emp : (mask.1 &&& 2 != 0) = false → TB = ∅)
+    (hTC_emp : (mask.1 &&& 4 != 0) = false → TC = ∅) :
+    blockRGS mask.1 s t = inducedPartition
+      (((Finset.Ico s t).attach.map
+        ⟨fun ⟨i, hi⟩ => pathEdge i (by have := (Finset.mem_Ico.mp hi).2; omega),
+         fun ⟨i, hi⟩ ⟨j, hj⟩ h => by
+           have hi' := (Finset.mem_Ico.mp hi).2
+           have hj' := (Finset.mem_Ico.mp hj).2
+           simp only [pathEdge, Sym2.eq_iff, Fin.ext_iff] at h
+           rcases h with ⟨h1, _⟩ | ⟨h1, h2⟩
+           · exact Subtype.ext h1
+           · omega⟩) ∪ TA ∪ TB ∪ TC) := by
+  set P := (Finset.Ico s t).attach.map
+    ⟨fun ⟨i, hi⟩ => pathEdge i (by have := (Finset.mem_Ico.mp hi).2; omega),
+     fun ⟨i, hi⟩ ⟨j, hj⟩ h => by
+       have hi' := (Finset.mem_Ico.mp hi).2
+       have hj' := (Finset.mem_Ico.mp hj).2
+       simp only [pathEdge, Sym2.eq_iff, Fin.ext_iff] at h
+       rcases h with ⟨h1, _⟩ | ⟨h1, h2⟩
+       · exact Subtype.ext h1
+       · omega⟩
+  apply inducedPartition_eq_blockRGS_of_spanning mask s t hs ht (P ∪ TA ∪ TB ∪ TC)
+  · intro u v hadj
+    rw [SimpleGraph.fromEdgeSet_adj] at hadj
+    rcases hadj with ⟨hmem, _⟩
+    simp only [Finset.mem_coe, Finset.mem_union] at hmem
+    have hspoke : ∀ (h : Fin 3) (T : Finset (Sym2 (Fin 54))),
+        T ⊆ h54SpokeEdges h s t →
+        ((h = 0 → (mask.1 &&& 1 != 0) = true) ∧
+         (h = 1 → (mask.1 &&& 2 != 0) = true) ∧
+         (h = 2 → (mask.1 &&& 4 != 0) = true)) →
+        s(u, v) ∈ T → inBlockVertex mask s t u ∧ inBlockVertex mask s t v := by
+      intro h T hsub hbit huT
+      have huS := hsub huT
+      simp only [h54SpokeEdges, Finset.mem_filter] at huS
+      rcases huS with ⟨_, k, hks, hkt, heq⟩
+      simp only [Sym2.eq_iff, Fin.ext_iff] at heq
+      rcases heq with ⟨hku, hhv⟩ | ⟨hkv, hhu⟩
+      · constructor
+        · left; omega
+        · fin_cases h
+          · right; left; exact ⟨by omega, hbit.1 rfl⟩
+          · right; right; left; exact ⟨by omega, hbit.2.1 rfl⟩
+          · right; right; right; exact ⟨by omega, hbit.2.2 rfl⟩
+      · constructor
+        · fin_cases h
+          · right; left; exact ⟨by omega, hbit.1 rfl⟩
+          · right; right; left; exact ⟨by omega, hbit.2.1 rfl⟩
+          · right; right; right; exact ⟨by omega, hbit.2.2 rfl⟩
+        · left; omega
+    rcases hmem with ((hP | hA) | hB) | hC
+    · simp only [P, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists,
+        Finset.mem_Ico] at hP
+      rcases hP with ⟨i, hi, heq⟩
+      simp only [Function.Embedding.coeFn_mk, pathEdge, Sym2.eq_iff, Fin.ext_iff] at heq
+      rcases heq with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> constructor <;> left <;> omega
+    · by_cases hm : (mask.1 &&& 1 != 0) = true
+      · exact hspoke 0 TA hTA_sub ⟨fun _ => hm, fun h => by simp at h, fun h => by simp at h⟩ hA
+      · simp [hTA_emp (Bool.eq_false_iff.mpr hm)] at hA
+    · by_cases hm : (mask.1 &&& 2 != 0) = true
+      · exact hspoke 1 TB hTB_sub ⟨fun h => by simp at h, fun _ => hm, fun h => by simp at h⟩ hB
+      · simp [hTB_emp (Bool.eq_false_iff.mpr hm)] at hB
+    · by_cases hm : (mask.1 &&& 4 != 0) = true
+      · exact hspoke 2 TC hTC_sub ⟨fun h => by simp at h, fun h => by simp at h, fun _ => hm⟩ hC
+      · simp [hTC_emp (Bool.eq_false_iff.mpr hm)] at hC
+  · have hpath : ∀ k : ℕ, s ≤ k → k ≤ t → ∀ hk : k < 54,
+        (SimpleGraph.fromEdgeSet ((P ∪ TA ∪ TB ∪ TC : Finset (Sym2 (Fin 54))) : Set (Sym2 (Fin 54)))).Reachable
+          ⟨k, hk⟩ ⟨t, by omega⟩ := by
+      intro k hk1 hk2 hk
+      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk2
+      induction d generalizing k with
+      | zero =>
+        have : k = t := by omega
+        subst this; exact SimpleGraph.Reachable.refl _
+      | succ d ih =>
+        have hstep : (SimpleGraph.fromEdgeSet ((P ∪ TA ∪ TB ∪ TC : Finset (Sym2 (Fin 54))) : Set (Sym2 (Fin 54)))).Adj
+            ⟨k, hk⟩ ⟨k + 1, by omega⟩ := by
+          rw [SimpleGraph.fromEdgeSet_adj]
+          refine ⟨?_, by simp [Fin.ext_iff]⟩
+          simp only [Finset.mem_coe, Finset.mem_union, P, Finset.mem_map, Finset.mem_attach,
+            true_and, Subtype.exists, Finset.mem_Ico]
+          left; left; left
+          exact ⟨k, ⟨hk1, by omega⟩, rfl⟩
+        exact (SimpleGraph.Adj.reachable hstep).trans (ih (k + 1) (by omega) (by omega) (by omega) (by omega))
+    intro k hk
+    fin_cases k
+    · simp only [inBlockTerm] at hk
+      obtain ⟨e, he⟩ := hTA_ne hk
+      have heS := hTA_sub he
+      simp only [h54SpokeEdges, Finset.mem_filter] at heS
+      rcases heS with ⟨_, v, hvs, hvt, rfl⟩
+      have hadj : (SimpleGraph.fromEdgeSet ((P ∪ TA ∪ TB ∪ TC : Finset _) : Set _)).Adj
+          (terminalIdx 0) ⟨v.1, by omega⟩ := by
+        rw [SimpleGraph.fromEdgeSet_adj]
+        refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
+        simp only [Finset.mem_coe, Finset.mem_union]
+        left; left; right
+        convert he using 1
+        simp [terminalIdx]
+      exact (SimpleGraph.Adj.reachable hadj).trans (hpath v.1 hvs hvt (by omega))
+    · simp only [inBlockTerm] at hk
+      obtain ⟨e, he⟩ := hTB_ne hk
+      have heS := hTB_sub he
+      simp only [h54SpokeEdges, Finset.mem_filter] at heS
+      rcases heS with ⟨_, v, hvs, hvt, rfl⟩
+      have hadj : (SimpleGraph.fromEdgeSet ((P ∪ TA ∪ TB ∪ TC : Finset _) : Set _)).Adj
+          (terminalIdx 1) ⟨v.1, by omega⟩ := by
+        rw [SimpleGraph.fromEdgeSet_adj]
+        refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
+        simp only [Finset.mem_coe, Finset.mem_union]
+        left; right
+        convert he using 1
+        simp [terminalIdx]
+      exact (SimpleGraph.Adj.reachable hadj).trans (hpath v.1 hvs hvt (by omega))
+    · simp only [inBlockTerm] at hk
+      obtain ⟨e, he⟩ := hTC_ne hk
+      have heS := hTC_sub he
+      simp only [h54SpokeEdges, Finset.mem_filter] at heS
+      rcases heS with ⟨_, v, hvs, hvt, rfl⟩
+      have hadj : (SimpleGraph.fromEdgeSet ((P ∪ TA ∪ TB ∪ TC : Finset _) : Set _)).Adj
+          (terminalIdx 2) ⟨v.1, by omega⟩ := by
+        rw [SimpleGraph.fromEdgeSet_adj]
+        refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
+        simp only [Finset.mem_coe, Finset.mem_union]
+        right
+        convert he using 1
+        simp [terminalIdx]
+      exact (SimpleGraph.Adj.reachable hadj).trans (hpath v.1 hvs hvt (by omega))
+    · simp only [inBlockTerm, beq_iff_eq] at hk
+      subst hk
+      exact hpath 0 le_rfl hs (by decide)
+    · simp only [inBlockTerm, beq_iff_eq, N] at hk
+      have : t = 50 := by omega
+      subst this
+      exact SimpleGraph.Reachable.refl _
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
