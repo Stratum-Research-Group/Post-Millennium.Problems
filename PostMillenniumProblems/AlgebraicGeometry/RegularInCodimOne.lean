@@ -81,9 +81,9 @@ lemma heightOne_minimal_over {R : Type*} [CommRing R] [IsDomain R]
   have hbot_lt : (⊥ : Ideal R) < Q := bot_lt_iff_ne_bot.mpr hQ_ne
   -- A chain `⊥ < Q < P` gives `P.height ≥ 2`, contradicting `P.height = 1`.
   have h2 : (2 : ℕ∞) ≤ P.height := by
-    haveI : (⊥ : Ideal R).FiniteHeight :=
+    have : (⊥ : Ideal R).FiniteHeight :=
       ⟨Or.inr (by rw [Ideal.height_bot]; exact ne_of_lt (WithTop.coe_lt_top 0))⟩
-    haveI : Q.FiniteHeight :=
+    have : Q.FiniteHeight :=
       ⟨Or.inr (ne_of_lt (lt_of_le_of_lt (Ideal.height_mono hQP) (by rw [hheight]; exact WithTop.coe_lt_top 1)))⟩
     have hq1 : (1 : ℕ∞) ≤ Q.height := by
       have h0 : (⊥ : Ideal R).height < Q.height :=
@@ -127,7 +127,7 @@ lemma regularOrderAt_finite_support {R : Type*} [CommRing R] [IsDomain R]
     · exact Or.inr (heightOne_minimal_over P.asIdeal P.height_eq_one hs_ne hsP)
     · exfalso
       apply hP_ne
-      letI : IsDiscreteValuationRing (Localization.AtPrime P.asIdeal) :=
+      let : IsDiscreteValuationRing (Localization.AtPrime P.asIdeal) :=
         hreg.dvr_at_heightOne P.asIdeal P.height_eq_one
       obtain ⟨ur, hur⟩ := IsLocalization.AtPrime.isUnit_to_map_iff
         (Localization.AtPrime P.asIdeal) P.asIdeal nd.1 |>.mpr hrP
@@ -151,7 +151,7 @@ noncomputable def regularPrincipalDivisor {R : Type*} [CommRing R] [IsDomain R]
     [IsRegularInCodimensionOne R] (f : (FractionRing R)ˣ) : WeilDivisor R :=
   Finsupp.onFinset (regularOrderAt_finite_support f).toFinset
     (fun P => regularOrderAt P.asIdeal P.height_eq_one f)
-    (fun P hP => (regularOrderAt_finite_support f).mem_toFinset.mpr hP)
+    (fun _P hP => (regularOrderAt_finite_support f).mem_toFinset.mpr hP)
 
 /-- The subgroup of principal Weil divisors on `Spec R`. -/
 noncomputable def regularPrincipalDivisorSubgroup (R : Type*) [CommRing R] [IsDomain R]
@@ -173,7 +173,7 @@ noncomputable def heightOnePrimeEquivHeightOneSpectrum (R : Type*) [CommRing R]
     rw [hbot, Ideal.height_bot] at h
     exact one_ne_zero h.symm⟩
   invFun v := ⟨v.asIdeal, v.isPrime, by
-    haveI : (⊥ : Ideal R).FiniteHeight :=
+    have : (⊥ : Ideal R).FiniteHeight :=
       ⟨Or.inr (by rw [Ideal.height_bot]; exact ne_of_lt (WithTop.coe_lt_top 0))⟩
     have hge1 : (1 : ℕ∞) ≤ v.asIdeal.height := by
       have h0 : (⊥ : Ideal R).height < v.asIdeal.height :=
@@ -230,9 +230,9 @@ lemma heightOnePrime_isPrincipal_of_ufd {R : Type*} [CommRing R] [IsDomain R]
     have hle : Ideal.span {p} ≤ P.asIdeal := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hp_mem)
     have hlt : Ideal.span {p} < P.asIdeal := lt_of_le_of_ne hle hne_eq
     have hbot_lt : (⊥ : Ideal R) < Ideal.span {p} := bot_lt_iff_ne_bot.mpr hp_ne_bot
-    haveI : (⊥ : Ideal R).FiniteHeight :=
+    have : (⊥ : Ideal R).FiniteHeight :=
       ⟨Or.inr (by rw [Ideal.height_bot]; exact ne_of_lt (WithTop.coe_lt_top 0))⟩
-    haveI : (Ideal.span {p} : Ideal R).FiniteHeight :=
+    have : (Ideal.span {p} : Ideal R).FiniteHeight :=
       ⟨Or.inr (ne_of_lt (lt_of_le_of_lt (Ideal.height_mono hle)
         (by rw [P.height_eq_one]; exact WithTop.coe_lt_top 1)))⟩
     have h2 : (2 : ℕ∞) ≤ P.asIdeal.height := by
@@ -282,7 +282,7 @@ theorem weilDivisorClassGroup_subsingleton_of_ufd (R : Type*) [CommRing R] [IsDo
       have hnd_eq : nd.1 = p * nd.2.val :=
         IsFractionRing.injective R (FractionRing R) (by
           simpa [fp, map_mul] using IsLocalization.mk'_eq_iff_eq_mul.mp hnd)
-      letI : IsDiscreteValuationRing (Localization.AtPrime Q.asIdeal) :=
+      let : IsDiscreteValuationRing (Localization.AtPrime Q.asIdeal) :=
         hreg.dvr_at_heightOne Q.asIdeal Q.height_eq_one
       let v := IsDiscreteValuationRing.addVal (Localization.AtPrime Q.asIdeal)
       have hv_nd2 : v (algebraMap R (Localization.AtPrime Q.asIdeal) nd.2.val) ≠ ⊤ := by
@@ -332,7 +332,7 @@ theorem weilDivisorClassGroup_subsingleton_of_ufd (R : Type*) [CommRing R] [IsDo
           have h_eq : Q.asIdeal = P.asIdeal := by
             by_contra hne_eq
             have hlt : P.asIdeal < Q.asIdeal := lt_of_le_of_ne hle (Ne.symm hne_eq)
-            haveI : P.asIdeal.FiniteHeight :=
+            have : P.asIdeal.FiniteHeight :=
               ⟨Or.inr (by rw [P.height_eq_one]; exact ne_of_lt (WithTop.coe_lt_top 1))⟩
             have h2 : (2 : ℕ∞) ≤ Q.asIdeal.height := by
               have h1 : P.asIdeal.height < Q.asIdeal.height :=
@@ -375,7 +375,7 @@ instance UniqueFactorizationMonoid.to_isRegularInCodimensionOne (R : Type*) [Com
       exact hp_ne (hinj (h0.trans (map_zero _).symm))
     have hnotfield : ¬ IsField (Localization.AtPrime P) := by
       intro hf
-      letI := hf.toField
+      let := hf.toField
       have htop : IsLocalRing.maximalIdeal (Localization.AtPrime P) = ⊥ :=
         IsLocalRing.maximalIdeal_eq_bot
       rw [htop, eq_comm, Ideal.span_singleton_eq_bot] at hmax
@@ -500,7 +500,7 @@ lemma regularOrderAt_eq_dedekindOrderAt {R : Type*} [CommRing R] [IsDedekindDoma
   -- a uniformizer of `Localization.AtPrime P.asIdeal` to `1` and vanish on units.
   -- Specifically, for `f = n / d`, both equal `ord_P(n) - ord_P(d)`.
   let v := heightOnePrimeEquivHeightOneSpectrum R P
-  letI : IsDiscreteValuationRing (Localization.AtPrime P.asIdeal) :=
+  let : IsDiscreteValuationRing (Localization.AtPrime P.asIdeal) :=
     IsRegularInCodimensionOne.dvr_at_heightOne P.asIdeal P.height_eq_one
   have h_int : ∀ r : R, r ≠ 0 →
       ((IsDiscreteValuationRing.addVal (Localization.AtPrime P.asIdeal)
