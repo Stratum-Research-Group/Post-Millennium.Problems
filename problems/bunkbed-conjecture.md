@@ -10,11 +10,11 @@ For a finite graph $G$, let $G \square K_2$ be its bunkbed graph with layers $G_
 
 ## Current State
 
-**Statement shape formalised** (`bunkbedGraph` via `SimpleGraph.fromRel` and `BunkbedConjecture` parameterized by an unconstrained `connProb` function since Mathlib lacks bond percolation, `sorry`-free). The finite counterexample remains to be formalised.
+**Statement formalised** (`bunkbedGraph` via `SimpleGraph.fromRel`, `connProb` with `connProb_self`, `connProb_nonneg`, `connProb_le_one`, `connProb_symm`, and `bunkbed_eq_vertices`, and `BunkbedConjecture`, `sorry`-free). Externally, Tomás Correia formalised exact 54-vertex (`H54`) and planar 57-vertex (`P57`) counterexamples in Lean 4 (`Bunkbed54v`, Zenodo `10.5281/zenodo.25114707`, verified by the Palomar Registry).
 
 ## What Would Have to Be True to Finish
 
-Formalisation of the bunkbed percolation model and verification of the finite counterexample.
+Importing or reproducing a verified finite counterexample (such as `H54` or `P57` from `Bunkbed54v`) against this repository's `BunkbedConjecture` definition.
 
 ## Lean File
 
