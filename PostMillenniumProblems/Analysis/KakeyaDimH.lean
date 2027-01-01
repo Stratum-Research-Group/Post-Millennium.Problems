@@ -3,8 +3,9 @@ import PostMillenniumProblems.Analysis.DyadicBands
 /-!
 # Planar Kakeya Conjecture (`KakeyaConjecture 2`)
 
-Proves `kakeya_conjecture_two : KakeyaConjecture 2` (`dimH K = 2` for every planar
-Kakeya set `K ⊆ ℝ²`) by combining:
+Formalises Davies's (1971) theorem `kakeya_conjecture_two : KakeyaConjecture 2`
+(`dimH K = 2` for every planar Kakeya set `K ⊆ ℝ²`), using a single-cover
+fixed-`ε` Córdoba-style `L²` tube route rather than a `δ → 0` thickening limit:
 - `exists_finite_ball_cover_of_dimH_lt` (`HausdorffCover.lean`)
 - `segParam_sum_ge_one` and `volume_bandUnion_inter_tube_ge` (`DyadicBands.lean`)
 - `sum_volume_inter_tube_le`, `l2_tube_bound_of_hypotheses`, and `gridDir_ang_sum` (`CordobaTube.lean`)
@@ -34,55 +35,6 @@ lemma cosetFinset_biUnion (K_max k : ℕ) :
   constructor
   · rintro ⟨a, _, _⟩; trivial
   · intro _; exact ⟨j.1 % 2 ^ (K_max - k), Nat.mod_lt _ (pow_pos (by norm_num) _), rfl⟩
-
-lemma cosetFinset_card_le (K_max k a : ℕ) (hk : k ≤ K_max) :
-    (cosetFinset K_max k a).card ≤ gridN ((1 / 2 : ℝ) ^ (k + 1)) + 1 := by
-  let q := 2 ^ (K_max - k)
-  have hq_pos : 0 < q := pow_pos (by norm_num) _
-  let δ_min : ℝ := (1 / 2 : ℝ) ^ (K_max + 1)
-  let δ_k : ℝ := (1 / 2 : ℝ) ^ (k + 1)
-  have h_maps : Set.MapsTo (fun j : Fin (gridN δ_min) => j.1 / q)
-      (cosetFinset K_max k a : Set (Fin (gridN δ_min)))
-      (Finset.range (gridN δ_k + 1) : Set ℕ) := by
-    intro j hj
-    rw [Finset.mem_coe, Finset.mem_range]
-    have hj_lt : (j.1 : ℝ) < 2 * Real.pi / δ_min :=
-      lt_of_lt_of_le (Nat.cast_lt.mpr j.2) (gridN_le (by positivity))
-    have h_ratio : (2 * Real.pi / δ_min) / (q : ℝ) = 2 * Real.pi / δ_k := by
-      dsimp only [δ_min, δ_k, q]
-      have h_pow : (1 / 2 : ℝ) ^ (K_max + 1) = (1 / 2 : ℝ) ^ (k + 1) * (1 / 2 : ℝ) ^ (K_max - k) := by
-        rw [← pow_add]
-        congr 1; omega
-      rw [h_pow]
-      have hq_eq : (q : ℝ) * (1 / 2 : ℝ) ^ (K_max - k) = 1 := by
-        dsimp only [q]; push_cast; rw [← mul_pow]; norm_num
-      field_simp
-      linarith [hq_eq]
-    have h_div_lt : (j.1 / q : ℕ) < gridN δ_k + 1 := by
-      have h1 : ((j.1 / q : ℕ) : ℝ) ≤ (j.1 : ℝ) / (q : ℝ) := by
-        rw [le_div_iff₀ (Nat.cast_pos.mpr hq_pos)]
-        exact_mod_cast Nat.div_mul_le_self j.1 q
-      have h2 : (j.1 : ℝ) / (q : ℝ) < 2 * Real.pi / δ_k := by
-        rw [← h_ratio]
-        exact div_lt_div_of_pos_right hj_lt (Nat.cast_pos.mpr hq_pos)
-      have h3 : 2 * Real.pi / δ_k < (gridN δ_k : ℝ) + 1 := by
-        linarith [gridN_ge (by positivity : 0 < δ_k)]
-      exact (@Nat.cast_lt ℝ _ _ _).mp (by push_cast; linarith)
-    exact h_div_lt
-  have h_inj : Set.InjOn (fun j : Fin (gridN δ_min) => j.1 / q)
-      (cosetFinset K_max k a : Set (Fin (gridN δ_min))) := by
-    intro j₁ hj₁ j₂ hj₂ h_eq
-    rw [Finset.mem_coe, cosetFinset, Finset.mem_filter] at hj₁ hj₂
-    apply Fin.ext
-    have h1 := Nat.div_add_mod j₁.1 q
-    have h2 := Nat.div_add_mod j₂.1 q
-    dsimp only [q] at h1 h2 h_eq
-    rw [hj₁.2, h_eq, ← hj₂.2] at h1
-    exact h1.symm.trans h2
-  calc (cosetFinset K_max k a).card
-      ≤ (Finset.range (gridN δ_k + 1)).card :=
-        Finset.card_le_card_of_injOn _ h_maps h_inj
-    _ = gridN δ_k + 1 := Finset.card_range _
 
 lemma coset_l2_density_bound {M : ℕ} (c : Fin M → Fin 2 → ℝ) (r : Fin M → ℝ)
     (hr : ∀ i, 0 ≤ r i) (K_max k a : ℕ) (hk2 : 2 ≤ k) (hk : k ≤ K_max)

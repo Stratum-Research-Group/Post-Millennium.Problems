@@ -129,22 +129,6 @@ lemma segParam_sum_ge_one (x v : Fin 2 → ℝ) (S : Finset ℕ) (E : ℕ → Se
     (by rw [ENNReal.ofReal_one, ENNReal.ofReal_sum_of_nonneg (fun _ _ => ENNReal.toReal_nonneg),
       h_eq]; exact h_vol)
 
-lemma exists_band_high_seg_coverage (x v : Fin 2 → ℝ) (S : Finset ℕ) (E : ℕ → Set (Fin 2 → ℝ))
-    (hcov : seg x v ⊆ ⋃ k ∈ S, E k) (w : ℕ → ℝ) (hw : ∑ k ∈ S, w k < 1) :
-    ∃ k ∈ S, w k ≤ (volume (segParam x v (E k))).toReal := by
-  by_contra h_all
-  push Not at h_all
-  have h_sum_lt : ∑ k ∈ S, (volume (segParam x v (E k))).toReal < ∑ k ∈ S, w k := by
-    by_cases hS : S.Nonempty
-    · exact Finset.sum_lt_sum (fun k hk => (h_all k hk).le)
-        (let ⟨k, hk⟩ := hS; ⟨k, hk, h_all k hk⟩)
-    · have hS_eq : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
-      subst hS_eq
-      have h1 := segParam_sum_ge_one x v ∅ E hcov
-      simp at h1
-      linarith
-  linarith [segParam_sum_ge_one x v S E hcov]
-
 /-! ### 1D-to-2D tube intersection lower bound -/
 
 lemma volume_bandUnion_inter_tube_ge {M : ℕ} (c : Fin M → Fin 2 → ℝ) (r : Fin M → ℝ)

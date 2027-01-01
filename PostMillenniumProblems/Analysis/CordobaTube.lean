@@ -1024,43 +1024,4 @@ theorem kakeya_lowerMinkowskiDim_eq_two (K : Set (Fin 2 → ℝ)) (hK : IsKakeya
     lowerMinkowskiDim 2 K = 2 :=
   lowerMinkowskiDim_eq_two_of_log_bound K hK.1.isBounded (kakeya_thickening_log_bound K hK)
 
-lemma sum_volume_inter_gridTube_le (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4)
-    (S : Finset (Fin (gridN δ))) (x : Fin (gridN δ) → Fin 2 → ℝ)
-    (F : Set (Fin 2 → ℝ)) (hF : MeasurableSet F) (hF_fin : volume F ≠ ⊤) :
-    ∑ i ∈ S, (volume (F ∩ tube δ (x i) (gridDir δ i))).toReal ≤
-      Real.sqrt (volume F).toReal *
-        Real.sqrt ((1 + 144 * Real.log (8 * Real.pi / δ)) *
-          ∑ i ∈ S, (volume (tube δ (x i) (gridDir δ i))).toReal) := by
-  let T : S → Set (Fin 2 → ℝ) := fun i => tube δ (x i.1) (gridDir δ i.1)
-  have hT_meas : ∀ i : S, MeasurableSet (T i) := fun i => tube_measurable δ (x i.1) (gridDir δ i.1)
-  have hT_fin : ∀ i : S, volume (T i) ≠ ⊤ := fun i =>
-    ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (volume_tube_le (x i.1) (gridDir δ i.1) (gridDir_unit δ i.1) δ hδ0 hδ1)
-  have h_ang : ∀ i : S,
-      ∑ j ∈ Finset.univ.erase i, (|det2 (gridDir δ i.1) (gridDir δ j.1)|)⁻¹ ≤
-        (32 / δ) * Real.log (8 * Real.pi / δ) := by
-    intro i
-    calc ∑ j ∈ Finset.univ.erase i, (|det2 (gridDir δ i.1) (gridDir δ j.1)|)⁻¹
-        = ∑ j ∈ (Finset.univ.erase i).image Subtype.val,
-            (|det2 (gridDir δ i.1) (gridDir δ j)|)⁻¹ := by
-          rw [Finset.sum_image (fun _ _ _ _ h => Subtype.ext h)]
-      _ ≤ ∑ j ∈ Finset.univ.erase i.1, (|det2 (gridDir δ i.1) (gridDir δ j)|)⁻¹ := by
-          apply Finset.sum_le_sum_of_subset_of_nonneg
-          · intro j hj
-            rw [Finset.mem_image] at hj
-            rcases hj with ⟨j', hj', rfl⟩
-            exact Finset.mem_erase.mpr ⟨fun h => (Finset.ne_of_mem_erase hj') (Subtype.ext h),
-              Finset.mem_univ _⟩
-          · intro _ _ _; positivity
-      _ ≤ (32 / δ) * Real.log (8 * Real.pi / δ) := gridDir_ang_sum hδ0 hδ1 i.1
-  have hL2 := l2_tube_bound_of_hypotheses δ hδ0 hδ1 (fun i : S => gridDir δ i.1)
-    (fun i : S => x i.1) (fun i => gridDir_unit δ i.1)
-    (fun i j hij => gridDir_det_ne_zero hδ0 i.1 j.1 (fun h => hij (Subtype.ext h)))
-    h_ang
-  have h_dens := sum_volume_inter_tube_le F hF hF_fin T hT_meas hT_fin hL2
-  dsimp only [T] at h_dens
-  rw [Finset.sum_coe_sort S (fun i => (volume (F ∩ tube δ (x i) (gridDir δ i))).toReal),
-    Finset.sum_coe_sort S (fun i => (volume (tube δ (x i) (gridDir δ i))).toReal)] at h_dens
-  exact h_dens
-
 end PostMillenniumProblems.Analysis
