@@ -24,38 +24,12 @@ EXTERNAL_ALLOWLIST = {
     "uv",
 }
 
-ROOT_NAMESPACES = {
-    "Bornology",
-    "Circuits",
-    "Complex",
-    "DirichletCharacter",
-    "ENNReal",
-    "Finset",
-    "H",
-    "H54Correctness",
-    "H54DP",
-    "IsDedekindDomain",
-    "Lean",
-    "List",
-    "Mathlib",
-    "MeasureTheory",
-    "Metric",
-    "NNReal",
-    "Nat",
-    "PostMillenniumProblems",
-    "Real",
-    "Set",
-    "SimpleGraph",
-    "Turing",
-}
-
-
 def resolves(ident: str, all_tokens: set[str]) -> bool:
     if ident in all_tokens or ident in EXTERNAL_ALLOWLIST:
         return True
     if "." in ident:
         parts = ident.split(".")
-        if parts[0] in ROOT_NAMESPACES and parts[-1] in all_tokens:
+        if parts[0] in all_tokens and parts[-1] in all_tokens:
             return True
     return False
 
