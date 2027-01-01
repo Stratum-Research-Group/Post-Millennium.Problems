@@ -90,4 +90,59 @@ lemma volume_bandUnion_le {M : ℕ} (α : ℝ) (hα : 0 ≤ α) (c : Fin M → F
     _ = ENNReal.ofReal (∑ i ∈ dyadicBand r k, 4 * (α * r i) ^ 2) :=
         (ENNReal.ofReal_sum_of_nonneg fun i _ => by positivity).symm
 
+/-! ### 1D segment coverage via parameter Lebesgue measure on `[0, 1]` -/
+
+/-- Parameter set in `[0, 1]` where the segment `t ↦ x + t • v` meets `E`. -/
+def segParam (x v : Fin 2 → ℝ) (E : Set (Fin 2 → ℝ)) : Set ℝ :=
+  {t ∈ Set.Icc (0 : ℝ) 1 | x + t • v ∈ E}
+
+lemma segParam_measurable (x v : Fin 2 → ℝ) {E : Set (Fin 2 → ℝ)} (hE : MeasurableSet E) :
+    MeasurableSet (segParam x v E) := by
+  have h_cont : Continuous (fun t : ℝ => x + t • v) :=
+    continuous_const.add (continuous_id.smul continuous_const)
+  exact measurableSet_Icc.inter (hE.preimage h_cont.measurable)
+
+lemma segParam_volume_le_one (x v : Fin 2 → ℝ) (E : Set (Fin 2 → ℝ)) :
+    volume (segParam x v E) ≤ 1 := by
+  calc volume (segParam x v E)
+      ≤ volume (Set.Icc (0 : ℝ) 1) := measure_mono (fun _ ht => ht.1)
+    _ = 1 := by simp [Real.volume_Icc]
+
+lemma segParam_sum_ge_one (x v : Fin 2 → ℝ) (S : Finset ℕ) (E : ℕ → Set (Fin 2 → ℝ))
+    (hcov : seg x v ⊆ ⋃ k ∈ S, E k) :
+    1 ≤ ∑ k ∈ S, (volume (segParam x v (E k))).toReal := by
+  have h_icc_sub : Set.Icc (0 : ℝ) 1 ⊆ ⋃ k ∈ S, segParam x v (E k) := by
+    intro t ht
+    have hmem : x + t • v ∈ seg x v := ⟨t, ht.1, ht.2, rfl⟩
+    obtain ⟨k, hkS, hkE⟩ := Set.mem_iUnion₂.mp (hcov hmem)
+    exact Set.mem_iUnion₂.mpr ⟨k, hkS, ht, hkE⟩
+  have h_vol : (1 : ℝ≥0∞) ≤ ∑ k ∈ S, volume (segParam x v (E k)) := by
+    calc (1 : ℝ≥0∞) = volume (Set.Icc (0 : ℝ) 1) := by simp [Real.volume_Icc]
+      _ ≤ volume (⋃ k ∈ S, segParam x v (E k)) := measure_mono h_icc_sub
+      _ ≤ ∑ k ∈ S, volume (segParam x v (E k)) := measure_biUnion_finset_le _ _
+  have h_fin : ∀ k ∈ S, volume (segParam x v (E k)) ≠ ⊤ := fun k _ =>
+    ne_top_of_le_ne_top ENNReal.one_ne_top (segParam_volume_le_one x v (E k))
+  have h_eq : ∑ k ∈ S, ENNReal.ofReal (volume (segParam x v (E k))).toReal =
+      ∑ k ∈ S, volume (segParam x v (E k)) :=
+    Finset.sum_congr rfl fun k hk => ENNReal.ofReal_toReal (h_fin k hk)
+  exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun _ _ => ENNReal.toReal_nonneg)).mp
+    (by rw [ENNReal.ofReal_one, ENNReal.ofReal_sum_of_nonneg (fun _ _ => ENNReal.toReal_nonneg),
+      h_eq]; exact h_vol)
+
+lemma exists_band_high_seg_coverage (x v : Fin 2 → ℝ) (S : Finset ℕ) (E : ℕ → Set (Fin 2 → ℝ))
+    (hcov : seg x v ⊆ ⋃ k ∈ S, E k) (w : ℕ → ℝ) (hw : ∑ k ∈ S, w k < 1) :
+    ∃ k ∈ S, w k ≤ (volume (segParam x v (E k))).toReal := by
+  by_contra h_all
+  push Not at h_all
+  have h_sum_lt : ∑ k ∈ S, (volume (segParam x v (E k))).toReal < ∑ k ∈ S, w k := by
+    by_cases hS : S.Nonempty
+    · exact Finset.sum_lt_sum (fun k hk => (h_all k hk).le)
+        (let ⟨k, hk⟩ := hS; ⟨k, hk, h_all k hk⟩)
+    · have hS_eq : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
+      subst hS_eq
+      have h1 := segParam_sum_ge_one x v ∅ E hcov
+      simp at h1
+      linarith
+  linarith [segParam_sum_ge_one x v S E hcov]
+
 end PostMillenniumProblems.Analysis
