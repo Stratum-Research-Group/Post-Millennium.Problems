@@ -318,6 +318,26 @@ theorem stepAuxState_eq_stepAux {K : Type*} [DecidableEq K] {Γ : K → Type*} {
   | goto _ => simp [stmtOpsCount, stepAuxState, TM2.stepAux]
   | halt => simp [stmtOpsCount, stepAuxState, TM2.stepAux]
 
+/-- Number of one-hot Boolean wires needed to encode a `FinTM2` configuration with stack
+window `W`: `Option Λ` + `σ` + `∑ k, W * |Option (Γ k)|`. -/
+def cfgBitCount (tm : FinTM2) [∀ k, Fintype (tm.Γ k)] (W : ℕ) : ℕ :=
+  letI := tm.ΛFin
+  letI := tm.σFin
+  letI := tm.kFin
+  Fintype.card (Option tm.Λ) + Fintype.card tm.σ +
+    ∑ k : tm.K, W * Fintype.card (Option (tm.Γ k))
+
+/-- Copy the `n` input bits onto `n` wires. -/
+def initInputs (n : ℕ) : Circuit n n :=
+  Circuit.ofFn fun i => Gate.input i
+
+/-- Evaluating `initInputs n` on `inp` gives `inp` on every wire `i : Fin n`. -/
+theorem evalWires_initInputs (n : ℕ) (inp : Fin n → Bool) (i : Fin n) :
+    (initInputs n).evalWires inp i = inp i := by
+  simp only [initInputs]
+  rw [Circuit.evalWires_ofFn]
+  rfl
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
