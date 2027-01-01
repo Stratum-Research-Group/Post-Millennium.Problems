@@ -10,7 +10,7 @@ Open in full generality; known for smooth, piecewise-smooth, and convex Jordan c
 
 ## Current State
 
-**Statement formalised** (`IsSquare` and `InscribedSquareConjecture` in `InscribedSquare.lean`, `sorry`-free).
+**Statement formalised** (`IsSquare` and `InscribedSquareConjecture` in `InscribedSquare.lean`, `sorry`-free). Proved: `isSquare_unit`, `isSquare_rot90`, `isSquare_rev`, and `unitCircle_has_inscribed_square`.
 
 ## What Would Have to Be True to Finish
 
