@@ -5,7 +5,7 @@ Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic
 
 /-!
@@ -46,7 +46,7 @@ on `bunkbedGraph G`, `ℙ_p((u, false) ↔ (v, false)) ≥ ℙ_p((u, false) ↔ 
 def BunkbedConjecture : Prop :=
   ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (u v : V) (p : ℝ), 0 ≤ p → p ≤ 1 →
-    letI := Classical.decRel (bunkbedGraph G).Adj
+    let := Classical.decRel (bunkbedGraph G).Adj
     connProb (bunkbedGraph G) p (u, false) (v, true) ≤
       connProb (bunkbedGraph G) p (u, false) (v, false)
 
@@ -115,5 +115,28 @@ theorem connProb_le_one {W : Type*} [Fintype W] [DecidableEq W]
         · exact le_rfl
         · exact mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (sub_nonneg.mpr hp1) _)
     _ = 1 := connProb_self H p x
+
+/-- Symmetry of connection probability: `connProb H p x y = connProb H p y x`. -/
+theorem connProb_symm {W : Type*} [Fintype W] [DecidableEq W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] (p : ℝ) (x y : W) :
+    connProb H p x y = connProb H p y x := by
+  unfold connProb
+  refine Finset.sum_congr rfl fun S _ => ?_
+  split_ifs with h1 h2
+  · rfl
+  · exact absurd h1.symm ‹_›
+  · exact absurd (SimpleGraph.Reachable.symm ‹_›) h1
+  · rfl
+
+/-- Diagonal case of the bunkbed inequality: when `u = v`,
+`connProb (bunkbedGraph G) p (u, false) (u, true) ≤ connProb (bunkbedGraph G) p (u, false) (u, false)`
+holds for all `0 ≤ p ≤ 1`. -/
+theorem bunkbed_eq_vertices {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel (bunkbedGraph G).Adj] (u : V) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    connProb (bunkbedGraph G) p (u, false) (u, true) ≤
+      connProb (bunkbedGraph G) p (u, false) (u, false) := by
+  rw [connProb_self]
+  exact connProb_le_one (bunkbedGraph G) hp0 hp1 (u, false) (u, true)
 
 end PostMillenniumProblems.Combinatorics
