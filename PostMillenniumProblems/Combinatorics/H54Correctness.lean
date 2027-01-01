@@ -249,4 +249,192 @@ theorem prefixEdges_50 : prefixEdges 50 = H54.edgeFinset := by
 theorem prefixEdges_card_50 : (prefixEdges 50).card = 130 := by
   rw [prefixEdges_50, h54_graph_edge_count]
 
+/-- At `t = 0`, `prefixEdges 0` consists of exactly the two spokes `{0, A}` and `{0, C}`. -/
+theorem prefixEdges_0 :
+    prefixEdges 0 = {s(⟨0, by decide⟩, ⟨51, by decide⟩), s(⟨0, by decide⟩, ⟨53, by decide⟩)} := by
+  decide
+
+set_option maxHeartbeats 2000000 in
+private lemma normalizeRGS_mem_allPartitions_of_lt5 :
+    ∀ (a b c d e : Fin 5), normalizeRGS [a.1, b.1, c.1, d.1, e.1] ∈ allPartitions := by
+  decide
+
+private lemma findIdx_lt_five (S : Finset (Sym2 (Fin 54))) (i : Fin 5) :
+    (let _inst := Classical.propDecidable
+     (List.finRange 5).findIdx
+       (fun j => decide ((SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
+         (terminalIdx i) (terminalIdx j)))) < 5 := by
+  let _inst := Classical.propDecidable
+  have hmem : i ∈ List.finRange 5 := List.mem_finRange i
+  have hsat : decide ((SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
+      (terminalIdx i) (terminalIdx i)) = true := by simp
+  have hlt := List.findIdx_lt_length_of_exists (p := fun j =>
+    decide ((SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
+      (terminalIdx i) (terminalIdx j))) ⟨i, hmem, hsat⟩
+  simpa using hlt
+
+/-- Every `inducedPartition S` belongs to `allPartitions`. -/
+theorem inducedPartition_mem_allPartitions (S : Finset (Sym2 (Fin 54))) :
+    inducedPartition S ∈ allPartitions := by
+  let _inst := Classical.propDecidable
+  let f : Fin 5 → Fin 5 := fun i =>
+    ⟨(List.finRange 5).findIdx
+      (fun j => decide ((SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
+        (terminalIdx i) (terminalIdx j))),
+     findIdx_lt_five S i⟩
+  have hraw : (List.finRange 5).map (fun i =>
+      (List.finRange 5).findIdx
+        (fun j => decide ((SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
+          (terminalIdx i) (terminalIdx j)))) =
+      [(f 0).1, (f 1).1, (f 2).1, (f 3).1, (f 4).1] := by
+    simp [f, List.finRange_succ]
+  show normalizeRGS _ ∈ allPartitions
+  rw [hraw]
+  exact normalizeRGS_mem_allPartitions_of_lt5 (f 0) (f 1) (f 2) (f 3) (f 4)
+
+/-- Mass conservation for `mathD t`: summing `mathD t π` over all 52 partitions gives `2 ^ |E_t|`. -/
+theorem mathD_sum_eq (t : ℕ) :
+    allPartitions.toFinset.sum (mathD t) = 2 ^ (prefixEdges t).card := by
+  have hmaps : ∀ S ∈ (prefixEdges t).powerset, inducedPartition S ∈ allPartitions.toFinset := by
+    intro S _
+    exact List.mem_toFinset.mpr (inducedPartition_mem_allPartitions S)
+  have hfib := Finset.sum_fiberwise_of_maps_to (s := (prefixEdges t).powerset)
+    (t := allPartitions.toFinset) (g := inducedPartition) hmaps (fun _ => (1 : ℕ))
+  simp only [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_powerset] at hfib
+  convert hfib using 2 with π _
+  simp [mathD, beq_iff_eq]
+
+private lemma reachable_empty_iff (a b : Fin 54) :
+    (SimpleGraph.fromEdgeSet (∅ : Set (Sym2 (Fin 54)))).Reachable a b ↔ a = b := by
+  constructor
+  · intro ⟨w⟩
+    induction w with
+    | nil => rfl
+    | cons hadj _ => simp at hadj
+  · rintro rfl; exact SimpleGraph.Reachable.refl _
+
+private lemma reachable_singleton_iff (e : Sym2 (Fin 54)) (a b : Fin 54) :
+    (SimpleGraph.fromEdgeSet ({e} : Set (Sym2 (Fin 54)))).Reachable a b ↔
+      a = b ∨ (a ≠ b ∧ s(a, b) = e) := by
+  constructor
+  · intro ⟨w⟩
+    induction w with
+    | nil => exact Or.inl rfl
+    | @cons u v w hadj _ ih =>
+      simp only [SimpleGraph.fromEdgeSet_adj, Set.mem_singleton_iff] at hadj
+      rcases hadj with ⟨rfl, hne⟩
+      rcases ih with rfl | ⟨_, heq⟩
+      · exact Or.inr ⟨hne, rfl⟩
+      · have : u = w := by
+          have := Sym2.eq_iff.mp heq
+          rcases this with ⟨huv, _⟩ | ⟨_, hwu⟩
+          · exact absurd huv.symm hne
+          · exact hwu.symm
+        exact Or.inl this
+  · rintro (rfl | ⟨hne, rfl⟩)
+    · exact SimpleGraph.Reachable.refl _
+    · exact SimpleGraph.Adj.reachable (by simp [SimpleGraph.fromEdgeSet_adj, hne])
+
+private lemma reachable_pair_AC_iff (a b : Fin 54) :
+    (SimpleGraph.fromEdgeSet ({s(⟨0, by decide⟩, ⟨51, by decide⟩),
+      s(⟨0, by decide⟩, ⟨53, by decide⟩)} : Set (Sym2 (Fin 54)))).Reachable a b ↔
+      a = b ∨ (a ∈ ({⟨0, by decide⟩, ⟨51, by decide⟩, ⟨53, by decide⟩} : Finset (Fin 54)) ∧
+        b ∈ ({⟨0, by decide⟩, ⟨51, by decide⟩, ⟨53, by decide⟩} : Finset (Fin 54))) := by
+  let S : Finset (Fin 54) := {⟨0, by decide⟩, ⟨51, by decide⟩, ⟨53, by decide⟩}
+  constructor
+  · intro ⟨w⟩
+    induction w with
+    | nil => exact Or.inl rfl
+    | @cons u v w hadj _ ih =>
+      simp only [SimpleGraph.fromEdgeSet_adj, Set.mem_insert_iff, Set.mem_singleton_iff,
+        Sym2.eq_iff] at hadj
+      have hu : u ∈ S := by
+        rcases hadj with ⟨(⟨rfl, _⟩ | ⟨rfl, _⟩) | (⟨rfl, _⟩ | ⟨rfl, _⟩), _⟩ <;> decide
+      have hv : v ∈ S := by
+        rcases hadj with ⟨(⟨_, rfl⟩ | ⟨_, rfl⟩) | (⟨_, rfl⟩ | ⟨_, rfl⟩), _⟩ <;> decide
+      rcases ih with rfl | ⟨_, hw⟩
+      · exact Or.inr ⟨hu, hv⟩
+      · exact Or.inr ⟨hu, hw⟩
+  · rintro (rfl | ⟨ha, hb⟩)
+    · exact SimpleGraph.Reachable.refl _
+    · have h0 : ∀ x ∈ S, (SimpleGraph.fromEdgeSet ({s(⟨0, by decide⟩, ⟨51, by decide⟩),
+          s(⟨0, by decide⟩, ⟨53, by decide⟩)} : Set (Sym2 (Fin 54)))).Reachable
+          ⟨0, by decide⟩ x := by
+        intro x hx
+        fin_cases hx
+        · exact SimpleGraph.Reachable.refl _
+        · exact SimpleGraph.Adj.reachable (by simp [SimpleGraph.fromEdgeSet_adj])
+        · exact SimpleGraph.Adj.reachable (by simp [SimpleGraph.fromEdgeSet_adj])
+      exact (h0 a ha).symm.trans (h0 b hb)
+
+private lemma inducedPartition_eq_of_iff (S : Finset (Sym2 (Fin 54)))
+    (p : Fin 5 → Fin 5 → Bool)
+    (hp : ∀ i j : Fin 5, (SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
+      (terminalIdx i) (terminalIdx j) ↔ p i j = true) :
+    inducedPartition S = normalizeRGS ((List.finRange 5).map fun i =>
+      (List.finRange 5).findIdx (fun j => p i j)) := by
+  simp only [inducedPartition]
+  congr 1
+  apply List.map_congr_left
+  intro i _
+  congr 1
+  ext j
+  simp [hp i j]
+
+/-- `t = 0` anchor: `mathD 0` is `1` on the four partitions `[0,1,2,3,4]`, `[0,1,2,0,3]`,
+`[0,1,2,2,3]`, `[0,1,0,0,2]`, and `0` on all other partitions. -/
+theorem mathD_0_eq (π : RGS) :
+    mathD 0 π =
+      (if π = [0, 1, 2, 3, 4] then 1 else 0) +
+      (if π = [0, 1, 2, 0, 3] then 1 else 0) +
+      (if π = [0, 1, 2, 2, 3] then 1 else 0) +
+      (if π = [0, 1, 0, 0, 2] then 1 else 0) := by
+  have hp : (prefixEdges 0).powerset =
+      {∅, {s(⟨0, by decide⟩, ⟨51, by decide⟩)}, {s(⟨0, by decide⟩, ⟨53, by decide⟩)},
+       {s(⟨0, by decide⟩, ⟨51, by decide⟩), s(⟨0, by decide⟩, ⟨53, by decide⟩)}} := by
+    rw [prefixEdges_0, Finset.powerset_insert]
+    ext S
+    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_powerset, Finset.subset_singleton_iff,
+      Finset.mem_insert, Finset.mem_singleton]
+    aesop
+  have h1 : inducedPartition ∅ = [0, 1, 2, 3, 4] := by
+    rw [inducedPartition_eq_of_iff _ (fun i j => decide (terminalIdx i = terminalIdx j))
+      (fun i j => by simp)]
+    rfl
+  have h2 : inducedPartition {s(⟨0, by decide⟩, ⟨51, by decide⟩)} = [0, 1, 2, 0, 3] := by
+    rw [inducedPartition_eq_of_iff _
+      (fun i j => decide (terminalIdx i = terminalIdx j ∨
+        (terminalIdx i ≠ terminalIdx j ∧
+          s(terminalIdx i, terminalIdx j) = s(⟨0, by decide⟩, ⟨51, by decide⟩))))
+      (fun i j => by simp [reachable_singleton_iff])]
+    rfl
+  have h3 : inducedPartition {s(⟨0, by decide⟩, ⟨53, by decide⟩)} = [0, 1, 2, 2, 3] := by
+    rw [inducedPartition_eq_of_iff _
+      (fun i j => decide (terminalIdx i = terminalIdx j ∨
+        (terminalIdx i ≠ terminalIdx j ∧
+          s(terminalIdx i, terminalIdx j) = s(⟨0, by decide⟩, ⟨53, by decide⟩))))
+      (fun i j => by simp [reachable_singleton_iff])]
+    rfl
+  have h4 : inducedPartition {s(⟨0, by decide⟩, ⟨51, by decide⟩), s(⟨0, by decide⟩, ⟨53, by decide⟩)} =
+      [0, 1, 0, 0, 2] := by
+    rw [inducedPartition_eq_of_iff _
+      (p := fun i j => decide (terminalIdx i = terminalIdx j ∨
+        (terminalIdx i ∈ ({0, 51, 53} : Finset (Fin 54)) ∧
+         terminalIdx j ∈ ({0, 51, 53} : Finset (Fin 54)))))
+      (fun i j => by
+        simp only [Finset.coe_insert, Finset.coe_singleton, reachable_pair_AC_iff,
+          decide_eq_true_iff]
+        rfl)]
+    rfl
+  simp only [mathD, hp, Finset.filter_insert, Finset.filter_singleton, h1, h2, h3, h4, beq_iff_eq]
+  by_cases c1 : ([0, 1, 2, 3, 4] : RGS) = π
+  · subst c1; simp
+  · by_cases c2 : ([0, 1, 2, 0, 3] : RGS) = π
+    · subst c2; simp
+    · by_cases c3 : ([0, 1, 2, 2, 3] : RGS) = π
+      · subst c3; simp
+      · by_cases c4 : ([0, 1, 0, 0, 2] : RGS) = π
+        · subst c4; simp
+        · simp [c1, c2, c3, c4, Ne.symm c1, Ne.symm c2, Ne.symm c3, Ne.symm c4]
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
