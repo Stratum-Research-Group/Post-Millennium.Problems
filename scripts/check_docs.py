@@ -144,6 +144,16 @@ def main() -> int:
         for m in forbidden_re.finditer(stripped):
             errors.append(f"[Check 3] {lean_file.relative_to(ROOT)}: forbidden `{m.group(0).strip()}`")
 
+    # Check 5: every Lean file under PostMillenniumProblems is named in README or a problem page
+    all_docs_text = readme_text + "\n" + "\n".join(
+        p.read_text(encoding="utf-8") for p in PROBLEMS_DIR.glob("*.md")
+    )
+    for lean_file in sorted(LEAN_DIR.rglob("*.lean")):
+        if lean_file.name not in all_docs_text:
+            errors.append(
+                f"[Check 5] {lean_file.relative_to(ROOT)}: not mentioned in README.md or any problems/*.md page"
+            )
+
     if errors:
         for err in errors:
             print(err, file=sys.stderr)
