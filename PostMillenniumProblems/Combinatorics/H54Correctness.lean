@@ -1240,7 +1240,7 @@ private lemma mergeLabels_sound (p1 p2 lbl : List ℕ) (i j : ℕ)
     · exfalso
       simp only [Bool.or_eq_true, beq_iff_eq, not_or] at ha_ij
       omega
-    · exact hsound a b (by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb] using hab)
+    all_goals exact hsound a b (by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb] using hab)
   · exact hsound a b hab
   · exact hsound a b hab
 
@@ -2507,5 +2507,356 @@ theorem mathD_eq_sum_recurrence (t : ℕ) (ht : t < 51) (π : RGS) :
     refine congrArg Finset.card (Finset.ext fun S => ?_); simp only [Finset.mem_filter, and_assoc, beq_iff_eq]
 
 end Recurrence
+
+section Bridge
+
+private lemma allPartitions_nodup : allPartitions.Nodup := by decide
+
+private lemma listAddAt_length (xs : List ℕ) (idx v : ℕ) :
+    (listAddAt xs idx v).length = xs.length := by
+  induction xs generalizing idx with
+  | nil => simp [listAddAt]
+  | cons a t ih =>
+    cases idx with
+    | zero => simp [listAddAt]
+    | succ n => simp [listAddAt, ih]
+
+private lemma listAddAt_getD (xs : List ℕ) (idx v p : ℕ) :
+    (listAddAt xs idx v).getD p 0 =
+      xs.getD p 0 + (if idx == p ∧ idx < xs.length then v else 0) := by
+  induction xs generalizing idx p with
+  | nil => simp [listAddAt]
+  | cons a t ih =>
+    cases idx with
+    | zero =>
+      cases p with
+      | zero => simp [listAddAt]
+      | succ q => simp [listAddAt]
+    | succ n =>
+      cases p with
+      | zero => simp [listAddAt]
+      | succ q =>
+        simp only [listAddAt, List.getD_cons_succ, List.length_cons, ih]
+        congr 2; simp
+
+private lemma foldl_listAddAt_length {α : Type*} (xs : List α) (f : α → ℕ × ℕ) (dt0 : List ℕ) :
+    (xs.foldl (fun dt x => listAddAt dt (f x).1 (f x).2) dt0).length = dt0.length := by
+  induction xs generalizing dt0 with
+  | nil => rfl
+  | cons a t ih => simp only [List.foldl_cons, ih, listAddAt_length]
+
+private lemma foldl_listAddAt_getD {α : Type*} (xs : List α) (f : α → ℕ × ℕ)
+    (dt0 : List ℕ) (p : ℕ) :
+    (xs.foldl (fun dt x => listAddAt dt (f x).1 (f x).2) dt0).getD p 0 =
+      dt0.getD p 0 + (xs.map (fun x => if (f x).1 == p ∧ (f x).1 < dt0.length then (f x).2 else 0)).sum := by
+  induction xs generalizing dt0 with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih, listAddAt_getD, listAddAt_length]
+    omega
+
+private lemma joinTable_getD (rIdx bIdx : ℕ) (hr : rIdx < 52) (hb : bIdx < 52) :
+    (joinTable.getD rIdx []).getD bIdx 0 =
+      (allPartitions.findIdx? (· == joinRGS (allPartitions.getD rIdx []) (allPartitions.getD bIdx []))).getD 0 := by
+  have hlen : allPartitions.length = 52 := bell5_eq_52
+  simp only [joinTable, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_eq_getElem (by omega : rIdx < allPartitions.length),
+    List.getElem?_eq_getElem (by omega : bIdx < allPartitions.length),
+    Option.map_some, Option.getD_some]
+
+private lemma findIdx?_getD_eq_iff (x : RGS) (hx : x ∈ allPartitions) (pIdx : ℕ) (hp : pIdx < 52) :
+    ((allPartitions.findIdx? (· == x)).getD 0 == pIdx) = (x == allPartitions.getD pIdx []) := by
+  have hlen : allPartitions.length = 52 := bell5_eq_52
+  cases h : allPartitions.findIdx? (· == x) with
+  | none =>
+    simp only [List.findIdx?_eq_none_iff] at h
+    exact absurd (h x hx) (by simp)
+  | some k =>
+    obtain ⟨hk_lt, hk_eq, _⟩ := List.findIdx?_eq_some_iff_getElem.mp h
+    simp only [Option.getD_some, beq_iff_eq] at hk_eq ⊢
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some, ← hk_eq]
+    rw [Bool.eq_iff_iff]; simp only [beq_iff_eq]
+    exact (allPartitions_nodup.getElem_inj_iff).symm
+
+set_option maxRecDepth 100000 in
+private lemma joinRGS_disc : ∀ p ∈ allPartitions, joinRGS [0, 1, 2, 3, 4] p = p := by decide
+
+private lemma foldl_listAddAt_if_length {α : Type*} (xs : List α) (cond : α → Bool)
+    (f : α → ℕ × ℕ) (dt0 : List ℕ) :
+    (xs.foldl (fun dt x => if cond x then listAddAt dt (f x).1 (f x).2 else dt) dt0).length = dt0.length := by
+  induction xs generalizing dt0 with
+  | nil => rfl
+  | cons a t ih =>
+    simp only [List.foldl_cons]
+    split_ifs <;> simp [ih, listAddAt_length]
+
+private lemma foldl_listAddAt_if_getD {α : Type*} (xs : List α) (cond : α → Bool)
+    (f : α → ℕ × ℕ) (dt0 : List ℕ) (p : ℕ) :
+    (xs.foldl (fun dt x => if cond x then listAddAt dt (f x).1 (f x).2 else dt) dt0).getD p 0 =
+      dt0.getD p 0 + (xs.map (fun x =>
+        if cond x ∧ (f x).1 == p ∧ (f x).1 < dt0.length then (f x).2 else 0)).sum := by
+  induction xs generalizing dt0 with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+    by_cases hcond : cond a = true
+    · simp only [hcond, ↓reduceIte, true_and, ih, listAddAt_getD, listAddAt_length]
+      omega
+    · simp only [hcond, ↓reduceIte, Bool.false_eq_true, false_and, zero_add, ih]
+
+private lemma foldl_length_eq {α : Type*} (xs : List α) (f : List ℕ → α → List ℕ)
+    (hf : ∀ dt x, dt.length = 52 → (f dt x).length = 52) (dt0 : List ℕ) (h0 : dt0.length = 52) :
+    (xs.foldl f dt0).length = 52 := by
+  induction xs generalizing dt0 with
+  | nil => exact h0
+  | cons a t ih => exact ih (f dt0 a) (hf dt0 a h0)
+
+private lemma foldl_getD_add {α : Type*} (xs : List α) (f : List ℕ → α → List ℕ) (g : α → ℕ)
+    (p : ℕ)
+    (hf : ∀ dt x, x ∈ xs → dt.length = 52 → (f dt x).length = 52 ∧ (f dt x).getD p 0 = dt.getD p 0 + g x)
+    (dt0 : List ℕ) (h0 : dt0.length = 52) :
+    (xs.foldl f dt0).getD p 0 = dt0.getD p 0 + (xs.map g).sum := by
+  induction xs generalizing dt0 with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+    obtain ⟨hlen, hget⟩ := hf dt0 a List.mem_cons_self h0
+    rw [ih (fun dt x hx => hf dt x (List.mem_cons_of_mem a hx)) (f dt0 a) hlen, hget]
+    omega
+
+private lemma sum_map_range (n : ℕ) (f : ℕ → ℕ) :
+    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [List.range_succ, Finset.sum_range_succ, ih]
+
+private lemma stepColumn_length (t : ℕ) (dp : List (List ℕ)) :
+    (stepColumn t dp).length = 52 :=
+  foldl_length_eq _ _ (fun dt s hs =>
+    foldl_length_eq _ _ (fun dt' mask hm =>
+      (foldl_listAddAt_if_length (List.range 52) _ (fun rIdx =>
+        ((joinTable.getD rIdx []).getD ((allPartitions.findIdx? (· == blockRGS mask s t)).getD 0) 0,
+         (List.range 3).foldl (fun acc h =>
+           if (mask &&& (1 <<< h)) != 0 then acc * (2 ^ spokeCount h s t - 1) else acc) 1 *
+           (if s == 0 then initDP else dp.getD (s - 1) (List.replicate 52 0)).getD rIdx 0)) dt').trans hm)
+      dt hs)
+    (List.replicate 52 0) List.length_replicate
+
+private lemma sum_allPartitions_toFinset (g : RGS → ℕ) :
+    ∑ ρ ∈ allPartitions.toFinset, g ρ = ∑ rIdx ∈ Finset.range 52, g (allPartitions.getD rIdx []) := by
+  rw [List.sum_toFinset _ allPartitions_nodup, ← sum_map_range]
+  congr 1
+
+private lemma initDP_getD (rIdx : ℕ) (hr : rIdx < 52) :
+    initDP.getD rIdx 0 = if allPartitions.getD rIdx [] == [0, 1, 2, 3, 4] then 1 else 0 := by
+  have hmem : [0, 1, 2, 3, 4] ∈ allPartitions := by decide
+  simp only [initDP, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_range hr, Option.map_some, Option.getD_some]
+  split_ifs with h1 h2 h2
+  · rfl
+  · have := findIdx?_getD_eq_iff [0, 1, 2, 3, 4] hmem rIdx hr
+    rw [Bool.eq_iff_iff] at this; simp only [beq_iff_eq] at h1 h2 this
+    exact absurd (this.mp h1.symm).symm h2
+  · have := findIdx?_getD_eq_iff [0, 1, 2, 3, 4] hmem rIdx hr
+    rw [Bool.eq_iff_iff] at this; simp only [beq_iff_eq] at h1 h2 this
+    exact absurd (this.mpr h2.symm).symm h1
+  · rfl
+
+private lemma stepInner_getD (prev : List ℕ) (bIdx hwt : ℕ) (dt' : List ℕ) (hdt' : dt'.length = 52) (pIdx : ℕ) :
+    ((List.range 52).foldl (fun dt rIdx =>
+      let w := prev.getD rIdx 0
+      if w != 0 then
+        let jIdx := (joinTable.getD rIdx []).getD bIdx 0
+        listAddAt dt jIdx (hwt * w)
+      else dt) dt').getD pIdx 0 =
+    dt'.getD pIdx 0 + ∑ rIdx ∈ Finset.range 52,
+      if (prev.getD rIdx 0 != 0) = true ∧
+          ((joinTable.getD rIdx []).getD bIdx 0 == pIdx) = true ∧
+          (joinTable.getD rIdx []).getD bIdx 0 < 52 then
+        hwt * prev.getD rIdx 0
+      else 0 := by
+  rw [foldl_listAddAt_if_getD (xs := List.range 52)
+    (cond := fun rIdx => prev.getD rIdx 0 != 0)
+    (f := fun rIdx => ((joinTable.getD rIdx []).getD bIdx 0, hwt * prev.getD rIdx 0))
+    (dt0 := dt') (p := pIdx), hdt', sum_map_range]
+
+set_option maxHeartbeats 1600000 in
+private lemma stepColumn_getD (t : ℕ) (ht : t < 51) (dp : List (List ℕ))
+    (hdp_val : ∀ s < t, ∀ rIdx < 52, (dp.getD s []).getD rIdx 0 = mathD s (allPartitions.getD rIdx []))
+    (pIdx : ℕ) (hp : pIdx < 52) :
+    (stepColumn t dp).getD pIdx 0 = mathD t (allPartitions.getD pIdx []) := by
+  rw [mathD_eq_sum_recurrence t ht]
+  simp only [stepColumn]
+  rw [foldl_getD_add (g := fun s => ∑ mask ∈ Finset.range 8,
+    if s = 0 then (if blockRGS mask 0 t == allPartitions.getD pIdx [] then hubWt mask 0 t else 0)
+    else ∑ ρ ∈ allPartitions.toFinset,
+      if joinRGS ρ (blockRGS mask s t) == allPartitions.getD pIdx [] then hubWt mask s t * mathD (s - 1) ρ else 0)
+    (p := pIdx)]
+  · simp only [List.getD_eq_getElem?_getD, List.getElem?_replicate, show pIdx < 52 from hp, ↓reduceIte,
+      Option.getD_some, zero_add, sum_map_range]
+  · intro dt s hs_mem hdt_len
+    have hs_lt : s < t + 1 := List.mem_range.mp hs_mem
+    refine ⟨?_, ?_⟩
+    · apply foldl_length_eq
+      · intro dt' mask hm_mem
+        exact (foldl_listAddAt_if_length (List.range 52) _ (fun rIdx =>
+          ((joinTable.getD rIdx []).getD ((allPartitions.findIdx? (· == blockRGS mask s t)).getD 0) 0, _)) dt').trans hm_mem
+      · exact hdt_len
+    · rw [foldl_getD_add (g := fun mask =>
+        if s = 0 then (if blockRGS mask 0 t == allPartitions.getD pIdx [] then hubWt mask 0 t else 0)
+        else ∑ ρ ∈ allPartitions.toFinset,
+          if joinRGS ρ (blockRGS mask s t) == allPartitions.getD pIdx [] then hubWt mask s t * mathD (s - 1) ρ else 0)
+        (p := pIdx)]
+      · simp only [sum_map_range]
+      · intro dt' mask hm_mem hdt'_len
+        have hm_lt : mask < 8 := List.mem_range.mp hm_mem
+        refine ⟨?_, ?_⟩
+        · exact (foldl_listAddAt_if_length (List.range 52) _ (fun rIdx =>
+            ((joinTable.getD rIdx []).getD ((allPartitions.findIdx? (· == blockRGS mask s t)).getD 0) 0, _)) dt').trans hdt'_len
+        · refine (stepInner_getD
+            (if s == 0 then initDP else dp.getD (s - 1) (List.replicate 52 0))
+            ((allPartitions.findIdx? (· == blockRGS mask s t)).getD 0)
+            ((List.range 3).foldl (fun acc h =>
+              if (mask &&& (1 <<< h)) != 0 then acc * (2 ^ spokeCount h s t - 1) else acc) 1)
+            dt' hdt'_len pIdx).trans ?_
+          apply congrArg (dt'.getD pIdx 0 + ·)
+          by_cases hs0 : s = 0
+          · subst hs0
+            simp only [beq_self_eq_true, ↓reduceIte, ← hubWt_eq_foldl]
+            have hmem_b : blockRGS mask 0 t ∈ allPartitions := blockRGS_mem_allPartitions ⟨mask, hm_lt⟩ ⟨0, by omega⟩ ⟨t, ht⟩
+            have hb_lt : (allPartitions.findIdx? (· == blockRGS mask 0 t)).getD 0 < 52 := by
+              cases h : allPartitions.findIdx? (· == blockRGS mask 0 t) with
+              | none => simp
+              | some k =>
+                have := (List.findIdx?_eq_some_iff_getElem.mp h).1
+                have : allPartitions.length = 52 := bell5_eq_52
+                simp; omega
+            refine (Finset.sum_eq_single_of_mem ((allPartitions.findIdx? (· == [0, 1, 2, 3, 4])).getD 0) ?_ ?_).trans ?_
+            · simp only [Finset.mem_range]
+              cases h : allPartitions.findIdx? (· == [0, 1, 2, 3, 4]) with
+              | none => simp
+              | some k =>
+                have := (List.findIdx?_eq_some_iff_getElem.mp h).1
+                have : allPartitions.length = 52 := bell5_eq_52
+                simp; omega
+            · intro rIdx hr_mem hr_ne
+              have hr_lt : rIdx < 52 := Finset.mem_range.mp hr_mem
+              rw [initDP_getD rIdx hr_lt]
+              have hmem_d : [0, 1, 2, 3, 4] ∈ allPartitions := by decide
+              have hne : (allPartitions.getD rIdx [] == [0, 1, 2, 3, 4]) = false := by
+                by_contra h
+                simp only [Bool.not_eq_false] at h
+                have := findIdx?_getD_eq_iff [0, 1, 2, 3, 4] hmem_d rIdx hr_lt
+                rw [Bool.eq_iff_iff] at this; simp only [beq_iff_eq] at this h
+                exact hr_ne (this.mpr h.symm).symm
+              simp only [hne, Bool.false_eq_true, ↓reduceIte, bne_self_eq_false, false_and]
+            · have hmem_d : [0, 1, 2, 3, 4] ∈ allPartitions := by decide
+              have hd_lt : (allPartitions.findIdx? (· == [0, 1, 2, 3, 4])).getD 0 < 52 := by
+                cases h : allPartitions.findIdx? (· == [0, 1, 2, 3, 4]) with
+                | none => simp
+                | some k =>
+                  have := (List.findIdx?_eq_some_iff_getElem.mp h).1
+                  have : allPartitions.length = 52 := bell5_eq_52
+                  simp; omega
+              have hd_eq : allPartitions.getD ((allPartitions.findIdx? (· == [0, 1, 2, 3, 4])).getD 0) [] = [0, 1, 2, 3, 4] := by
+                have := findIdx?_getD_eq_iff [0, 1, 2, 3, 4] hmem_d _ hd_lt
+                rw [Bool.eq_iff_iff] at this; simp only [beq_iff_eq] at this
+                exact (this.mp trivial).symm
+              rw [initDP_getD _ hd_lt, hd_eq]
+              simp only [beq_self_eq_true, ↓reduceIte, mul_one]
+              rw [joinTable_getD _ _ hd_lt hb_lt, hd_eq]
+              have hb_eq : allPartitions.getD ((allPartitions.findIdx? (· == blockRGS mask 0 t)).getD 0) [] = blockRGS mask 0 t := by
+                have := findIdx?_getD_eq_iff (blockRGS mask 0 t) hmem_b _ hb_lt
+                rw [Bool.eq_iff_iff] at this; simp only [beq_iff_eq] at this
+                exact (this.mp trivial).symm
+              rw [hb_eq, joinRGS_disc _ hmem_b]
+              have hlt : (allPartitions.findIdx? (· == blockRGS mask 0 t)).getD 0 < 52 := hb_lt
+              simp only [hlt, and_true]
+              rw [findIdx?_getD_eq_iff (blockRGS mask 0 t) hmem_b pIdx hp]
+              by_cases hb : (blockRGS mask 0 t == allPartitions.getD pIdx []) = true
+              · simp [hb]
+              · simp [hb]
+          · simp only [hs0, beq_iff_eq, ↓reduceIte, ← hubWt_eq_foldl, sum_allPartitions_toFinset]
+            refine Finset.sum_congr rfl fun rIdx hr_mem => ?_
+            have hr_lt : rIdx < 52 := Finset.mem_range.mp hr_mem
+            have hprev : (dp.getD (s - 1) (List.replicate 52 0)).getD rIdx 0 = mathD (s - 1) (allPartitions.getD rIdx []) := by
+              have h1 : (dp.getD (s - 1) (List.replicate 52 0)).getD rIdx 0 = (dp.getD (s - 1) []).getD rIdx 0 := by
+                cases h : dp[s - 1]? with
+                | none => simp only [List.getD_eq_getElem?_getD, h, Option.getD_none, List.getElem?_replicate, hr_lt, ↓reduceIte, Option.getD_some, List.getElem?_nil]
+                | some v => simp [List.getD_eq_getElem?_getD, h]
+              rw [h1]
+              exact hdp_val (s - 1) (by omega) rIdx hr_lt
+            rw [hprev]
+            have hmem_b : blockRGS mask s t ∈ allPartitions :=
+              blockRGS_mem_allPartitions ⟨mask, hm_lt⟩ ⟨s, by omega⟩ ⟨t, ht⟩
+            have hb_lt : (allPartitions.findIdx? (· == blockRGS mask s t)).getD 0 < 52 := by
+              cases h : allPartitions.findIdx? (· == blockRGS mask s t) with
+              | none => simp
+              | some k =>
+                have := (List.findIdx?_eq_some_iff_getElem.mp h).1
+                have : allPartitions.length = 52 := bell5_eq_52
+                simp; omega
+            have hb_eq : allPartitions.getD ((allPartitions.findIdx? (· == blockRGS mask s t)).getD 0) [] = blockRGS mask s t := by
+              have := findIdx?_getD_eq_iff (blockRGS mask s t) hmem_b _ hb_lt
+              rw [Bool.eq_iff_iff] at this; simp only [beq_iff_eq] at this
+              exact (this.mp trivial).symm
+            rw [joinTable_getD rIdx _ hr_lt hb_lt, hb_eq]
+            have hmem_j : joinRGS (allPartitions.getD rIdx []) (blockRGS mask s t) ∈ allPartitions :=
+              joinRGS_mem_allPartitions _ _
+            have hj_lt : (allPartitions.findIdx? (· == joinRGS (allPartitions.getD rIdx []) (blockRGS mask s t))).getD 0 < 52 := by
+              cases h : allPartitions.findIdx? (· == joinRGS (allPartitions.getD rIdx []) (blockRGS mask s t)) with
+              | none => simp
+              | some k =>
+                have := (List.findIdx?_eq_some_iff_getElem.mp h).1
+                have : allPartitions.length = 52 := bell5_eq_52
+                simp; omega
+            simp only [hj_lt, and_true]
+            have h_idx := findIdx?_getD_eq_iff _ hmem_j pIdx hp
+            rw [Bool.eq_iff_iff] at h_idx; simp only [beq_iff_eq] at h_idx
+            simp only [h_idx]
+            by_cases hmw : mathD (s - 1) (allPartitions.getD rIdx []) = 0
+            · simp only [hmw, bne_self_eq_false, Bool.false_eq_true, false_and, ↓reduceIte, mul_zero,
+                ite_self]
+            · have hne : (mathD (s - 1) (allPartitions.getD rIdx []) != 0) = true := bne_iff_ne.mpr hmw
+              simp only [hne, true_and]
+      · exact hdt_len
+  · exact List.length_replicate
+
+/-- `H54DP.runAlg2` at index `pIdx < 52` equals `mathD 50 (allPartitions.getD pIdx [])`. -/
+theorem runAlg2_eq_mathD (pIdx : ℕ) (hp : pIdx < 52) :
+    runAlg2.getD pIdx 0 = mathD 50 (allPartitions.getD pIdx []) := by
+  have hdp : ∀ k ≤ 51,
+      ((List.range k).foldl (fun dp t => dp ++ [stepColumn t dp]) []).length = k ∧
+      ∀ s < k, ∀ rIdx < 52,
+        (((List.range k).foldl (fun dp t => dp ++ [stepColumn t dp]) []).getD s []).getD rIdx 0 =
+          mathD s (allPartitions.getD rIdx []) := by
+    intro k hk
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      obtain ⟨hlen, hval⟩ := ih (by omega)
+      rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      refine ⟨by simp [hlen], ?_⟩
+      intro s hs rIdx hr
+      by_cases hsk : s < k
+      · have h1 : (((List.range k).foldl (fun dp t => dp ++ [stepColumn t dp]) [] ++
+            [stepColumn k ((List.range k).foldl (fun dp t => dp ++ [stepColumn t dp]) [])]).getD s []) =
+            ((List.range k).foldl (fun dp t => dp ++ [stepColumn t dp]) []).getD s [] := by
+          simp only [List.getD_eq_getElem?_getD]
+          rw [List.getElem?_append_left (by rw [hlen]; exact hsk)]
+        rw [h1]
+        exact hval s hsk rIdx hr
+      · have hsk_eq : s = k := by omega
+        subst hsk_eq
+        have h1 : (((List.range s).foldl (fun dp t => dp ++ [stepColumn t dp]) [] ++
+            [stepColumn s ((List.range s).foldl (fun dp t => dp ++ [stepColumn t dp]) [])]).getD s []) =
+            stepColumn s ((List.range s).foldl (fun dp t => dp ++ [stepColumn t dp]) []) := by
+          simp only [List.getD_eq_getElem?_getD]
+          rw [List.getElem?_append_right (by rw [hlen]), hlen, Nat.sub_self, List.getElem?_cons_zero, Option.getD_some]
+        rw [h1]
+        exact stepColumn_getD s (by omega) _ hval rIdx hr
+  exact (hdp 51 le_rfl).2 50 (by omega) pIdx hp
+
+end Bridge
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
