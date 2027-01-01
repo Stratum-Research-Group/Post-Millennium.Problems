@@ -121,4 +121,92 @@ theorem h54_spoke_count_eq (h : Fin 3) (s t : ℕ) (hs : s ≤ t) (ht : t < N) :
     · have := congrArg Fin.val ha; simp at this; omega
     · have := congrArg Fin.val ha; simp at this; omega
 
+/-- `H54` has exactly `130` edges: `50` path edges plus `20 + 30 + 30` spoke edges. -/
+theorem h54_graph_edge_count : H54.edgeFinset.card = 130 := by
+  let pathEdges : Finset (Sym2 (Fin 54)) :=
+    (Finset.range 50).image (fun i =>
+      if hi : i < 50 then s(⟨i, by omega⟩, ⟨i + 1, by omega⟩) else s(0, 0))
+  have h_path_card : pathEdges.card = 50 := by
+    rw [Finset.card_image_of_injOn]
+    · exact Finset.card_range 50
+    · intro i hi j hj heq
+      rw [Finset.mem_coe, Finset.mem_range] at hi hj
+      simp only [hi, hj, ↓reduceDIte, Sym2.eq_iff] at heq
+      rcases heq with ⟨ha, _⟩ | ⟨ha, hb⟩
+      · have := congrArg Fin.val ha; simp at this; exact this
+      · have := congrArg Fin.val ha; have := congrArg Fin.val hb; simp at *; omega
+  have h_union : H54.edgeFinset =
+      pathEdges ∪ (h54SpokeEdges 0 0 50 ∪ (h54SpokeEdges 1 0 50 ∪ h54SpokeEdges 2 0 50)) := by
+    ext e
+    induction e using Sym2.ind with
+    | _ a b =>
+      simp only [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet, Finset.mem_union,
+        Finset.mem_image, Finset.mem_range, h54SpokeEdges, Finset.mem_filter,
+        SimpleGraph.mem_edgeFinset, pathEdges]
+      constructor
+      · intro hadj
+        have hadj' : h54Adj a b = true := hadj
+        simp only [h54Adj, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hadj'
+        rcases hadj' with (((⟨ha, hb⟩ | ⟨hb, ha⟩) | ⟨ha, hb⟩) | ⟨hb, ha⟩)
+        · left; refine ⟨a.1, ha, ?_⟩
+          simp [ha, Fin.ext_iff, hb]
+        · left; refine ⟨b.1, hb, ?_⟩
+          simp [hb, Fin.ext_iff, ha]
+        · right
+          rcases hb with (⟨hb51, hsp⟩ | ⟨hb52, hsp⟩) | ⟨hb53, hsp⟩
+          · left; exact ⟨hadj, ⟨a.1, ha⟩, Nat.zero_le _, by omega, by simp [Fin.ext_iff, hb51]⟩
+          · right; left; exact ⟨hadj, ⟨a.1, ha⟩, Nat.zero_le _, by omega, by simp [Fin.ext_iff, hb52]⟩
+          · right; right; exact ⟨hadj, ⟨a.1, ha⟩, Nat.zero_le _, by omega, by simp [Fin.ext_iff, hb53]⟩
+        · right
+          rcases ha with (⟨ha51, hsp⟩ | ⟨ha52, hsp⟩) | ⟨ha53, hsp⟩
+          · left; exact ⟨hadj, ⟨b.1, hb⟩, Nat.zero_le _, by omega, by simp [Fin.ext_iff, ha51]⟩
+          · right; left; exact ⟨hadj, ⟨b.1, hb⟩, Nat.zero_le _, by omega, by simp [Fin.ext_iff, ha52]⟩
+          · right; right; exact ⟨hadj, ⟨b.1, hb⟩, Nat.zero_le _, by omega, by simp [Fin.ext_iff, ha53]⟩
+      · rintro (⟨i, hi, heq⟩ | ⟨h0, _⟩ | ⟨h1, _⟩ | ⟨h2, _⟩)
+        · simp only [hi, ↓reduceDIte, Sym2.eq_iff] at heq
+          change h54Adj a b = true
+          simp only [h54Adj, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
+          rcases heq with ⟨ha, hb⟩ | ⟨ha, hb⟩
+          · left; left; left; exact ⟨by rw [← ha]; exact hi, by rw [← ha, ← hb]⟩
+          · left; left; right; exact ⟨by rw [← ha]; exact hi, by rw [← ha, ← hb]⟩
+        · exact h0
+        · exact h1
+        · exact h2
+  have h_disj_p : Disjoint pathEdges (h54SpokeEdges 0 0 50 ∪ (h54SpokeEdges 1 0 50 ∪ h54SpokeEdges 2 0 50)) := by
+    rw [Finset.disjoint_left]
+    intro e hp hs
+    simp only [pathEdges, Finset.mem_image, Finset.mem_range] at hp
+    obtain ⟨i, hi, rfl⟩ := hp
+    simp only [hi, ↓reduceDIte] at hs
+    simp only [Finset.mem_union, h54SpokeEdges, Finset.mem_filter, Sym2.eq_iff] at hs
+    rcases hs with ⟨_, j, _, _, h⟩ | ⟨_, j, _, _, h⟩ | ⟨_, j, _, _, h⟩ <;>
+      rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+      have := congrArg Fin.val h1 <;> have := congrArg Fin.val h2 <;> simp at * <;> omega
+  have h_disj_0 : Disjoint (h54SpokeEdges 0 0 50) (h54SpokeEdges 1 0 50 ∪ h54SpokeEdges 2 0 50) := by
+    rw [Finset.disjoint_left]
+    intro e h0 h12
+    simp only [h54SpokeEdges, Finset.mem_filter] at h0
+    obtain ⟨_, i, _, _, rfl⟩ := h0
+    simp only [Finset.mem_union, h54SpokeEdges, Finset.mem_filter, Sym2.eq_iff] at h12
+    rcases h12 with ⟨_, j, _, _, h⟩ | ⟨_, j, _, _, h⟩ <;>
+      rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+      have := congrArg Fin.val h1 <;> have := congrArg Fin.val h2 <;> simp at * <;> omega
+  have h_disj_12 : Disjoint (h54SpokeEdges 1 0 50) (h54SpokeEdges 2 0 50) := by
+    rw [Finset.disjoint_left]
+    intro e h1 h2
+    simp only [h54SpokeEdges, Finset.mem_filter] at h1 h2
+    obtain ⟨_, i, _, _, rfl⟩ := h1
+    obtain ⟨_, j, _, _, hj⟩ := h2
+    rw [Sym2.eq_iff] at hj
+    rcases hj with ⟨ha, hb⟩ | ⟨ha, hb⟩
+    · have := congrArg Fin.val ha; have := congrArg Fin.val hb; simp at *
+    · have := congrArg Fin.val ha; have := congrArg Fin.val hb; simp at *; omega
+  rw [h_union, Finset.card_union_of_disjoint h_disj_p,
+    Finset.card_union_of_disjoint h_disj_0, Finset.card_union_of_disjoint h_disj_12,
+    h_path_card,
+    h54_spoke_count_eq 0 0 50 (Nat.zero_le _) (by decide),
+    h54_spoke_count_eq 1 0 50 (Nat.zero_le _) (by decide),
+    h54_spoke_count_eq 2 0 50 (Nat.zero_le _) (by decide)]
+  decide
+
 end PostMillenniumProblems.Combinatorics.H54Correctness

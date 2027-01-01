@@ -16,9 +16,12 @@ EXTERNAL_ALLOWLIST = {
     "Bunkbed54v",
     "H54",
     "Homeomorph",
+    "K_2",
+    "NP",
     "P57",
     "propext",
     "sorry",
+    "uv",
 }
 
 DECL_RE = re.compile(
@@ -154,6 +157,18 @@ def main() -> int:
             errors.append(
                 f"[Check 5] {lean_file.relative_to(ROOT)}: not mentioned in README.md or any problems/*.md page"
             )
+
+    # Check 6: backticked identifiers in Lean module docstrings (/-! ... -/) resolve
+    mod_doc_re = re.compile(r"/-!(.*?)-/", re.DOTALL)
+    for lean_file in sorted(LEAN_DIR.rglob("*.lean")):
+        text = lean_file.read_text(encoding="utf-8")
+        for m in mod_doc_re.finditer(text):
+            for ident in extract_backtick_idents(m.group(1)):
+                short = ident.split(".")[-1]
+                if ident not in all_decls and short not in all_decls and ident not in EXTERNAL_ALLOWLIST:
+                    errors.append(
+                        f"[Check 6] {lean_file.relative_to(ROOT)}: unresolved identifier `{ident}` in module docstring"
+                    )
 
     if errors:
         for err in errors:
