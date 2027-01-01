@@ -11,7 +11,7 @@ A central open problem in extremal combinatorics; Gilmer's entropy argument (202
 
 ## Current State
 
-**Statement formalised** (`IsUnionClosed`, `FranklConjecture`, plus `frankl_singleton`, `frankl_of_singleton_mem`, and `frankl_of_pair_mem` proved `sorry`-free).
+**Statement formalised** (`IsUnionClosed`, `FranklConjecture`, `frankl_of_singleton_mem`, and `frankl_of_pair_mem` proved `sorry`-free, along with elementary small-cardinality and empty-universe cases).
 
 ## What Would Have to Be True to Finish
 
