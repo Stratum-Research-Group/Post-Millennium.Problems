@@ -27,14 +27,14 @@ open MeasureTheory Filter Topology
 Lebesgue volume of its `δ`-thickening `Metric.thickening δ K`. -/
 noncomputable def lowerMinkowskiDim (n : ℕ) (K : Set (Fin n → ℝ)) : ℝ≥0∞ :=
   ⨆ (d : ℝ≥0) (_ : ∃ c > (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
-      c * δ ^ ((n : ℝ) - d) ≤ (volume (Metric.thickening δ K)).toReal), (d : ℝ≥0∞)
+      ENNReal.ofReal (c * δ ^ ((n : ℝ) - d)) ≤ volume (Metric.thickening δ K)), (d : ℝ≥0∞)
 
 /-- **Logarithmic neighbourhood bridge:** if the `δ`-thickening of `K ⊆ ℝ^2` has
 Lebesgue measure at least `c / log (1 / δ)` as `δ → 0⁺` (for some `c > 0`), then
 `2 ≤ lowerMinkowskiDim 2 K`. -/
 theorem lowerMinkowskiDim_ge_two_of_log_bound (K : Set (Fin 2 → ℝ))
     (hlog : ∃ c > (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
-      c / Real.log (1 / δ) ≤ (volume (Metric.thickening δ K)).toReal) :
+      ENNReal.ofReal (c / Real.log (1 / δ)) ≤ volume (Metric.thickening δ K)) :
     (2 : ℝ≥0∞) ≤ lowerMinkowskiDim 2 K := by
   obtain ⟨c, hc_pos, hc_ev⟩ := hlog
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
@@ -59,16 +59,16 @@ theorem lowerMinkowskiDim_ge_two_of_log_bound (K : Set (Fin 2 → ℝ))
               mul_le_mul_of_nonneg_left h1 (Real.rpow_nonneg hδ0.le _)
           _ = 1 := mul_inv_cancel₀ (Real.rpow_pos_of_pos hδ0 _).ne'
       have h_ev_bound : ∀ᶠ δ in 𝓝[>] (0 : ℝ),
-          c * δ ^ ((2 : ℝ) - d) ≤ (volume (Metric.thickening δ K)).toReal := by
+          ENNReal.ofReal (c * δ ^ ((2 : ℝ) - d)) ≤ volume (Metric.thickening δ K) := by
         filter_upwards [hc_ev, h_ev_lt, self_mem_nhdsWithin,
           (tendsto_inv_nhdsGT_zero.eventually (eventually_gt_atTop 1))] with δ hvol hlog1 hδ_pos hinv_gt
         have hlog_pos : 0 < Real.log (1 / δ) := Real.log_pos (by simpa [one_div] using hinv_gt)
         have h1 : δ ^ ((2 : ℝ) - d) ≤ 1 / Real.log (1 / δ) :=
           (le_div_iff₀ hlog_pos).mpr hlog1
+        refine (ENNReal.ofReal_le_ofReal ?_).trans hvol
         calc c * δ ^ ((2 : ℝ) - d)
             ≤ c * (1 / Real.log (1 / δ)) := mul_le_mul_of_nonneg_left h1 hc_pos.le
           _ = c / Real.log (1 / δ) := mul_one_div c _
-          _ ≤ (volume (Metric.thickening δ K)).toReal := hvol
       exact le_iSup₂_of_le d ⟨c, hc_pos, h_ev_bound⟩ le_rfl
     let d : ℝ≥0 := ⟨max (2 - (ε : ℝ)) 0, le_max_right _ _⟩
     have hd_lt : (d : ℝ) < 2 := by
