@@ -1094,4 +1094,66 @@ theorem prefixEdges_card_split (s t : ℕ) (hs : 1 ≤ s) (hst : s ≤ t) (ht : 
   rw [h2]
   omega
 
+/-- Any list of 5 natural numbers normalizes into `allPartitions`. -/
+theorem normalizeRGS_mem_allPartitions_of_length_five (xs : List ℕ) (hlen : xs.length = 5) :
+    normalizeRGS xs ∈ allPartitions := by
+  rcases xs with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | ⟨x3, _ | ⟨x4, _ | _⟩⟩⟩⟩⟩ <;>
+    simp at hlen
+  let f : ℕ → Fin 5 := fun x =>
+    if x = x0 then 0
+    else if x = x1 then 1
+    else if x = x2 then 2
+    else if x = x3 then 3
+    else 4
+  have hmap : normalizeRGS [x0, x1, x2, x3, x4] =
+      normalizeRGS [(f x0).1, (f x1).1, (f x2).1, (f x3).1, (f x4).1] := by
+    simp only [normalizeRGS, f]
+    split_ifs <;> simp_all [normalizeRGS.go, beq_iff_eq, Ne.symm]
+  rw [hmap]
+  exact normalizeRGS_mem_allPartitions_of_lt5 (f x0) (f x1) (f x2) (f x3) (f x4)
+
+/-- `joinRGS p1 p2` always belongs to `allPartitions`, so `findIdx?` in `joinTable` never
+returns `none` and `getD 0` never falls back. -/
+theorem joinRGS_mem_allPartitions (p1 p2 : RGS) :
+    joinRGS p1 p2 ∈ allPartitions := by
+  simp only [joinRGS]
+  apply normalizeRGS_mem_allPartitions_of_length_five
+  have hinner : ∀ (f : List ℕ → ℕ → List ℕ), (∀ l x, (f l x).length = l.length) →
+      ∀ (xs : List ℕ) (l : List ℕ), (List.foldl f l xs).length = l.length := by
+    intro f hf xs
+    induction xs with
+    | nil => intro l; rfl
+    | cons x xs ih => intro l; simp only [List.foldl_cons, ih, hf]
+  have h1 : ∀ (l : List ℕ) (i j : ℕ),
+      (if p1.getD i 0 == p1.getD j 0 || p2.getD i 0 == p2.getD j 0 then
+        if l.getD i 0 != l.getD j 0 then
+          l.map (fun v => if v == l.getD i 0 || v == l.getD j 0 then
+            min (l.getD i 0) (l.getD j 0) else v)
+        else l
+      else l).length = l.length := by
+    intro l i j
+    split_ifs <;> simp
+  have h2 : ∀ (l : List ℕ) (i : ℕ),
+      (List.foldl (fun lbl j =>
+        if p1.getD i 0 == p1.getD j 0 || p2.getD i 0 == p2.getD j 0 then
+          if lbl.getD i 0 != lbl.getD j 0 then
+            lbl.map (fun v => if v == lbl.getD i 0 || v == lbl.getD j 0 then
+              min (lbl.getD i 0) (lbl.getD j 0) else v)
+          else lbl
+        else lbl) l (List.range 5)).length = l.length := by
+    intro l i
+    exact hinner _ (fun lbl j => h1 lbl i j) (List.range 5) l
+  have h3 : ∀ (l : List ℕ),
+      (List.foldl (fun lbl i =>
+        List.foldl (fun lbl j =>
+          if p1.getD i 0 == p1.getD j 0 || p2.getD i 0 == p2.getD j 0 then
+            if lbl.getD i 0 != lbl.getD j 0 then
+              lbl.map (fun v => if v == lbl.getD i 0 || v == lbl.getD j 0 then
+                min (lbl.getD i 0) (lbl.getD j 0) else v)
+            else lbl
+          else lbl) lbl (List.range 5)) l (List.range 5)).length = l.length :=
+    fun l => hinner _ h2 (List.range 5) l
+  rw [h3, h3, h3, h3, h3]
+  rfl
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
