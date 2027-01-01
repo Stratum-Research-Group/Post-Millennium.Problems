@@ -361,4 +361,78 @@ theorem connProb_split_edge {W : Type*} [Fintype W] [DecidableEq W]
       rw [h_sub_card, pow_succ]
       split_ifs <;> ring
 
+/-- Contraction map identifying `v` with `u` on `W`. -/
+def contractMap {W : Type*} [DecidableEq W] (u v : W) (w : W) : W :=
+  if w = v then u else w
+
+@[simp]
+theorem contractMap_self {W : Type*} [DecidableEq W] (u v : W) :
+    contractMap u v v = u := by
+  simp [contractMap]
+
+@[simp]
+theorem contractMap_left {W : Type*} [DecidableEq W] (u v : W) :
+    contractMap u v u = u := by
+  simp [contractMap]
+
+/-- **Edge contraction reachability:** with `s(u, v)` forced open, `x` reaches `y` in
+`fromEdgeSet (insert s(u, v) S)` iff `contractMap u v x` reaches `contractMap u v y`
+in `fromEdgeSet (Sym2.map (contractMap u v) '' S)`. -/
+theorem reachable_insert_edge_iff_contract {W : Type*} [DecidableEq W]
+    (u v x y : W) (S : Set (Sym2 W)) :
+    (SimpleGraph.fromEdgeSet (insert s(u, v) S)).Reachable x y ↔
+      (SimpleGraph.fromEdgeSet (Sym2.map (contractMap u v) '' S)).Reachable
+        (contractMap u v x) (contractMap u v y) := by
+  constructor
+  · rintro ⟨p⟩
+    induction p with
+    | nil => exact SimpleGraph.Reachable.refl _
+    | @cons a b _ hadj _ ih =>
+      have hadj_mem : s(a, b) ∈ insert s(u, v) S := hadj.1
+      rcases hadj_mem with h_uv | h_S
+      · have h_eq : contractMap u v a = contractMap u v b := by
+          rcases Sym2.eq_iff.mp h_uv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
+        rw [h_eq]
+        exact ih
+      · by_cases h_ab : contractMap u v a = contractMap u v b
+        · rw [h_ab]; exact ih
+        · have hadj' : (SimpleGraph.fromEdgeSet (Sym2.map (contractMap u v) '' S)).Adj
+              (contractMap u v a) (contractMap u v b) :=
+            ⟨⟨s(a, b), h_S, rfl⟩, h_ab⟩
+          exact SimpleGraph.Reachable.trans ⟨SimpleGraph.Walk.cons hadj' .nil⟩ ih
+  · rintro ⟨p⟩
+    have h_uv : (SimpleGraph.fromEdgeSet (insert s(u, v) S)).Reachable u v := by
+      by_cases huv : u = v
+      · subst huv; exact SimpleGraph.Reachable.refl _
+      · exact ⟨SimpleGraph.Walk.cons ⟨Set.mem_insert _ _, huv⟩ .nil⟩
+    have h_fiber : ∀ w : W,
+        (SimpleGraph.fromEdgeSet (insert s(u, v) S)).Reachable w (contractMap u v w) := by
+      intro w
+      by_cases hw : w = v
+      · subst hw; simpa using h_uv.symm
+      · simp [contractMap, hw]
+    have h_lift : ∀ {a b : W},
+        (SimpleGraph.fromEdgeSet (Sym2.map (contractMap u v) '' S)).Walk a b →
+        (SimpleGraph.fromEdgeSet (insert s(u, v) S)).Reachable a b := by
+      intro a b q
+      induction q with
+      | nil => exact SimpleGraph.Reachable.refl _
+      | @cons a' b' _ hadj _ ih =>
+        obtain ⟨e, heS, he_map⟩ := hadj.1
+        induction e using Sym2.ind with
+        | _ c d =>
+          simp only [Sym2.map_mk, Sym2.eq_iff] at he_map
+          have hcd : (SimpleGraph.fromEdgeSet (insert s(u, v) S)).Reachable c d := by
+            by_cases hcd_eq : c = d
+            · subst hcd_eq; exact SimpleGraph.Reachable.refl _
+            · exact ⟨SimpleGraph.Walk.cons ⟨Set.mem_insert_of_mem _ heS, hcd_eq⟩ .nil⟩
+          have hab : (SimpleGraph.fromEdgeSet (insert s(u, v) S)).Reachable a' b' := by
+            rcases he_map with ⟨hc, hd⟩ | ⟨hc, hd⟩
+            · rw [← hc, ← hd]
+              exact (h_fiber c).symm.trans (hcd.trans (h_fiber d))
+            · rw [← hc, ← hd]
+              exact (h_fiber d).symm.trans (hcd.symm.trans (h_fiber c))
+          exact hab.trans ih
+    exact (h_fiber x).trans ((h_lift p).trans (h_fiber y).symm)
+
 end PostMillenniumProblems.Combinatorics
