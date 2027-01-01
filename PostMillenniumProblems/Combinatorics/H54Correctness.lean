@@ -209,4 +209,34 @@ theorem h54_graph_edge_count : H54.edgeFinset.card = 130 := by
     h54_spoke_count_eq 2 0 50 (Nat.zero_le _) (by decide)]
   decide
 
+/-- Prefix edge set `E_t` for `t : ℕ`: all edges of `H54` whose endpoints lie in
+`{0..t} ∪ {51, 52, 53}`. -/
+def prefixEdges (t : ℕ) : Finset (Sym2 (Fin 54)) :=
+  H54.edgeFinset.filter fun e => ∀ v ∈ e, v.1 ≤ t ∨ 51 ≤ v.1
+
+/-- The five terminal vertices `{A, B, C, u, v}` in `Fin 54`:
+`0 ↦ 51 (A)`, `1 ↦ 52 (B)`, `2 ↦ 53 (C)`, `3 ↦ 0 (u)`, `4 ↦ 50 (v)`. -/
+def terminalIdx (i : Fin 5) : Fin 54 :=
+  match i.1 with
+  | 0 => ⟨51, by decide⟩
+  | 1 => ⟨52, by decide⟩
+  | 2 => ⟨53, by decide⟩
+  | 3 => ⟨0, by decide⟩
+  | _ => ⟨50, by decide⟩
+
+/-- Canonical RGS of the connectivity partition on `{A, B, C, u, v}` induced by
+an edge subset `S : Finset (Sym2 (Fin 54))`. -/
+noncomputable def inducedPartition (S : Finset (Sym2 (Fin 54))) : RGS :=
+  letI := Classical.propDecidable
+  let G := SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))
+  let raw : List ℕ := (List.finRange 5).map fun i =>
+    (List.finRange 5).findIdx (fun j => decide (G.Reachable (terminalIdx i) (terminalIdx j)))
+  normalizeRGS raw
+
+/-- Mathematical `D_t(π)` at `a = c = 1`: the number of subsets `S ⊆ prefixEdges t`
+whose induced connectivity partition on `{A, B, C, u, v}` is `π`. -/
+noncomputable def mathD (t : ℕ) (π : RGS) : ℕ :=
+  letI := Classical.propDecidable
+  ((prefixEdges t).powerset.filter (fun S => inducedPartition S == π)).card
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
