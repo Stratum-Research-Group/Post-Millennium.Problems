@@ -145,4 +145,86 @@ lemma exists_band_high_seg_coverage (x v : Fin 2 → ℝ) (S : Finset ℕ) (E : 
       linarith
   linarith [segParam_sum_ge_one x v S E hcov]
 
+/-! ### 1D-to-2D tube intersection lower bound -/
+
+lemma volume_bandUnion_inter_tube_ge {M : ℕ} (c : Fin M → Fin 2 → ℝ) (r : Fin M → ℝ)
+    (k : ℕ) (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1) :
+    let δ := (1 / 2 : ℝ) ^ (k + 1)
+    ENNReal.ofReal (δ * (volume (segParam x v (bandUnion 1 c r k))).toReal) ≤
+      volume (bandUnion 2 c r k ∩ tube δ x v) := by
+  intro δ
+  have hδ : 0 < δ := by positivity
+  let A : Set ℝ := segParam x v (bandUnion 1 c r k)
+  let P : Set (Fin 2 → ℝ) := Set.pi Set.univ (Fin.cons A (Fin.cons (Set.Ioo (-δ / 2) (δ / 2)) finZeroElim))
+  let L_inv : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) :=
+    { toFun := fun y => ![dot2 y v, dot2 y (rot90 v)]
+      map_add' := fun y z => by ext i; fin_cases i <;> simp [dot2] <;> ring
+      map_smul' := fun a y => by ext i; fin_cases i <;> simp [dot2] <;> ring }
+  have hL_det : LinearMap.det L_inv = 1 := by
+    rw [← LinearMap.det_toMatrix (Pi.basisFun ℝ (Fin 2)) L_inv, Matrix.det_fin_two]
+    simp [L_inv, dot2, rot90]; linear_combination hv
+  have hL_det_ne : LinearMap.det L_inv ≠ 0 := by rw [hL_det]; exact one_ne_zero
+  let Q : Set (Fin 2 → ℝ) := (fun y => y + (-x)) ⁻¹' (L_inv ⁻¹' P)
+  have hQ_sub : Q ⊆ bandUnion 2 c r k ∩ tube δ x v := by
+    intro y hy
+    simp only [Q, Set.mem_preimage, P, Set.mem_pi, Set.mem_univ, forall_true_left,
+      Fin.forall_fin_two, Fin.cons_zero, Fin.cons_one, Set.mem_Ioo, L_inv, LinearMap.coe_mk,
+      AddHom.coe_mk, Matrix.cons_val_zero, Matrix.cons_val_one, ← sub_eq_add_neg] at hy
+    rcases hy with ⟨⟨⟨ht0, ht1⟩, hband⟩, hp1⟩
+    set t := dot2 (y - x) v
+    set s := dot2 (y - x) (rot90 v)
+    rw [bandUnion, Set.mem_iUnion₂] at hband
+    rcases hband with ⟨i, hi, hball⟩
+    have hri_ge : δ ≤ r i := (Finset.mem_filter.mp hi).2.1
+    have h_dist_p : dist y (x + t • v) < δ / 2 := by
+      rw [dist_pi_lt_iff (by linarith : 0 < δ / 2)]
+      have h_decomp : y - (x + t • v) = s • rot90 v := by
+        ext j; fin_cases j
+        · simp [t, s, dot2, rot90]; linear_combination -(y 0 - x 0) * hv
+        · simp [t, s, dot2, rot90]; linear_combination -(y 1 - x 1) * hv
+      have hv0 : |v 0| ≤ 1 := abs_le.mpr ⟨by nlinarith [sq_nonneg (v 1)], by nlinarith [sq_nonneg (v 1)]⟩
+      have hv1 : |v 1| ≤ 1 := abs_le.mpr ⟨by nlinarith [sq_nonneg (v 0)], by nlinarith [sq_nonneg (v 0)]⟩
+      have hs_abs : |s| < δ / 2 := abs_lt.mpr ⟨by linarith [hp1.1], by linarith [hp1.2]⟩
+      intro j
+      rw [Real.dist_eq]
+      have hj : y j - (x + t • v) j = (s • rot90 v) j := congrFun h_decomp j
+      rw [hj]
+      fin_cases j
+      · simp only [Pi.smul_apply, smul_eq_mul, rot90, Fin.zero_eta, Matrix.cons_val_zero,
+          abs_mul, abs_neg]
+        nlinarith [abs_nonneg s, abs_nonneg (v 1)]
+      · simp [rot90, abs_mul]
+        nlinarith [abs_nonneg s, abs_nonneg (v 0)]
+    refine ⟨?_, ?_⟩
+    · rw [bandUnion, Set.mem_iUnion₂]
+      refine ⟨i, hi, ?_⟩
+      rw [Metric.mem_ball] at hball ⊢
+      calc dist y (c i)
+          ≤ dist y (x + t • v) + dist (x + t • v) (c i) := dist_triangle _ _ _
+        _ < δ / 2 + 1 * r i := add_lt_add h_dist_p hball
+        _ ≤ 2 * r i := by linarith
+    · rw [tube, tubeLen, Metric.mem_thickening_iff]
+      exact ⟨x + t • v, ⟨t, ht0, ht1, rfl⟩, lt_trans h_dist_p (by linarith)⟩
+  have hP_meas : MeasurableSet P :=
+    MeasurableSet.univ_pi fun i => by
+      fin_cases i
+      · exact segParam_measurable x v (bandUnion_measurable 1 c r k)
+      · exact measurableSet_Ioo
+  have hP_vol : volume P = ENNReal.ofReal (δ * (volume A).toReal) := by
+    rw [volume_pi_pi, Fin.prod_univ_two]
+    simp only [Fin.cons_zero, Fin.cons_one, Real.volume_Ioo]
+    have hA_fin : volume A ≠ ⊤ :=
+      ne_top_of_le_ne_top ENNReal.one_ne_top (segParam_volume_le_one x v _)
+    rw [← ENNReal.ofReal_toReal hA_fin, mul_comm, ← ENNReal.ofReal_mul (by linarith [hδ])]
+    congr 1
+    rw [ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
+    ring
+  have hQ_vol : volume Q = volume P := by
+    dsimp only [Q]
+    rw [measure_preimage_add_right, ← Measure.map_apply (LinearMap.continuous_of_finiteDimensional L_inv).measurable hP_meas,
+      Real.map_linearMap_volume_pi_eq_smul_volume_pi hL_det_ne, smul_apply, smul_eq_mul, hL_det,
+      inv_one, abs_one, ENNReal.ofReal_one, one_mul]
+  rw [← hP_vol, ← hQ_vol]
+  exact measure_mono hQ_sub
+
 end PostMillenniumProblems.Analysis
