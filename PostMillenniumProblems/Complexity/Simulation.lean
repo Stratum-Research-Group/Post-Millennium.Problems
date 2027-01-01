@@ -327,37 +327,16 @@ def cfgBitCount (tm : FinTM2) [∀ k, Fintype (tm.Γ k)] (W : ℕ) : ℕ :=
   Fintype.card (Option tm.Λ) + Fintype.card tm.σ +
     ∑ k : tm.K, W * Fintype.card (Option (tm.Γ k))
 
-/-- Copy the `n` input bits onto `n` wires. -/
-def initInputs (n : ℕ) : Circuit n n :=
-  Circuit.ofFn fun i => Gate.input i
+/-- Self-contained 2-gate circuit decoding input bit `pos : Fin n`:
+wire `0` is `inp pos` and wire `1` is `!(inp pos)`. -/
+def inputBitDecoder {n : ℕ} (pos : Fin n) : Circuit n 2 :=
+  .cons (.not ⟨0, by omega⟩) (.cons (.input pos) .nil)
 
-/-- Evaluating `initInputs n` on `inp` gives `inp` on every wire `i : Fin n`. -/
-theorem evalWires_initInputs (n : ℕ) (inp : Fin n → Bool) (i : Fin n) :
-    (initInputs n).evalWires inp i = inp i := by
-  simp only [initInputs]
-  rw [Circuit.evalWires_ofFn]
-  rfl
-
-/-- Encode a single cell `(k, pos, s)` of `initList` as a gate over `n` input wires.
-When `k = tm.k₀` and `pos < n`, `some (inpSym true)` reads `Gate.input pos`,
-`some (inpSym false)` reads `Gate.not ⟨pos, ...⟩` (referencing `initInputs`),
-and everything else is `Gate.const`. -/
-noncomputable def initCellGate (tm : FinTM2) (inputAlpha : tm.Γ tm.k₀ ≃ Bool) (n W : ℕ)
-    (k : tm.K) (pos : Fin W) (s : Option (tm.Γ k)) (m : ℕ) (hm : n ≤ m) : Gate n m :=
-  let _ := tm.kDecidableEq
-  letI := Classical.propDecidable
-  if hk : k = tm.k₀ then
-    if hpos : pos.1 < n then
-      if s = some (hk ▸ inputAlpha.invFun true) then
-        Gate.input ⟨pos.1, hpos⟩
-      else if s = some (hk ▸ inputAlpha.invFun false) then
-        Gate.not ⟨pos.1, Nat.lt_of_lt_of_le hpos hm⟩
-      else
-        Gate.const false
-    else
-      Gate.const (decide (s = none))
-  else
-    Gate.const (decide (s = none))
+/-- `inputBitDecoder pos` evaluates wire `0` to `inp pos` and wire `1` to `!(inp pos)`. -/
+theorem evalWires_inputBitDecoder {n : ℕ} (pos : Fin n) (inp : Fin n → Bool) :
+    (inputBitDecoder pos).evalWires inp ⟨0, by omega⟩ = inp pos ∧
+    (inputBitDecoder pos).evalWires inp ⟨1, by omega⟩ = !(inp pos) := by
+  simp [inputBitDecoder, Circuit.evalWires, Gate.eval, Fin.snoc]
 
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
