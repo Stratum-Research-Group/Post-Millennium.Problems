@@ -2897,4 +2897,540 @@ theorem runAlg2_sum_eq : runAlg2.foldl (· + ·) 0 = 2 ^ 130 := by
 
 end Bridge
 
+section GapBridge
+
+open H54DP
+
+private def glueMap2 : ℕ → ℕ
+  | 0 => 0
+  | 1 => 1
+  | 2 => 2
+  | 3 => 5
+  | _ => 6
+
+/-- Equivalence relation on the 7 glued terminals `{0=A, 1=B, 2=C, 3=u⁺, 4=v⁺, 5=u⁻, 6=v⁻}`
+induced by `p1` on `{0,1,2,3,4}` and `p2` on `{0,1,2,5,6}`. -/
+def glueRel (p1 p2 : RGS) (a b : Fin 7) : Prop :=
+  Relation.EqvGen (fun x y : Fin 7 =>
+    (∃ i j : Fin 5, x.val = i.val ∧ y.val = j.val ∧ p1.getD i.val 0 = p1.getD j.val 0) ∨
+    (∃ i j : Fin 5, x.val = glueMap2 i.val ∧ y.val = glueMap2 j.val ∧
+      p2.getD i.val 0 = p2.getD j.val 0)) a b
+
+private def glueMerge (a b : ℕ) (lbl : List ℕ) : List ℕ :=
+  lbl.map (fun v => if v == a || v == b then min a b else v)
+
+private lemma glueMerge_length (a b : ℕ) (lbl : List ℕ) :
+    (glueMerge a b lbl).length = lbl.length := by
+  simp [glueMerge]
+
+private lemma glueMerge_mono (a b : ℕ) (lbl : List ℕ) (x y : ℕ)
+    (hx : x < lbl.length) (hy : y < lbl.length)
+    (h : lbl.getD x 0 = lbl.getD y 0) :
+    (glueMerge a b lbl).getD x 0 = (glueMerge a b lbl).getD y 0 := by
+  simp only [glueMerge, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_eq_getElem hx, List.getElem?_eq_getElem hy,
+    Option.map_some, Option.getD_some] at h ⊢
+  rw [h]
+
+private lemma glueMerge_sound (R : Fin 7 → Fin 7 → Prop)
+    (hR_symm : ∀ {x y}, R x y → R y x) (hR_trans : ∀ {x y z}, R x y → R y z → R x z)
+    (lbl : List ℕ) (hlen : lbl.length = 7)
+    (hsound : ∀ x y : Fin 7, lbl.getD x.val 0 = lbl.getD y.val 0 → R x y)
+    (i0 j0 : Fin 7) (hij : R i0 j0) :
+    ∀ x y : Fin 7,
+      (glueMerge (lbl.getD i0.val 0) (lbl.getD j0.val 0) lbl).getD x.val 0 =
+        (glueMerge (lbl.getD i0.val 0) (lbl.getD j0.val 0) lbl).getD y.val 0 → R x y := by
+  intro x y hxy
+  simp only [glueMerge, List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_eq_getElem (by omega : x.val < lbl.length),
+    List.getElem?_eq_getElem (by omega : y.val < lbl.length),
+    Option.map_some, Option.getD_some] at hxy
+  set a := lbl.getD i0.val 0
+  set b := lbl.getD j0.val 0
+  have ha_eq : ∀ z : Fin 7, lbl[z.val]'(by omega) = a → R z i0 := fun z hz =>
+    hsound z i0 (by simp [a, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : z.val < lbl.length), hz])
+  have hb_eq : ∀ z : Fin 7, lbl[z.val]'(by omega) = b → R z j0 := fun z hz =>
+    hsound z j0 (by simp [b, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : z.val < lbl.length), hz])
+  by_cases hxa : lbl[x.val] = a ∨ lbl[x.val] = b <;>
+    by_cases hya : lbl[y.val] = a ∨ lbl[y.val] = b
+  · rcases hxa with hx1 | hx2 <;> rcases hya with hy1 | hy2
+    · exact hR_trans (ha_eq x hx1) (hR_symm (ha_eq y hy1))
+    · exact hR_trans (ha_eq x hx1) (hR_trans hij (hR_symm (hb_eq y hy2)))
+    · exact hR_trans (hb_eq x hx2) (hR_trans (hR_symm hij) (hR_symm (ha_eq y hy1)))
+    · exact hR_trans (hb_eq x hx2) (hR_symm (hb_eq y hy2))
+  · exfalso
+    rw [if_pos (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
+        if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
+    rcases min_choice (lbl[i0.val]?.getD 0) (lbl[j0.val]?.getD 0) with hm | hm <;> rw [hm] at hxy
+    · exact hya (Or.inl (by simpa [a, List.getD_eq_getElem?_getD] using hxy.symm))
+    · exact hya (Or.inr (by simpa [b, List.getD_eq_getElem?_getD] using hxy.symm))
+  · exfalso
+    rw [if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
+        if_pos (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
+    rcases min_choice (lbl[i0.val]?.getD 0) (lbl[j0.val]?.getD 0) with hm | hm <;> rw [hm] at hxy
+    · exact hxa (Or.inl (by simpa [a, List.getD_eq_getElem?_getD] using hxy))
+    · exact hxa (Or.inr (by simpa [b, List.getD_eq_getElem?_getD] using hxy))
+  · rw [if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
+        if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
+    exact hsound x y (by simp [List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem (by omega : x.val < lbl.length),
+      List.getElem?_eq_getElem (by omega : y.val < lbl.length), hxy])
+
+private lemma glueMerge_card_le (a b : ℕ) (lbl : List ℕ) :
+    (glueMerge a b lbl).toFinset.card ≤ lbl.toFinset.card := by
+  simp only [glueMerge, List.toFinset_map]
+  exact Finset.card_image_le
+
+private lemma glueMerge_card_lt (a b : ℕ) (lbl : List ℕ)
+    (ha : a ∈ lbl) (hb : b ∈ lbl) (hab : a ≠ b) :
+    (glueMerge a b lbl).toFinset.card < lbl.toFinset.card := by
+  simp only [glueMerge, List.toFinset_map]
+  have hsub : lbl.toFinset.image (fun v => if v == a || v == b then min a b else v) ⊆
+      lbl.toFinset.erase (max a b) := by
+    intro w hw
+    rcases Finset.mem_image.mp hw with ⟨v, hv, rfl⟩
+    refine Finset.mem_erase.mpr ⟨?_, ?_⟩
+    · by_cases h : (v == a || v == b)
+      · simp only [h, ↓reduceIte]; omega
+      · simp only [h, Bool.false_eq_true, ↓reduceIte]
+        simp only [Bool.or_eq_true, beq_iff_eq, not_or] at h
+        omega
+    · by_cases h : (v == a || v == b)
+      · simp only [h, ↓reduceIte]
+        rcases min_choice a b with hm | hm <;> rw [hm] <;> exact List.mem_toFinset.mpr (by assumption)
+      · simp only [h, Bool.false_eq_true, ↓reduceIte]; exact hv
+  have hmax : max a b ∈ lbl.toFinset := by
+    rcases max_choice a b with hm | hm <;> rw [hm] <;> exact List.mem_toFinset.mpr (by assumption)
+  calc (lbl.toFinset.image _).card
+      ≤ (lbl.toFinset.erase (max a b)).card := Finset.card_le_card hsub
+    _ = lbl.toFinset.card - 1 := Finset.card_erase_of_mem hmax
+    _ < lbl.toFinset.card := Nat.sub_lt (Finset.card_pos.mpr ⟨_, hmax⟩) Nat.one_pos
+
+private def gluePairStep (p1 p2 : RGS) (i j : ℕ) (lbl : List ℕ) : List ℕ :=
+  let lbl :=
+    if p1.getD i 0 == p1.getD j 0 then
+      let li := lbl.getD i 0
+      let lj := lbl.getD j 0
+      if li != lj then glueMerge li lj lbl else lbl
+    else lbl
+  if p2.getD i 0 == p2.getD j 0 then
+    let li := lbl.getD (glueMap2 i) 0
+    let lj := lbl.getD (glueMap2 j) 0
+    if li != lj then glueMerge li lj lbl else lbl
+  else lbl
+
+private def glueStep (p1 p2 : RGS) (lbl : List ℕ) : List ℕ :=
+  (List.range 5).foldl (fun lbl i =>
+    (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) lbl) lbl
+
+private lemma glueStep_eq_H54DP (p1 p2 : RGS) (targetIsPlus : Bool) :
+    glueConnected p1 p2 targetIsPlus =
+      let lbl := glueStep p1 p2 (glueStep p1 p2 (glueStep p1 p2 (glueStep p1 p2
+        (glueStep p1 p2 (glueStep p1 p2 (glueStep p1 p2 [0, 1, 2, 3, 4, 5, 6]))))))
+      (lbl.getD 3 0 == lbl.getD (if targetIsPlus then 4 else 6) 0) := rfl
+
+private lemma gluePairStep_length (p1 p2 : RGS) (i j : ℕ) (lbl : List ℕ) :
+    (gluePairStep p1 p2 i j lbl).length = lbl.length := by
+  unfold gluePairStep; dsimp only
+  have h1 : (if p1.getD i 0 == p1.getD j 0 then
+      if lbl.getD i 0 != lbl.getD j 0 then glueMerge (lbl.getD i 0) (lbl.getD j 0) lbl else lbl
+    else lbl).length = lbl.length := by split_ifs <;> simp [glueMerge_length]
+  split_ifs <;> simp [glueMerge_length, h1]
+
+private lemma glueStep_length (p1 p2 : RGS) (lbl : List ℕ) :
+    (glueStep p1 p2 lbl).length = lbl.length := by
+  unfold glueStep
+  have h_inner : ∀ (xs : List ℕ) (i : ℕ) (l : List ℕ),
+      (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l).length = l.length := by
+    intro xs i; induction xs with
+    | nil => intro l; rfl
+    | cons j js ih => intro l; simp only [List.foldl_cons]; rw [ih, gluePairStep_length]
+  have h_outer : ∀ (ys : List ℕ) (l : List ℕ),
+      (ys.foldl (fun lbl i =>
+        (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) lbl) l).length = l.length := by
+    intro ys; induction ys with
+    | nil => intro l; rfl
+    | cons i is ih => intro l; simp only [List.foldl_cons]; rw [ih, h_inner]
+  exact h_outer (List.range 5) lbl
+
+private lemma gluePairStep_mono (p1 p2 : RGS) (i j : ℕ) (lbl : List ℕ) (x y : ℕ)
+    (hx : x < lbl.length) (hy : y < lbl.length)
+    (h : lbl.getD x 0 = lbl.getD y 0) :
+    (gluePairStep p1 p2 i j lbl).getD x 0 = (gluePairStep p1 p2 i j lbl).getD y 0 := by
+  unfold gluePairStep; dsimp only
+  set lbl1 := if p1.getD i 0 == p1.getD j 0 then
+    if lbl.getD i 0 != lbl.getD j 0 then glueMerge (lbl.getD i 0) (lbl.getD j 0) lbl else lbl
+  else lbl
+  have hx1 : x < lbl1.length := by
+    dsimp only [lbl1]; split_ifs <;> simp [glueMerge_length, hx]
+  have hy1 : y < lbl1.length := by
+    dsimp only [lbl1]; split_ifs <;> simp [glueMerge_length, hy]
+  have h1 : lbl1.getD x 0 = lbl1.getD y 0 := by
+    dsimp only [lbl1]; split_ifs
+    · exact glueMerge_mono _ _ _ _ _ hx hy h
+    · exact h
+    · exact h
+  split_ifs
+  · exact glueMerge_mono _ _ _ _ _ hx1 hy1 h1
+  · exact h1
+  · exact h1
+
+private lemma glueStep_mono (p1 p2 : RGS) (lbl : List ℕ) (x y : ℕ)
+    (hx : x < lbl.length) (hy : y < lbl.length)
+    (h : lbl.getD x 0 = lbl.getD y 0) :
+    (glueStep p1 p2 lbl).getD x 0 = (glueStep p1 p2 lbl).getD y 0 := by
+  unfold glueStep
+  have h_inner : ∀ (xs : List ℕ) (i : ℕ) (l : List ℕ),
+      x < l.length → y < l.length → l.getD x 0 = l.getD y 0 →
+      (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l).getD x 0 =
+      (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l).getD y 0 := by
+    intro xs i; induction xs with
+    | nil => intro l _ _ hl; exact hl
+    | cons j js ih =>
+      intro l hx' hy' hl; simp only [List.foldl_cons]
+      exact ih _ (by rw [gluePairStep_length]; exact hx') (by rw [gluePairStep_length]; exact hy')
+        (gluePairStep_mono p1 p2 i j l x y hx' hy' hl)
+  have h_outer : ∀ (ys : List ℕ) (l : List ℕ),
+      x < l.length → y < l.length → l.getD x 0 = l.getD y 0 →
+      (ys.foldl (fun lbl i =>
+        (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) lbl) l).getD x 0 =
+      (ys.foldl (fun lbl i =>
+        (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) lbl) l).getD y 0 := by
+    intro ys; induction ys with
+    | nil => intro l _ _ hl; exact hl
+    | cons i is ih =>
+      intro l hx' hy' hl; simp only [List.foldl_cons]
+      have hlen : ∀ (xs : List ℕ) (l' : List ℕ),
+          (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l').length = l'.length := by
+        intro xs; induction xs with
+        | nil => intro l'; rfl
+        | cons j js ihj => intro l'; simp only [List.foldl_cons]; rw [ihj, gluePairStep_length]
+      exact ih _ (by rw [hlen]; exact hx') (by rw [hlen]; exact hy') (h_inner (List.range 5) i l hx' hy' hl)
+  exact h_outer (List.range 5) lbl hx hy h
+
+private lemma glueMap2_lt_seven (i : ℕ) (hi : i < 5) : glueMap2 i < 7 := by
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl | rfl <;>
+    simp [glueMap2]
+
+private lemma gluePairStep_sound (p1 p2 : RGS) (i j : ℕ) (hi : i < 5) (hj : j < 5)
+    (lbl : List ℕ) (hlen : lbl.length = 7)
+    (hsound : ∀ x y : Fin 7, lbl.getD x.val 0 = lbl.getD y.val 0 → glueRel p1 p2 x y) :
+    ∀ x y : Fin 7, (gluePairStep p1 p2 i j lbl).getD x.val 0 =
+      (gluePairStep p1 p2 i j lbl).getD y.val 0 → glueRel p1 p2 x y := by
+  unfold gluePairStep; dsimp only
+  set lbl1 := if p1.getD i 0 == p1.getD j 0 then
+    if lbl.getD i 0 != lbl.getD j 0 then glueMerge (lbl.getD i 0) (lbl.getD j 0) lbl else lbl
+  else lbl
+  have hlen1 : lbl1.length = 7 := by
+    dsimp only [lbl1]; split_ifs <;> simp [glueMerge_length, hlen]
+  have hsound1 : ∀ x y : Fin 7, lbl1.getD x.val 0 = lbl1.getD y.val 0 → glueRel p1 p2 x y := by
+    dsimp only [lbl1]; split_ifs with hp1
+    · refine glueMerge_sound (glueRel p1 p2) (fun h => Relation.EqvGen.symm _ _ h)
+        (fun h1 h2 => Relation.EqvGen.trans _ _ _ h1 h2) lbl hlen hsound ⟨i, by omega⟩ ⟨j, by omega⟩ ?_
+      exact Relation.EqvGen.rel _ _ (Or.inl ⟨⟨i, hi⟩, ⟨j, hj⟩, rfl, rfl, beq_iff_eq.mp hp1⟩)
+    · exact hsound
+    · exact hsound
+  split_ifs with hp2
+  · refine glueMerge_sound (glueRel p1 p2) (fun h => Relation.EqvGen.symm _ _ h)
+      (fun h1 h2 => Relation.EqvGen.trans _ _ _ h1 h2) lbl1 hlen1 hsound1
+      ⟨glueMap2 i, glueMap2_lt_seven i hi⟩ ⟨glueMap2 j, glueMap2_lt_seven j hj⟩ ?_
+    exact Relation.EqvGen.rel _ _ (Or.inr ⟨⟨i, hi⟩, ⟨j, hj⟩, rfl, rfl, beq_iff_eq.mp hp2⟩)
+  · exact hsound1
+  · exact hsound1
+
+private lemma glueStep_sound (p1 p2 : RGS) (lbl : List ℕ) (hlen : lbl.length = 7)
+    (hsound : ∀ x y : Fin 7, lbl.getD x.val 0 = lbl.getD y.val 0 → glueRel p1 p2 x y) :
+    ∀ x y : Fin 7, (glueStep p1 p2 lbl).getD x.val 0 =
+      (glueStep p1 p2 lbl).getD y.val 0 → glueRel p1 p2 x y := by
+  unfold glueStep
+  have h_inner : ∀ (xs : List ℕ) (i : ℕ) (hi : i < 5) (hxs : ∀ j ∈ xs, j < 5) (l : List ℕ),
+      l.length = 7 → (∀ x y : Fin 7, l.getD x.val 0 = l.getD y.val 0 → glueRel p1 p2 x y) →
+      ∀ x y : Fin 7,
+        (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l).getD x.val 0 =
+        (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l).getD y.val 0 → glueRel p1 p2 x y := by
+    intro xs i hi; induction xs with
+    | nil => intro _ l _ hl; exact hl
+    | cons j js ih =>
+      intro hxs l hl_len hl; simp only [List.foldl_cons]
+      exact ih (fun k hk => hxs k (List.mem_cons_of_mem j hk)) _
+        (by rw [gluePairStep_length, hl_len])
+        (gluePairStep_sound p1 p2 i j hi (hxs j (List.mem_cons_self ..)) l hl_len hl)
+  have h_outer : ∀ (ys : List ℕ) (hys : ∀ i ∈ ys, i < 5) (l : List ℕ),
+      l.length = 7 → (∀ x y : Fin 7, l.getD x.val 0 = l.getD y.val 0 → glueRel p1 p2 x y) →
+      ∀ x y : Fin 7,
+        (ys.foldl (fun lbl i =>
+          (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) lbl) l).getD x.val 0 =
+        (ys.foldl (fun lbl i =>
+          (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) lbl) l).getD y.val 0 →
+        glueRel p1 p2 x y := by
+    intro ys; induction ys with
+    | nil => intro _ l _ hl; exact hl
+    | cons i is ih =>
+      intro hys l hl_len hl; simp only [List.foldl_cons]
+      have hlen_in : ((List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l).length = 7 := by
+        have h : ∀ (xs : List ℕ) (l' : List ℕ),
+            (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l').length = l'.length := by
+          intro xs; induction xs with
+          | nil => intro l'; rfl
+          | cons j js ihj => intro l'; simp only [List.foldl_cons]; rw [ihj, gluePairStep_length]
+        rw [h, hl_len]
+      exact ih (fun k hk => hys k (List.mem_cons_of_mem i hk)) _ hlen_in
+        (h_inner (List.range 5) i (hys i (List.mem_cons_self ..))
+          (fun j hj => List.mem_range.mp hj) l hl_len hl)
+  exact h_outer (List.range 5) (fun i hi => List.mem_range.mp hi) lbl hlen hsound
+
+private lemma gluePairStep_eq_or_card_lt (p1 p2 : RGS) (i j : ℕ) (hi : i < 5) (hj : j < 5)
+    (lbl : List ℕ) (hlen : lbl.length = 7) :
+    (gluePairStep p1 p2 i j lbl = lbl ∧
+      (p1.getD i 0 = p1.getD j 0 → lbl.getD i 0 = lbl.getD j 0) ∧
+      (p2.getD i 0 = p2.getD j 0 → lbl.getD (glueMap2 i) 0 = lbl.getD (glueMap2 j) 0)) ∨
+    (gluePairStep p1 p2 i j lbl).toFinset.card < lbl.toFinset.card := by
+  unfold gluePairStep; dsimp only
+  have hmem : ∀ k < 7, lbl.getD k 0 ∈ lbl := fun k hk => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : k < lbl.length), Option.getD_some]
+    exact List.getElem_mem _
+  by_cases hp1 : (p1.getD i 0 == p1.getD j 0) = true <;>
+    by_cases h1 : (lbl.getD i 0 != lbl.getD j 0) = true
+  · right
+    have hlt1 : (glueMerge (lbl.getD i 0) (lbl.getD j 0) lbl).toFinset.card < lbl.toFinset.card :=
+      glueMerge_card_lt _ _ lbl (hmem i (by omega)) (hmem j (by omega)) (bne_iff_ne.mp h1)
+    simp only [hp1, ↓reduceIte, h1]
+    split_ifs
+    · exact lt_of_le_of_lt (glueMerge_card_le _ _ _) hlt1
+    · exact hlt1
+    · exact hlt1
+  · have h1eq : lbl.getD i 0 = lbl.getD j 0 := by simpa using h1
+    simp only [hp1, ↓reduceIte, h1, Bool.false_eq_true]
+    by_cases hp2 : (p2.getD i 0 == p2.getD j 0) = true <;>
+      by_cases h2 : (lbl.getD (glueMap2 i) 0 != lbl.getD (glueMap2 j) 0) = true
+    · right; simp only [hp2, ↓reduceIte, h2]
+      exact glueMerge_card_lt _ _ lbl (hmem _ (glueMap2_lt_seven i hi))
+        (hmem _ (glueMap2_lt_seven j hj)) (bne_iff_ne.mp h2)
+    · left; simp only [hp2, ↓reduceIte, h2, Bool.false_eq_true]
+      exact ⟨trivial, fun _ => h1eq, fun _ => by simpa using h2⟩
+    · left; simp only [hp2, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨trivial, fun _ => h1eq, fun h => absurd (beq_iff_eq.mpr h) hp2⟩
+    · left; simp only [hp2, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨trivial, fun _ => h1eq, fun h => absurd (beq_iff_eq.mpr h) hp2⟩
+  · simp only [hp1, Bool.false_eq_true, ↓reduceIte]
+    by_cases hp2 : (p2.getD i 0 == p2.getD j 0) = true <;>
+      by_cases h2 : (lbl.getD (glueMap2 i) 0 != lbl.getD (glueMap2 j) 0) = true
+    · right; simp only [hp2, ↓reduceIte, h2]
+      exact glueMerge_card_lt _ _ lbl (hmem _ (glueMap2_lt_seven i hi))
+        (hmem _ (glueMap2_lt_seven j hj)) (bne_iff_ne.mp h2)
+    · left; simp only [hp2, ↓reduceIte, h2, Bool.false_eq_true]
+      exact ⟨trivial, fun h => absurd (beq_iff_eq.mpr h) hp1, fun _ => by simpa using h2⟩
+    · left; simp only [hp2, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨trivial, fun h => absurd (beq_iff_eq.mpr h) hp1, fun h => absurd (beq_iff_eq.mpr h) hp2⟩
+    · left; simp only [hp2, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨trivial, fun h => absurd (beq_iff_eq.mpr h) hp1, fun h => absurd (beq_iff_eq.mpr h) hp2⟩
+  · simp only [hp1, Bool.false_eq_true, ↓reduceIte]
+    by_cases hp2 : (p2.getD i 0 == p2.getD j 0) = true <;>
+      by_cases h2 : (lbl.getD (glueMap2 i) 0 != lbl.getD (glueMap2 j) 0) = true
+    · right; simp only [hp2, ↓reduceIte, h2]
+      exact glueMerge_card_lt _ _ lbl (hmem _ (glueMap2_lt_seven i hi))
+        (hmem _ (glueMap2_lt_seven j hj)) (bne_iff_ne.mp h2)
+    · left; simp only [hp2, ↓reduceIte, h2, Bool.false_eq_true]
+      exact ⟨trivial, fun h => absurd (beq_iff_eq.mpr h) hp1, fun _ => by simpa using h2⟩
+    · left; simp only [hp2, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨trivial, fun h => absurd (beq_iff_eq.mpr h) hp1, fun h => absurd (beq_iff_eq.mpr h) hp2⟩
+    · left; simp only [hp2, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨trivial, fun h => absurd (beq_iff_eq.mpr h) hp1, fun h => absurd (beq_iff_eq.mpr h) hp2⟩
+
+private lemma glueStep_eq_or_card_lt (p1 p2 : RGS) (lbl : List ℕ) (hlen : lbl.length = 7) :
+    (∀ i j : Fin 5,
+      (p1.getD i.val 0 = p1.getD j.val 0 → lbl.getD i.val 0 = lbl.getD j.val 0) ∧
+      (p2.getD i.val 0 = p2.getD j.val 0 → lbl.getD (glueMap2 i.val) 0 = lbl.getD (glueMap2 j.val) 0)) ∨
+    (glueStep p1 p2 lbl).toFinset.card < lbl.toFinset.card := by
+  unfold glueStep
+  have h_inner : ∀ (xs : List ℕ) (i : ℕ) (hi : i < 5) (hxs : ∀ j ∈ xs, j < 5) (l : List ℕ),
+      l.length = 7 →
+      (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l = l ∧
+        ∀ j ∈ xs,
+          (p1.getD i 0 = p1.getD j 0 → l.getD i 0 = l.getD j 0) ∧
+          (p2.getD i 0 = p2.getD j 0 → l.getD (glueMap2 i) 0 = l.getD (glueMap2 j) 0)) ∨
+      (xs.foldl (fun lbl j => gluePairStep p1 p2 i j lbl) l).toFinset.card < l.toFinset.card := by
+    intro xs i hi; induction xs with
+    | nil => intro _ l _; left; exact ⟨rfl, fun j hj => by simp at hj⟩
+    | cons j js ih =>
+      intro hxs l hl_len
+      have hj5 : j < 5 := hxs j (List.mem_cons_self ..)
+      have hjs5 : ∀ k ∈ js, k < 5 := fun k hk => hxs k (List.mem_cons_of_mem j hk)
+      simp only [List.foldl_cons]
+      rcases gluePairStep_eq_or_card_lt p1 p2 i j hi hj5 l hl_len with ⟨heq, hp1j, hp2j⟩ | hlt
+      · rw [heq]
+        rcases ih hjs5 l hl_len with ⟨hfold_eq, hrest⟩ | hlt
+        · left; refine ⟨hfold_eq, fun k hk => ?_⟩
+          rcases List.mem_cons.mp hk with rfl | hk'
+          · exact ⟨hp1j, hp2j⟩
+          · exact hrest k hk'
+        · right; exact hlt
+      · right
+        have hle : ∀ (ys : List ℕ) (l' : List ℕ),
+            (ys.foldl (fun lbl k => gluePairStep p1 p2 i k lbl) l').toFinset.card ≤ l'.toFinset.card := by
+          intro ys; induction ys with
+          | nil => intro l'; exact le_rfl
+          | cons k ks ihk =>
+            intro l'; simp only [List.foldl_cons]
+            refine le_trans (ihk _) ?_
+            unfold gluePairStep; dsimp only
+            have h1 : (if p1.getD i 0 == p1.getD k 0 then
+                if l'.getD i 0 != l'.getD k 0 then glueMerge (l'.getD i 0) (l'.getD k 0) l' else l'
+              else l').toFinset.card ≤ l'.toFinset.card := by
+              split_ifs <;> first
+              | exact le_trans (glueMerge_card_le _ _ _) (glueMerge_card_le _ _ _)
+              | exact glueMerge_card_le _ _ _
+              | exact le_rfl
+            split_ifs <;> first
+              | exact le_trans (glueMerge_card_le _ _ _) (glueMerge_card_le _ _ _)
+              | exact glueMerge_card_le _ _ _
+              | exact le_rfl
+        exact lt_of_le_of_lt (hle js _) hlt
+  have h_outer : ∀ (ys : List ℕ) (hys : ∀ i ∈ ys, i < 5) (l : List ℕ),
+      l.length = 7 →
+      (∀ i ∈ ys, ∀ j < 5,
+        (p1.getD i 0 = p1.getD j 0 → l.getD i 0 = l.getD j 0) ∧
+        (p2.getD i 0 = p2.getD j 0 → l.getD (glueMap2 i) 0 = l.getD (glueMap2 j) 0)) ∨
+      (ys.foldl (fun lbl i =>
+        (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 i j lbl) lbl) l).toFinset.card < l.toFinset.card := by
+    intro ys; induction ys with
+    | nil => intro _ l _; left; intro i hi; simp at hi
+    | cons i is ih =>
+      intro hys l hl_len
+      have hi5 : i < 5 := hys i (List.mem_cons_self ..)
+      have his5 : ∀ k ∈ is, k < 5 := fun k hk => hys k (List.mem_cons_of_mem i hk)
+      have hle_out : ∀ (zs : List ℕ) (l' : List ℕ),
+          (zs.foldl (fun lbl k =>
+            (List.range 5).foldl (fun lbl j => gluePairStep p1 p2 k j lbl) lbl) l').toFinset.card ≤ l'.toFinset.card := by
+        intro zs; induction zs with
+        | nil => intro l'; exact le_rfl
+        | cons k ks ihk =>
+          intro l'; simp only [List.foldl_cons]
+          refine le_trans (ihk _) ?_
+          have hle_in : ∀ (xs : List ℕ) (l'' : List ℕ),
+              (xs.foldl (fun lbl j => gluePairStep p1 p2 k j lbl) l'').toFinset.card ≤ l''.toFinset.card := by
+            intro xs; induction xs with
+            | nil => intro l''; exact le_rfl
+            | cons j js ihj =>
+              intro l''; simp only [List.foldl_cons]; refine le_trans (ihj _) ?_
+              unfold gluePairStep; dsimp only
+              have h1 : (if p1.getD k 0 == p1.getD j 0 then
+                  if l''.getD k 0 != l''.getD j 0 then glueMerge (l''.getD k 0) (l''.getD j 0) l'' else l''
+                else l'').toFinset.card ≤ l''.toFinset.card := by
+                split_ifs <;> first
+              | exact le_trans (glueMerge_card_le _ _ _) (glueMerge_card_le _ _ _)
+              | exact glueMerge_card_le _ _ _
+              | exact le_rfl
+              split_ifs <;> first
+              | exact le_trans (glueMerge_card_le _ _ _) (glueMerge_card_le _ _ _)
+              | exact glueMerge_card_le _ _ _
+              | exact le_rfl
+          exact hle_in (List.range 5) l'
+      simp only [List.foldl_cons]
+      rcases h_inner (List.range 5) i hi5 (fun j hj => List.mem_range.mp hj) l hl_len with ⟨hrow_eq, hrow⟩ | hlt
+      · rw [hrow_eq]
+        rcases ih his5 l hl_len with hrest | hlt
+        · left; intro k hk j hj
+          rcases List.mem_cons.mp hk with rfl | hk'
+          · exact hrow j (List.mem_range.mpr hj)
+          · exact hrest k hk' j hj
+        · right; exact hlt
+      · right; exact lt_of_le_of_lt (hle_out is _) hlt
+  rcases h_outer (List.range 5) (fun i hi => List.mem_range.mp hi) lbl hlen with h | h
+  · left; intro i j; exact h i.val (List.mem_range.mpr i.isLt) j.val j.isLt
+  · right; exact h
+
+/-- `glueConnected p1 p2 targetIsPlus = true` iff `3` (`u⁺`) and `target` (`4=v⁺` or `6=v⁻`)
+are in the same equivalence class of `glueRel p1 p2`. -/
+theorem glueConnected_eq_true_iff (p1 p2 : RGS) (targetIsPlus : Bool) :
+    glueConnected p1 p2 targetIsPlus = true ↔
+      glueRel p1 p2 3 ⟨if targetIsPlus then 4 else 6, by cases targetIsPlus <;> decide⟩ := by
+  rw [glueStep_eq_H54DP]
+  dsimp only
+  set l0 : List ℕ := [0, 1, 2, 3, 4, 5, 6]
+  set l1 := glueStep p1 p2 l0
+  set l2 := glueStep p1 p2 l1
+  set l3 := glueStep p1 p2 l2
+  set l4 := glueStep p1 p2 l3
+  set l5 := glueStep p1 p2 l4
+  set l6 := glueStep p1 p2 l5
+  set l7 := glueStep p1 p2 l6
+  have hl0 : l0.length = 7 := rfl
+  have hl1 : l1.length = 7 := (glueStep_length p1 p2 l0).trans hl0
+  have hl2 : l2.length = 7 := (glueStep_length p1 p2 l1).trans hl1
+  have hl3 : l3.length = 7 := (glueStep_length p1 p2 l2).trans hl2
+  have hl4 : l4.length = 7 := (glueStep_length p1 p2 l3).trans hl3
+  have hl5 : l5.length = 7 := (glueStep_length p1 p2 l4).trans hl4
+  have hl6 : l6.length = 7 := (glueStep_length p1 p2 l5).trans hl5
+  have hl7 : l7.length = 7 := (glueStep_length p1 p2 l6).trans hl6
+  set tgt : Fin 7 := ⟨if targetIsPlus then 4 else 6, by cases targetIsPlus <;> decide⟩
+  have htgt_val : tgt.val = if targetIsPlus then 4 else 6 := rfl
+  rw [beq_iff_eq, ← htgt_val]
+  constructor
+  · intro heq
+    have hs0 : ∀ x y : Fin 7, l0.getD x.val 0 = l0.getD y.val 0 → glueRel p1 p2 x y := by
+      intro x y hxy
+      have : x = y := by
+        fin_cases x <;> fin_cases y <;> simp_all [l0]
+      subst this; exact Relation.EqvGen.refl _
+    have hs7 := glueStep_sound p1 p2 l6 hl6
+      (glueStep_sound p1 p2 l5 hl5
+        (glueStep_sound p1 p2 l4 hl4
+          (glueStep_sound p1 p2 l3 hl3
+            (glueStep_sound p1 p2 l2 hl2
+              (glueStep_sound p1 p2 l1 hl1
+                (glueStep_sound p1 p2 l0 hl0 hs0))))))
+    exact hs7 3 tgt heq
+  · intro hrel
+    have hclosed : ∀ i j : Fin 5,
+        (p1.getD i.val 0 = p1.getD j.val 0 → l7.getD i.val 0 = l7.getD j.val 0) ∧
+        (p2.getD i.val 0 = p2.getD j.val 0 → l7.getD (glueMap2 i.val) 0 = l7.getD (glueMap2 j.val) 0) := by
+      have lift : ∀ (l : List ℕ) (hl : l.length = 7),
+          (∀ i j : Fin 5,
+            (p1.getD i.val 0 = p1.getD j.val 0 → l.getD i.val 0 = l.getD j.val 0) ∧
+            (p2.getD i.val 0 = p2.getD j.val 0 → l.getD (glueMap2 i.val) 0 = l.getD (glueMap2 j.val) 0)) →
+          ∀ i j : Fin 5,
+            (p1.getD i.val 0 = p1.getD j.val 0 → (glueStep p1 p2 l).getD i.val 0 = (glueStep p1 p2 l).getD j.val 0) ∧
+            (p2.getD i.val 0 = p2.getD j.val 0 →
+              (glueStep p1 p2 l).getD (glueMap2 i.val) 0 = (glueStep p1 p2 l).getD (glueMap2 j.val) 0) := by
+        intro l hl h i j
+        exact ⟨fun hp1 => glueStep_mono p1 p2 l i.val j.val (by omega) (by omega) ((h i j).1 hp1),
+               fun hp2 => glueStep_mono p1 p2 l (glueMap2 i.val) (glueMap2 j.val)
+                 (by rw [hl]; exact glueMap2_lt_seven i.val i.isLt)
+                 (by rw [hl]; exact glueMap2_lt_seven j.val j.isLt) ((h i j).2 hp2)⟩
+      rcases glueStep_eq_or_card_lt p1 p2 l0 hl0 with h0 | hlt0
+      · exact lift l6 hl6 (lift l5 hl5 (lift l4 hl4 (lift l3 hl3 (lift l2 hl2 (lift l1 hl1 (lift l0 hl0 h0))))))
+      rcases glueStep_eq_or_card_lt p1 p2 l1 hl1 with h1 | hlt1
+      · exact lift l6 hl6 (lift l5 hl5 (lift l4 hl4 (lift l3 hl3 (lift l2 hl2 (lift l1 hl1 h1)))))
+      rcases glueStep_eq_or_card_lt p1 p2 l2 hl2 with h2 | hlt2
+      · exact lift l6 hl6 (lift l5 hl5 (lift l4 hl4 (lift l3 hl3 (lift l2 hl2 h2))))
+      rcases glueStep_eq_or_card_lt p1 p2 l3 hl3 with h3 | hlt3
+      · exact lift l6 hl6 (lift l5 hl5 (lift l4 hl4 (lift l3 hl3 h3)))
+      rcases glueStep_eq_or_card_lt p1 p2 l4 hl4 with h4 | hlt4
+      · exact lift l6 hl6 (lift l5 hl5 (lift l4 hl4 h4))
+      rcases glueStep_eq_or_card_lt p1 p2 l5 hl5 with h5 | hlt5
+      · exact lift l6 hl6 (lift l5 hl5 h5)
+      rcases glueStep_eq_or_card_lt p1 p2 l6 hl6 with h6 | hlt6
+      · exact lift l6 hl6 h6
+      exfalso
+      have hcard0 : l0.toFinset.card = 7 := by decide
+      have hpos : 0 < l7.toFinset.card := Finset.card_pos.mpr ⟨l7.getD 0 0, List.mem_toFinset.mpr (by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : 0 < l7.length), Option.getD_some]
+        exact List.getElem_mem _)⟩
+      dsimp only [l1, l2, l3, l4, l5, l6, l7] at hlt0 hlt1 hlt2 hlt3 hlt4 hlt5 hlt6 hpos
+      omega
+    have hmain : ∀ a b : Fin 7, glueRel p1 p2 a b → l7.getD a.val 0 = l7.getD b.val 0 := by
+      intro a b hab
+      induction hab with
+      | rel x y hxy =>
+        rcases hxy with ⟨i, j, hx, hy, hp1⟩ | ⟨i, j, hx, hy, hp2⟩
+        · rw [hx, hy]; exact (hclosed i j).1 hp1
+        · rw [hx, hy]; exact (hclosed i j).2 hp2
+      | refl _ => rfl
+      | symm _ _ _ ih => exact ih.symm
+      | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
+    exact hmain 3 tgt hrel
+
+end GapBridge
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
