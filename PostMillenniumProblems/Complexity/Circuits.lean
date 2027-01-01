@@ -118,6 +118,20 @@ theorem Circuit.evalWires_ofFn_take {n : ℕ} :
       rw [hcast, Fin.snoc_castSucc]
       exact Circuit.evalWires_ofFn_take (fun i => f ⟨i.1, Nat.lt_succ_of_lt i.2⟩) inp hk' j
 
+/-- Wire `i` of `Circuit.ofFn f` evaluates `f i` on the earlier wires of `Circuit.ofFn f`. -/
+theorem Circuit.evalWires_ofFn {n M : ℕ} (f : ∀ i : Fin M, Gate n i)
+    (inp : Fin n → Bool) (i : Fin M) :
+    (Circuit.ofFn f).evalWires inp i =
+      (f i).eval inp (fun j => (Circuit.ofFn f).evalWires inp ⟨j.1, lt_trans j.2 i.2⟩) := by
+  have hk : i.1 + 1 ≤ M := i.2
+  have htake := Circuit.evalWires_ofFn_take f inp hk ⟨i.1, Nat.lt_succ_self i.1⟩
+  rw [htake]
+  simp only [Circuit.ofFn, Circuit.evalWires]
+  erw [Fin.snoc_last]
+  congr 1
+  funext j
+  exact (Circuit.evalWires_ofFn_take f inp (Nat.le_of_lt hk) j).symm
+
 /-- Single-gate `const` circuit of size `1`. -/
 def Circuit.const1 (n : ℕ) (b : Bool) : Circuit n 1 :=
   .cons (.const b) .nil
