@@ -5,6 +5,8 @@ Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Basic.Real.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.FinCases
@@ -318,5 +320,117 @@ theorem matrixMulExponent_lt_three (R : Type*) [CommRing R] [Nontrivial R] :
   rw [Real.log_pow] at h78
   norm_num at h78
   linarith
+
+/-- **Dimension lower bound:** any bilinear algorithm for `n × n` matrix multiplication
+over a field `R` requires at least `n ^ 2` multiplications. -/
+theorem matMulRank_ge_sq {R : Type*} [Field R] {n r : ℕ} (h : MatMulRank R n r) :
+    n ^ 2 ≤ r := by
+  rcases h with ⟨a, b, c, habc⟩
+  let β : Fin r → R := fun t => ∑ p : Fin n, ∑ q : Fin n, b t p q * (1 : Matrix (Fin n) (Fin n) R) p q
+  let M : Fin r → Matrix (Fin n) (Fin n) R := fun t => Matrix.of fun i j => β t * c t i j
+  have hspan : Submodule.span R (Set.range M) = ⊤ := by
+    rw [eq_top_iff]
+    intro A _
+    have hA : A = ∑ t : Fin r, (∑ p : Fin n, ∑ q : Fin n, a t p q * A p q) • M t := by
+      ext i j
+      have h1 := habc A 1 i j
+      rw [mul_one] at h1
+      rw [h1]
+      simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, M, Matrix.of_apply, β]
+      refine Finset.sum_congr rfl fun t _ => by ring
+    rw [hA]
+    exact Submodule.sum_mem _ fun t _ =>
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, rfl⟩)
+  have hrank : Module.finrank R (Matrix (Fin n) (Fin n) R) ≤ r := by
+    classical
+    have hrange : Set.range M = ↑(Finset.univ.image M) := by ext x; simp
+    calc Module.finrank R (Matrix (Fin n) (Fin n) R)
+        = Module.finrank R (⊤ : Submodule R (Matrix (Fin n) (Fin n) R)) :=
+          (finrank_top R _).symm
+      _ = Module.finrank R (Submodule.span R (Set.range M)) := by rw [hspan]
+      _ = Module.finrank R (Submodule.span R (Finset.univ.image M : Set (Matrix (Fin n) (Fin n) R))) := by
+          rw [hrange]
+      _ ≤ (Finset.univ.image M).card := finrank_span_finset_le_card _
+      _ ≤ (Finset.univ : Finset (Fin r)).card := Finset.card_image_le
+      _ = r := Finset.card_fin r
+  have hdim : Module.finrank R (Matrix (Fin n) (Fin n) R) = n ^ 2 := by
+    change Module.finrank R (Fin n → Fin n → R) = n ^ 2
+    rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      smul_eq_mul, sq]
+    simp only [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      smul_eq_mul, Module.finrank_self, mul_one]
+  omega
+
+/-- **Lower bound on `ω`:** `2 ≤ matrixMulExponent R` over any field `R`. -/
+theorem two_le_matrixMulExponent (R : Type*) [Field R] :
+    2 ≤ matrixMulExponent R := by
+  apply le_csInf
+  · refine ⟨Real.log 7 / Real.log 2, ?_⟩
+    -- Already proved in `matrixMulExponent_le_log2_7`
+    have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have h2pow : (2 : ℝ) ^ (Real.log 7 / Real.log 2) = 7 := by
+      rw [Real.rpow_def_of_pos (by norm_num), mul_div_cancel₀ _ hlog2_pos.ne', Real.exp_log (by norm_num)]
+    refine ⟨7, by norm_num, fun n hn => ?_⟩
+    let k := Nat.clog 2 n
+    have hk_le : n ≤ 2 ^ k := Nat.le_pow_clog (by norm_num) n
+    refine ⟨7 ^ k, matMulRank_mono hk_le (matMulRank_pow_two R k), ?_⟩
+    have h2k_lt : (2 ^ k : ℝ) ≤ 2 * (n : ℝ) := by
+      cases hk0 : k with
+      | zero =>
+        simp only [pow_zero]
+        have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+        linarith
+      | succ k' =>
+        have hlt : 2 ^ k' < n := by
+          by_contra hle
+          push Not at hle
+          have := Nat.clog_le_of_le_pow (b := 2) hle
+          omega
+        have hltR : (2 ^ k' : ℝ) < (n : ℝ) := by exact_mod_cast hlt
+        rw [pow_succ']
+        linarith
+    have h7k_eq : ((7 ^ k : ℕ) : ℝ) = ((2 ^ k : ℕ) : ℝ) ^ (Real.log 7 / Real.log 2) := by
+      push_cast
+      rw [← Real.rpow_natCast 7 k, ← Real.rpow_natCast 2 k, ← Real.rpow_mul (by norm_num),
+        mul_comm (k : ℝ), Real.rpow_mul (by norm_num), h2pow]
+    rw [h7k_eq]
+    push_cast at h2k_lt ⊢
+    have hpow_le : ((2 : ℝ) ^ k) ^ (Real.log 7 / Real.log 2) ≤
+        (2 * (n : ℝ)) ^ (Real.log 7 / Real.log 2) := by
+      apply Real.rpow_le_rpow (by positivity) h2k_lt
+      exact div_nonneg (Real.log_nonneg (by norm_num)) hlog2_pos.le
+    have hmul_pow : (2 * (n : ℝ)) ^ (Real.log 7 / Real.log 2) =
+        (2 : ℝ) ^ (Real.log 7 / Real.log 2) * (n : ℝ) ^ (Real.log 7 / Real.log 2) :=
+      Real.mul_rpow (by norm_num) (by positivity)
+    rw [← Real.rpow_natCast 2 k]
+    rw [← Real.rpow_natCast 2 k] at hpow_le
+    rw [hmul_pow, h2pow] at hpow_le
+    exact hpow_le
+  · intro ω hω
+    rcases hω with ⟨C, hC, h⟩
+    by_contra hω_lt
+    push Not at hω_lt
+    obtain ⟨N, hN⟩ := exists_nat_gt (C ^ (1 / (2 - ω)))
+    have hN1 : 1 ≤ N := by
+      have : 0 < C ^ (1 / (2 - ω)) := Real.rpow_pos_of_pos hC _
+      exact_mod_cast (by linarith : (0 : ℝ) < N)
+    obtain ⟨r, hr_rank, hr_le⟩ := h N hN1
+    have hr_sq : (N : ℝ) ^ 2 ≤ (r : ℝ) := by exact_mod_cast matMulRank_ge_sq hr_rank
+    have h_le : (N : ℝ) ^ 2 ≤ C * (N : ℝ) ^ ω := le_trans hr_sq hr_le
+    have hN_pos : (0 : ℝ) < N := by exact_mod_cast hN1
+    have h_div : (N : ℝ) ^ (2 - ω) ≤ C := by
+      rw [Real.rpow_sub hN_pos, Real.rpow_two]
+      exact (div_le_iff₀ (Real.rpow_pos_of_pos hN_pos ω)).mpr h_le
+    have hpow : C < (N : ℝ) ^ (2 - ω) := by
+      have h1 : (C ^ (1 / (2 - ω))) ^ (2 - ω) < (N : ℝ) ^ (2 - ω) :=
+        Real.rpow_lt_rpow (Real.rpow_pos_of_pos hC _).le hN (by linarith)
+      rw [← Real.rpow_mul hC.le, one_div_mul_cancel (by linarith : 2 - ω ≠ 0), Real.rpow_one] at h1
+      exact h1
+    linarith
+
+/-- **Strassen's bracket:** `2 ≤ ω ≤ log 7 / log 2 < 3` over any field `R`. -/
+theorem matrixMulExponent_bounds (R : Type*) [Field R] :
+    2 ≤ matrixMulExponent R ∧ matrixMulExponent R ≤ Real.log 7 / Real.log 2 :=
+  ⟨two_le_matrixMulExponent R, matrixMulExponent_le_log2_7 R⟩
 
 end PostMillenniumProblems.Complexity
