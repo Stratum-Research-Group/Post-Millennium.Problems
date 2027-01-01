@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Topology.MetricSpace.Thickening
 import PostMillenniumProblems.Analysis.Kakeya
+import PostMillenniumProblems.Analysis.MinkowskiKakeya
 
 /-!
 # Córdoba's Planar $L^2$ Tube Estimate (Single-Tube Volume Probe)
@@ -313,10 +314,10 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
     (v x : ι → Fin 2 → ℝ) (hv : ∀ i, v i 0 ^ 2 + v i 1 ^ 2 = 1)
     (hdet : ∀ i j, i ≠ j → det2 (v i) (v j) ≠ 0)
     (h_ang : ∀ i, ∑ j ∈ Finset.univ.erase i, (|det2 (v i) (v j)|)⁻¹ ≤
-      (8 / δ) * Real.log (8 * Real.pi / δ)) :
+      (32 / δ) * Real.log (8 * Real.pi / δ)) :
     let T := fun i => Metric.thickening δ (seg (x i) (v i))
     ∫ y, (∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y) ^ 2 ≤
-      (1 + 36 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
+      (1 + 144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
   intro T
   have hT_meas : ∀ i, MeasurableSet (T i) := fun i => Metric.isOpen_thickening.measurableSet
   have hT_le : ∀ i, volume (T i) ≤ ENNReal.ofReal (6 * δ) :=
@@ -377,7 +378,7 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
   have h_split : ∀ i : ι,
       (∑ j : ι, (volume (T i ∩ T j)).toReal) ≤
         (volume (T i)).toReal +
-          9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ)) := by
+          9 * δ ^ 2 * ((32 / δ) * Real.log (8 * Real.pi / δ)) := by
     intro i
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), Set.inter_self]
     gcongr
@@ -386,7 +387,7 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
           Finset.sum_le_sum fun j hj => h_inter i j (Finset.ne_of_mem_erase hj).symm
       _ = 9 * δ ^ 2 * ∑ j ∈ Finset.univ.erase i, (|det2 (v i) (v j)|)⁻¹ := by
           rw [← Finset.mul_sum]
-      _ ≤ 9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ)) := by
+      _ ≤ 9 * δ ^ 2 * ((32 / δ) * Real.log (8 * Real.pi / δ)) := by
           gcongr
           exact h_ang i
   have h_sum_ge : 2 * δ * (Fintype.card ι : ℝ) ≤ ∑ i : ι, (volume (T i)).toReal := by
@@ -399,23 +400,23 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
       _ ≤ ∑ i : ι, (volume (T i)).toReal := Finset.sum_le_sum fun i _ => h_each i
   calc ∑ i : ι, ∑ j : ι, (volume (T i ∩ T j)).toReal
       ≤ ∑ i : ι, ((volume (T i)).toReal +
-          9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ))) :=
+          9 * δ ^ 2 * ((32 / δ) * Real.log (8 * Real.pi / δ))) :=
         Finset.sum_le_sum fun i _ => h_split i
     _ = (∑ i : ι, (volume (T i)).toReal) +
-          (Fintype.card ι : ℝ) * (9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ))) := by
+          (Fintype.card ι : ℝ) * (9 * δ ^ 2 * ((32 / δ) * Real.log (8 * Real.pi / δ))) := by
         simp [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
     _ = (∑ i : ι, (volume (T i)).toReal) +
-          (36 * Real.log (8 * Real.pi / δ)) * (2 * δ * (Fintype.card ι : ℝ)) := by
+          (144 * Real.log (8 * Real.pi / δ)) * (2 * δ * (Fintype.card ι : ℝ)) := by
         field_simp; ring
     _ ≤ (∑ i : ι, (volume (T i)).toReal) +
-          (36 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
+          (144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
         gcongr
         have h_log_pos : 0 ≤ Real.log (8 * Real.pi / δ) := by
           apply Real.log_nonneg
           rw [one_le_div hδ0]
           linarith [Real.two_le_pi]
         positivity
-    _ = (1 + 36 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by ring
+    _ = (1 + 144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by ring
 
 /-! ### Step 3 & Step 5: Explicit direction grid and harmonic angular sum -/
 
@@ -622,7 +623,7 @@ lemma gridDir_ang_sum {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) (i : Fin (g
     have h_log_le : Real.log (gridN δ : ℝ) ≤ Real.log (2 * Real.pi / δ) :=
       Real.log_le_log (Nat.cast_pos.mpr hN_pos) (gridN_le hδ0)
     have h_one_le : 1 ≤ Real.log (8 * Real.pi / δ) := by
-      rw [← Real.log_exp 1]
+      nth_rw 1 [← Real.log_exp 1]
       apply Real.log_le_log (Real.exp_pos 1)
       have hpi := Real.two_le_pi
       have hexp : Real.exp 1 < 4 := by linarith [Real.exp_one_lt_d9]
@@ -647,5 +648,211 @@ lemma gridDir_ang_sum {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) (i : Fin (g
           linarith [Real.two_le_pi]
         gcongr
         linarith [Real.pi_lt_four]
+
+/-! ### Step 7 & Step 8: Cauchy-Schwarz, logarithmic thickening bound, and Minkowski dimension 2 -/
+
+theorem kakeya_thickening_log_bound (K : Set (Fin 2 → ℝ)) (hK : IsKakeyaSet 2 K) :
+    ∃ c > (0 : ℝ), ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+      ENNReal.ofReal (c / Real.log (1 / δ)) ≤ volume (Metric.thickening δ K) := by
+  refine ⟨1 / 580, by norm_num, ?_⟩
+  have h_ev : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+      0 < δ ∧ δ < 1 / 4 ∧ δ ≤ 1 / (8 * Real.pi) := by
+    have h1 : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), 0 < δ :=
+      eventually_mem_nhdsWithin
+    have h2 : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), δ < 1 / 4 :=
+      nhdsWithin_le_nhds (Iio_mem_nhds (by norm_num))
+    have h3 : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), δ < 1 / (8 * Real.pi) :=
+      nhdsWithin_le_nhds (Iio_mem_nhds (by positivity))
+    filter_upwards [h1, h2, h3] with δ hδ0 hδ1 hδ2
+    exact ⟨hδ0, hδ1, hδ2.le⟩
+  filter_upwards [h_ev] with δ ⟨hδ0, hδ1, hδ2⟩
+  choose x hx_mem using fun i : Fin (gridN δ) =>
+    hK.2 (gridDir δ i) (by rw [Fin.sum_univ_two]; exact gridDir_unit δ i)
+  let T : Fin (gridN δ) → Set (Fin 2 → ℝ) :=
+    fun i => Metric.thickening δ (seg (x i) (gridDir δ i))
+  have hT_sub : ∀ i, T i ⊆ Metric.thickening δ K := by
+    intro i
+    apply Metric.thickening_subset_of_subset
+    rintro y ⟨t, ht0, ht1, rfl⟩
+    exact hx_mem i t ht0 ht1
+  have hT_meas : ∀ i, MeasurableSet (T i) := fun i => Metric.isOpen_thickening.measurableSet
+  have hT_fin : ∀ i, volume (T i) ≠ ⊤ := fun i =>
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      (volume_thickening_seg_le (x i) (gridDir δ i) (gridDir_unit δ i) δ hδ0 hδ1)
+  have hK_fin : volume (Metric.thickening δ K) ≠ ⊤ := by
+    obtain ⟨R, hR⟩ := hK.1.isBounded.subset_ball 0
+    have hsub : Metric.thickening δ K ⊆ Metric.ball 0 (R + 1) := by
+      intro y hy
+      rw [Metric.mem_thickening_iff] at hy
+      rcases hy with ⟨z, hz, hdist⟩
+      have hz' : dist z 0 < R := hR hz
+      rw [Metric.mem_ball]
+      linarith [dist_triangle y z 0]
+    exact ne_top_of_le_ne_top (measure_ball_lt_top.ne) (measure_mono hsub)
+  let f : (Fin 2 → ℝ) → ℝ := fun y => ∑ i : Fin (gridN δ), (T i).indicator (fun _ => (1 : ℝ)) y
+  let g : (Fin 2 → ℝ) → ℝ := (Metric.thickening δ K).indicator (fun _ => (1 : ℝ))
+  have h_sum_int : ∀ (s : Finset (Fin (gridN δ))) (h : Fin (gridN δ) → (Fin 2 → ℝ) → ℝ),
+      (∀ i ∈ s, Integrable (h i) volume) →
+      Integrable (fun y => ∑ i ∈ s, h i y) volume ∧
+      ∫ y, (∑ i ∈ s, h i y) = ∑ i ∈ s, ∫ y, h i y := by
+    intro s h hh
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert a s ha ih =>
+      have ha_int := hh a (Finset.mem_insert_self a s)
+      have hs_int := ih fun i hi => hh i (Finset.mem_insert_of_mem hi)
+      refine ⟨?_, ?_⟩
+      · simp_rw [Finset.sum_insert ha]
+        exact ha_int.add hs_int.1
+      · simp_rw [Finset.sum_insert ha]
+        rw [integral_add ha_int hs_int.1, hs_int.2]
+  have hf_each : ∀ i, Integrable (fun y => (T i).indicator (fun _ => (1 : ℝ)) y) volume :=
+    fun i => (integrable_indicator_iff (hT_meas i)).mpr (integrableOn_const (hs := hT_fin i))
+  have hf_int : Integrable f volume := (h_sum_int Finset.univ _ fun i _ => hf_each i).1
+  have hf_eq : ∫ y, f y = ∑ i : Fin (gridN δ), (volume (T i)).toReal := by
+    rw [(h_sum_int Finset.univ _ fun i _ => hf_each i).2]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_indicator_const _ (hT_meas i), smul_eq_mul, mul_one]
+    rfl
+  have hg_int : Integrable g volume :=
+    (integrable_indicator_iff Metric.isOpen_thickening.measurableSet).mpr
+      (integrableOn_const (hs := hK_fin))
+  have hg_eq : ∫ y, g y = (volume (Metric.thickening δ K)).toReal := by
+    rw [integral_indicator_const _ Metric.isOpen_thickening.measurableSet, smul_eq_mul, mul_one]
+    rfl
+  have hf_sq_int : Integrable (fun y => f y ^ 2) volume := by
+    have h_sq : ∀ y, f y ^ 2 = ∑ i : Fin (gridN δ), ∑ j : Fin (gridN δ),
+        (T i ∩ T j).indicator (fun _ => (1 : ℝ)) y := by
+      intro y
+      rw [sq, Finset.sum_mul_sum]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      by_cases hi : y ∈ T i <;> by_cases hj : y ∈ T j <;> simp [hi, hj]
+    simp_rw [h_sq]
+    refine (h_sum_int Finset.univ _ fun i _ =>
+      (h_sum_int Finset.univ _ fun j _ => ?_).1).1
+    exact (integrable_indicator_iff ((hT_meas i).inter (hT_meas j))).mpr
+      (integrableOn_const (hs := ne_top_of_le_ne_top (hT_fin i) (measure_mono Set.inter_subset_left)))
+  have hfg_eq : ∀ y, g y * f y = f y := by
+    intro y
+    by_cases hy : y ∈ Metric.thickening δ K
+    · simp [g, hy]
+    · have hzero : ∀ i, (T i).indicator (fun _ => (1 : ℝ)) y = 0 := by
+        intro i
+        simp [Set.indicator_of_notMem (fun h => hy (hT_sub i h))]
+      simp [f, hzero]
+  have h_cs : (∫ y, f y) ^ 2 ≤ (volume (Metric.thickening δ K)).toReal * ∫ y, f y ^ 2 := by
+    have h_quad : ∀ t : ℝ, 0 ≤ t ^ 2 * (volume (Metric.thickening δ K)).toReal -
+        2 * t * (∫ y, f y) + ∫ y, f y ^ 2 := by
+      intro t
+      have h_nonneg : 0 ≤ ∫ y, (t * g y - f y) ^ 2 :=
+        integral_nonneg fun y => sq_nonneg _
+      have h_exp : (fun y => (t * g y - f y) ^ 2) =
+          fun y => t ^ 2 * g y - 2 * t * f y + f y ^ 2 := by
+        ext y
+        have hgsq : g y ^ 2 = g y := by
+          by_cases hy : y ∈ Metric.thickening δ K <;> simp [g, hy]
+        calc (t * g y - f y) ^ 2
+            = t ^ 2 * g y ^ 2 - 2 * t * (g y * f y) + f y ^ 2 := by ring
+          _ = t ^ 2 * g y - 2 * t * f y + f y ^ 2 := by rw [hgsq, hfg_eq y]
+      rw [h_exp] at h_nonneg
+      change 0 ≤ ∫ y, ((fun x => t ^ 2 * g x) - fun x => 2 * t * f x) y + f y ^ 2 at h_nonneg
+      rw [integral_add (hf := (hg_int.const_mul (t ^ 2)).sub (hf_int.const_mul (2 * t)))
+          (hg := hf_sq_int)] at h_nonneg
+      simp only [Pi.sub_apply] at h_nonneg
+      rw [integral_sub (hf := hg_int.const_mul (t ^ 2)) (hg := hf_int.const_mul (2 * t)),
+        MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul, hg_eq] at h_nonneg
+      exact h_nonneg
+    by_cases hK0 : (volume (Metric.thickening δ K)).toReal = 0
+    · have hf0 : ∫ y, f y = 0 := by
+        by_contra hne
+        have h1 := h_quad (((∫ y, f y ^ 2) + 1) / (2 * ∫ y, f y))
+        rw [hK0, mul_zero, zero_sub] at h1
+        have h2 : 2 * (((∫ y, f y ^ 2) + 1) / (2 * ∫ y, f y)) * ∫ y, f y = (∫ y, f y ^ 2) + 1 := by
+          field_simp
+        have h3 : (∫ y, f y ^ 2) + 1 ≤ ∫ y, f y ^ 2 := by rw [← h2]; linarith
+        linarith
+      rw [hf0, zero_pow two_ne_zero, hK0, zero_mul]
+    · have hK_pos : 0 < (volume (Metric.thickening δ K)).toReal :=
+        lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hK0)
+      set V := (volume (Metric.thickening δ K)).toReal
+      set I := ∫ y, f y
+      set J := ∫ y, f y ^ 2
+      have h1 := h_quad (I / V)
+      have h2 : (I / V) ^ 2 * V - 2 * (I / V) * I + J = J - I ^ 2 / V := by
+        field_simp; ring
+      rw [h2] at h1
+      have h3 : I ^ 2 / V ≤ J := by linarith
+      exact (div_le_iff₀ hK_pos).mp h3 |>.trans_eq (mul_comm J V)
+  have hf_ge : 4 ≤ ∫ y, f y := by
+    rw [hf_eq]
+    have h_each : ∀ i : Fin (gridN δ), 2 * δ ≤ (volume (T i)).toReal := fun i =>
+      (ENNReal.ofReal_le_iff_le_toReal (hT_fin i)).mp
+        (volume_thickening_seg_ge (x i) (gridDir δ i) (gridDir_unit δ i) δ hδ0)
+    have h_sum_ge : 2 * δ * (gridN δ : ℝ) ≤ ∑ i : Fin (gridN δ), (volume (T i)).toReal := by
+      calc 2 * δ * (gridN δ : ℝ)
+          = ∑ _i : Fin (gridN δ), (2 * δ) := by simp [mul_comm]
+        _ ≤ ∑ i : Fin (gridN δ), (volume (T i)).toReal := Finset.sum_le_sum fun i _ => h_each i
+    have hN_ge : 2 * Real.pi / δ - 1 < (gridN δ : ℝ) := gridN_ge hδ0
+    have h_prod : 2 * Real.pi ≤ 2 * δ * (gridN δ : ℝ) := by
+      have : 2 * Real.pi - δ ≤ δ * (gridN δ : ℝ) := by
+        have := mul_lt_mul_of_pos_left hN_ge hδ0
+        have h_eq : δ * (2 * Real.pi / δ - 1) = 2 * Real.pi - δ := by field_simp
+        linarith
+      linarith [Real.two_le_pi]
+    linarith [Real.two_le_pi]
+  have hf_sq_le : ∫ y, f y ^ 2 ≤ (1 + 144 * Real.log (8 * Real.pi / δ)) * ∫ y, f y := by
+    rw [hf_eq]
+    exact l2_tube_bound_of_hypotheses δ hδ0 hδ1 (gridDir δ) x (gridDir_unit δ)
+      (fun i j hij => gridDir_det_ne_zero hδ0 i j hij)
+      (fun i => gridDir_ang_sum hδ0 hδ1 i)
+  have hf_pos : 0 < ∫ y, f y := by linarith
+  have h_log_pos : 0 < Real.log (1 / δ) := by
+    apply Real.log_pos
+    rw [one_lt_div hδ0]
+    linarith
+  have h_log_cmp : 1 + 144 * Real.log (8 * Real.pi / δ) ≤ 580 * Real.log (1 / δ) := by
+    have h_one_le : 1 ≤ Real.log (1 / δ) := by
+      nth_rw 1 [← Real.log_exp 1]
+      apply Real.log_le_log (Real.exp_pos 1)
+      have hexp : Real.exp 1 < 4 := by linarith [Real.exp_one_lt_d9]
+      rw [le_div_iff₀ hδ0]
+      nlinarith
+    have h_log_8pi : Real.log (8 * Real.pi / δ) ≤ 2 * Real.log (1 / δ) := by
+      have h_eq : 8 * Real.pi / δ = (8 * Real.pi) * (1 / δ) := by ring
+      rw [h_eq, Real.log_mul (by positivity) (by positivity)]
+      have h_8pi_le : 8 * Real.pi ≤ 1 / δ := by
+        rw [le_div_iff₀ hδ0, mul_comm]
+        exact (le_div_iff₀ (by positivity : 0 < 8 * Real.pi)).mp hδ2
+      have h_le : Real.log (8 * Real.pi) ≤ Real.log (1 / δ) :=
+        Real.log_le_log (by positivity) h_8pi_le
+      linarith
+    linarith
+  have h_vol_real : 1 / 580 / Real.log (1 / δ) ≤ (volume (Metric.thickening δ K)).toReal := by
+    have h1 : (∫ y, f y) ^ 2 ≤
+        (volume (Metric.thickening δ K)).toReal * ((1 + 144 * Real.log (8 * Real.pi / δ)) * ∫ y, f y) :=
+      h_cs.trans (mul_le_mul_of_nonneg_left hf_sq_le ENNReal.toReal_nonneg)
+    have h2 : ∫ y, f y ≤
+        (volume (Metric.thickening δ K)).toReal * (1 + 144 * Real.log (8 * Real.pi / δ)) := by
+      have h_sq_eq : (∫ y, f y) ^ 2 = (∫ y, f y) * ∫ y, f y := sq _
+      have h_mul_eq : (volume (Metric.thickening δ K)).toReal *
+            ((1 + 144 * Real.log (8 * Real.pi / δ)) * ∫ y, f y) =
+          ((volume (Metric.thickening δ K)).toReal *
+            (1 + 144 * Real.log (8 * Real.pi / δ))) * ∫ y, f y := by ring
+      rw [h_sq_eq, h_mul_eq] at h1
+      exact le_of_mul_le_mul_right h1 hf_pos
+    have h3 : 4 ≤ (volume (Metric.thickening δ K)).toReal * (580 * Real.log (1 / δ)) := by
+      calc 4 ≤ ∫ y, f y := hf_ge
+        _ ≤ (volume (Metric.thickening δ K)).toReal * (1 + 144 * Real.log (8 * Real.pi / δ)) := h2
+        _ ≤ (volume (Metric.thickening δ K)).toReal * (580 * Real.log (1 / δ)) :=
+            mul_le_mul_of_nonneg_left h_log_cmp ENNReal.toReal_nonneg
+    rw [div_le_iff₀ h_log_pos]
+    linarith
+  exact (ENNReal.ofReal_le_iff_le_toReal hK_fin).mpr h_vol_real
+
+/-- Planar Kakeya sets have lower Minkowski (box-counting) dimension 2.
+Note: this does not imply `KakeyaConjecture 2` (`dimH K = 2`), since `dimH ≤ lowerMinkowskiDim`. -/
+theorem kakeya_lowerMinkowskiDim_eq_two (K : Set (Fin 2 → ℝ)) (hK : IsKakeyaSet 2 K) :
+    lowerMinkowskiDim 2 K = 2 :=
+  lowerMinkowskiDim_eq_two_of_log_bound K hK.1.isBounded (kakeya_thickening_log_bound K hK)
 
 end PostMillenniumProblems.Analysis
