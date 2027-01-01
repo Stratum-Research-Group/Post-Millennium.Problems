@@ -932,4 +932,49 @@ theorem prefixEdges_split_zero (t : ℕ) (ht : t < 51) :
       intro x hx; simp only [Sym2.mem_iff] at hx
       rcases heq with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> rcases hx with rfl | rfl <;> [left; right; right; left] <;> omega
 
+/-- Splitting `pathEdgesIco 0 t ht` at `1 ≤ s ≤ t`: `[0, t) = [0, s-1) ∪ {s-1} ∪ [s, t)`. -/
+theorem pathEdgesIco_split (s t : ℕ) (hs : 1 ≤ s) (hst : s ≤ t) (ht : t < 51) :
+    pathEdgesIco 0 t ht =
+      pathEdgesIco 0 (s - 1) (by omega) ∪ {pathEdge (s - 1) (by omega)} ∪ pathEdgesIco s t ht := by
+  ext e
+  simp only [pathEdgesIco, Finset.mem_union, Finset.mem_singleton, Finset.mem_map,
+    Finset.mem_attach, true_and, Subtype.exists, Finset.mem_Ico]
+  constructor
+  · rintro ⟨i, hi, rfl⟩
+    by_cases h1 : i < s - 1
+    · left; left; exact ⟨i, ⟨Nat.zero_le _, h1⟩, rfl⟩
+    · by_cases h2 : i = s - 1
+      · subst h2; left; right; rfl
+      · right; exact ⟨i, ⟨by omega, hi.2⟩, rfl⟩
+  · rintro ((⟨i, hi, rfl⟩ | rfl) | ⟨i, hi, rfl⟩)
+    · exact ⟨i, ⟨Nat.zero_le _, by omega⟩, rfl⟩
+    · exact ⟨s - 1, ⟨Nat.zero_le _, by omega⟩, rfl⟩
+    · exact ⟨i, ⟨Nat.zero_le _, hi.2⟩, rfl⟩
+
+/-- Splitting `h54SpokeEdges h 0 t` at `1 ≤ s ≤ t`: `[0, t] = [0, s-1] ∪ [s, t]`. -/
+theorem h54SpokeEdges_split (h : Fin 3) (s t : ℕ) (hs : 1 ≤ s) (hst : s ≤ t) :
+    h54SpokeEdges h 0 t = h54SpokeEdges h 0 (s - 1) ∪ h54SpokeEdges h s t := by
+  ext e
+  simp only [h54SpokeEdges, Finset.mem_union, Finset.mem_filter]
+  constructor
+  · rintro ⟨he, k, hk1, hk2, rfl⟩
+    by_cases hk : k.1 ≤ s - 1
+    · left; exact ⟨he, k, Nat.zero_le _, hk, rfl⟩
+    · right; exact ⟨he, k, by omega, hk2, rfl⟩
+  · rintro (⟨he, k, hk1, hk2, rfl⟩ | ⟨he, k, hk1, hk2, rfl⟩) <;>
+    exact ⟨he, k, Nat.zero_le _, by omega, rfl⟩
+
+/-- General four-part decomposition of `prefixEdges t` for `1 ≤ s ≤ t < 51`:
+`prefixEdges t = prefixEdges (s - 1) ∪ {pathEdge (s - 1)} ∪ pathEdgesIco s t ht ∪ spokes`. -/
+theorem prefixEdges_split (s t : ℕ) (hs : 1 ≤ s) (hst : s ≤ t) (ht : t < 51) :
+    prefixEdges t = prefixEdges (s - 1) ∪ {pathEdge (s - 1) (by omega)} ∪
+      pathEdgesIco s t ht ∪
+      (h54SpokeEdges 0 s t ∪ h54SpokeEdges 1 s t ∪ h54SpokeEdges 2 s t) := by
+  rw [prefixEdges_split_zero t ht, prefixEdges_split_zero (s - 1) (by omega),
+    pathEdgesIco_split s t hs hst ht,
+    h54SpokeEdges_split 0 s t hs hst,
+    h54SpokeEdges_split 1 s t hs hst,
+    h54SpokeEdges_split 2 s t hs hst]
+  ac_rfl
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
