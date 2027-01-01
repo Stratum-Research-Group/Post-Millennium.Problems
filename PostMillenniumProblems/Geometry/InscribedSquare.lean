@@ -102,13 +102,13 @@ theorem isSquare_scale {p₁ p₂ p₃ p₄ : ℝ × ℝ} {c : ℝ} (hc : 0 < c)
   · rw [h13]; ring
   · rw [h24]; ring
 
-/-- A `C¹` regular Jordan curve in `ℝ²` (1-periodic, injective on `[0, 1)`). -/
+/-- A `C²` Jordan curve in `ℝ²` (1-periodic, injective on `[0, 1)`). -/
 def IsSmoothJordanCurve (γ : ℝ → ℝ × ℝ) : Prop :=
-  ContDiff ℝ 1 γ ∧
+  ContDiff ℝ 2 γ ∧
   (∀ t : ℝ, γ (t + 1) = γ t) ∧
   (∀ t₁ t₂ : ℝ, 0 ≤ t₁ → t₁ < 1 → 0 ≤ t₂ → t₂ < 1 → γ t₁ = γ t₂ → t₁ = t₂)
 
-/-- **Šnirel'man's Theorem (1944):** every `C¹` Jordan curve in `ℝ²` contains the
+/-- **Šnirel'man's Theorem (1944):** every `C²` Jordan curve in `ℝ²` contains the
 four vertices of an inscribed square. -/
 def SnirelmanTheorem : Prop :=
   ∀ γ : ℝ → ℝ × ℝ, IsSmoothJordanCurve γ →
