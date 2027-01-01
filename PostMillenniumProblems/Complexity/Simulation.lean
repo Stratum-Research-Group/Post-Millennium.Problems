@@ -341,6 +341,22 @@ theorem evalWires_inputBitDecoder {n : ℕ} (pos : Fin n) (inp : Fin n → Bool)
     (inputBitDecoder pos).evalWires inp ⟨2, by omega⟩ = false := by
   simp [inputBitDecoder, Circuit.evalWires, Gate.eval, Fin.snoc]
 
+/-- Initial label one-hot circuit: `some tm.main` is `true`, all other `Option tm.Λ` are `false`. -/
+noncomputable def initLabelCircuit (tm : FinTM2) (n : ℕ) :
+    Circuit n (@Fintype.card (Option tm.Λ) (letI := tm.ΛFin; inferInstance)) :=
+  letI := tm.ΛFin
+  letI := Classical.propDecidable
+  Circuit.ofFn fun i =>
+    Gate.const (decide ((Fintype.equivFin (Option tm.Λ)).symm i = some tm.main))
+
+/-- Initial state-variable one-hot circuit: `tm.initialState` is `true`, all others are `false`. -/
+noncomputable def initVarCircuit (tm : FinTM2) (n : ℕ) :
+    Circuit n (@Fintype.card tm.σ (letI := tm.σFin; inferInstance)) :=
+  letI := tm.σFin
+  letI := Classical.propDecidable
+  Circuit.ofFn fun i =>
+    Gate.const (decide ((Fintype.equivFin tm.σ).symm i = tm.initialState))
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
