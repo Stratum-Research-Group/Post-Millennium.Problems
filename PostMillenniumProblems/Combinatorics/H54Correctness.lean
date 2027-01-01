@@ -705,8 +705,8 @@ theorem inducedPartition_path_union_spokes (mask : Fin 8) (s t : ℕ) (hs : s �
       (((Finset.Ico s t).attach.map
         ⟨fun ⟨i, hi⟩ => pathEdge i (by have := (Finset.mem_Ico.mp hi).2; omega),
          fun ⟨i, hi⟩ ⟨j, hj⟩ h => by
-           have hi' := (Finset.mem_Ico.mp hi).2
-           have hj' := (Finset.mem_Ico.mp hj).2
+           have _hi' := (Finset.mem_Ico.mp hi).2
+           have _hj' := (Finset.mem_Ico.mp hj).2
            simp only [pathEdge, Sym2.eq_iff, Fin.ext_iff] at h
            rcases h with ⟨h1, _⟩ | ⟨h1, h2⟩
            · exact Subtype.ext h1
@@ -834,5 +834,102 @@ theorem inducedPartition_path_union_spokes (mask : Fin 8) (s t : ℕ) (hs : s �
       have : t = 50 := by omega
       subst this
       exact SimpleGraph.Reachable.refl _
+
+/-- Path edges `{i, i + 1}` for `s ≤ i < t` (with `t < 51`). -/
+def pathEdgesIco (s t : ℕ) (ht : t < 51) : Finset (Sym2 (Fin 54)) :=
+  (Finset.Ico s t).attach.map
+    ⟨fun ⟨i, hi⟩ => pathEdge i (by have := (Finset.mem_Ico.mp hi).2; omega),
+     fun ⟨i, hi⟩ ⟨j, hj⟩ h => by
+       have _hi' := (Finset.mem_Ico.mp hi).2
+       have _hj' := (Finset.mem_Ico.mp hj).2
+       simp only [pathEdge, Sym2.eq_iff, Fin.ext_iff] at h
+       rcases h with ⟨h1, _⟩ | ⟨h1, h2⟩
+       · exact Subtype.ext h1
+       · omega⟩
+
+/-- For `t < 51`, `prefixEdges t` decomposes at `s = 0` into `pathEdgesIco 0 t ht` and the
+three spoke sets `h54SpokeEdges h 0 t` (`h = 0, 1, 2`). -/
+theorem prefixEdges_split_zero (t : ℕ) (ht : t < 51) :
+    prefixEdges t = pathEdgesIco 0 t ht ∪
+      h54SpokeEdges 0 0 t ∪ h54SpokeEdges 1 0 t ∪ h54SpokeEdges 2 0 t := by
+  ext e
+  induction e using Sym2.ind with | _ u v =>
+  simp only [prefixEdges, Finset.mem_filter, Finset.mem_union, pathEdgesIco, Finset.mem_map,
+    Finset.mem_attach, true_and, Subtype.exists, Finset.mem_Ico, h54SpokeEdges]
+  constructor
+  · rintro ⟨he, hsub⟩
+    have hadj := SimpleGraph.mem_edgeFinset.mp he
+    simp only [H54, h54Adj, Bool.or_eq_true, Bool.and_eq_true,
+      decide_eq_true_eq, beq_iff_eq] at hadj
+    have hu : u.1 ≤ t ∨ 51 ≤ u.1 := hsub u (Sym2.mem_mk_left u v)
+    have hv : v.1 ≤ t ∨ 51 ≤ v.1 := hsub v (Sym2.mem_mk_right u v)
+    rcases hadj with ((⟨h1, h2⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩) | ⟨h1, h2⟩
+    · left; left; left
+      have h1' : u.1 < 50 := h1
+      have h2' : v.1 = u.1 + 1 := h2
+      refine ⟨u.1, ⟨Nat.zero_le _, by omega⟩, ?_⟩
+      simp [Function.Embedding.coeFn_mk, pathEdge, Fin.ext_iff]; omega
+    · left; left; left
+      have h1' : v.1 < 50 := h1
+      have h2' : u.1 = v.1 + 1 := h2
+      refine ⟨v.1, ⟨Nat.zero_le _, by omega⟩, ?_⟩
+      simp [Function.Embedding.coeFn_mk, pathEdge, Fin.ext_iff]; omega
+    · rcases h2 with (⟨h2, _hA⟩ | ⟨h2, _hB⟩) | ⟨h2, _hC⟩
+      · left; left; right
+        have h1' : u.1 < 51 := h1
+        have h2' : v.1 = 51 := h2
+        rcases hu with hu | hu; swap; omega
+        refine ⟨he, ⟨u.1, h1'⟩, Nat.zero_le _, hu, ?_⟩
+        simp [Fin.ext_iff, h2']
+      · left; right
+        have h1' : u.1 < 51 := h1
+        have h2' : v.1 = 52 := h2
+        rcases hu with hu | hu; swap; omega
+        refine ⟨he, ⟨u.1, h1'⟩, Nat.zero_le _, hu, ?_⟩
+        simp [Fin.ext_iff, h2']
+      · right
+        have h1' : u.1 < 51 := h1
+        have h2' : v.1 = 53 := h2
+        rcases hu with hu | hu; swap; omega
+        refine ⟨he, ⟨u.1, h1'⟩, Nat.zero_le _, hu, ?_⟩
+        simp [Fin.ext_iff, h2']
+    · rcases h2 with (⟨h2, _hA⟩ | ⟨h2, _hB⟩) | ⟨h2, _hC⟩
+      · left; left; right
+        have h1' : v.1 < 51 := h1
+        have h2' : u.1 = 51 := h2
+        rcases hv with hv | hv; swap; omega
+        refine ⟨he, ⟨v.1, h1'⟩, Nat.zero_le _, hv, ?_⟩
+        simp [Fin.ext_iff, h2']
+      · left; right
+        have h1' : v.1 < 51 := h1
+        have h2' : u.1 = 52 := h2
+        rcases hv with hv | hv; swap; omega
+        refine ⟨he, ⟨v.1, h1'⟩, Nat.zero_le _, hv, ?_⟩
+        simp [Fin.ext_iff, h2']
+      · right
+        have h1' : v.1 < 51 := h1
+        have h2' : u.1 = 53 := h2
+        rcases hv with hv | hv; swap; omega
+        refine ⟨he, ⟨v.1, h1'⟩, Nat.zero_le _, hv, ?_⟩
+        simp [Fin.ext_iff, h2']
+  · rintro (((⟨i, hi, heq⟩ | ⟨hmem, k, hk1, hk2, heq⟩) | ⟨hmem, k, hk1, hk2, heq⟩) | ⟨hmem, k, hk1, hk2, heq⟩)
+    · simp only [Function.Embedding.coeFn_mk, pathEdge, Sym2.eq_iff, Fin.ext_iff] at heq
+      refine ⟨SimpleGraph.mem_edgeFinset.mpr ?_, ?_⟩
+      · rcases heq with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> simp [H54, h54Adj] <;> omega
+      · intro x hx
+        simp only [Sym2.mem_iff] at hx
+        rcases heq with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> rcases hx with rfl | rfl <;> left <;> omega
+    · refine ⟨hmem, ?_⟩
+      simp only [Sym2.eq_iff, Fin.ext_iff] at heq
+      intro x hx; simp only [Sym2.mem_iff] at hx
+      rcases heq with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> rcases hx with rfl | rfl <;> [left; right; right; left] <;> omega
+    · refine ⟨hmem, ?_⟩
+      simp only [Sym2.eq_iff, Fin.ext_iff] at heq
+      intro x hx; simp only [Sym2.mem_iff] at hx
+      rcases heq with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> rcases hx with rfl | rfl <;> [left; right; right; left] <;> omega
+    · refine ⟨hmem, ?_⟩
+      simp only [Sym2.eq_iff, Fin.ext_iff] at heq
+      intro x hx; simp only [Sym2.mem_iff] at hx
+      rcases heq with ⟨hu, hv⟩ | ⟨hu, hv⟩ <;> rcases hx with rfl | rfl <;> [left; right; right; left] <;> omega
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
