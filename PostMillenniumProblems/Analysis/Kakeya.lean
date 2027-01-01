@@ -61,4 +61,43 @@ theorem kakeya_conjecture_one : KakeyaConjecture 1 := by
     · intro i _; constructor <;> norm_num
   simpa using Real.dimH_of_nonempty_interior hne
 
+/-- Every Kakeya set in `ℝ^n` has Hausdorff dimension at most `n`. -/
+theorem dimH_kakeya_le (n : ℕ) (K : Set (Fin n → ℝ)) (hK : IsKakeyaSet n K) :
+    dimH K ≤ n := by
+  obtain ⟨R, hR⟩ := hK.1.isBounded.subset_ball 0
+  have hR' : ∃ r : ℝ, 0 < r ∧ K ⊆ Metric.ball (0 : Fin n → ℝ) r :=
+    ⟨max R 1, by positivity, hR.trans (Metric.ball_subset_ball (le_max_left R 1))⟩
+  obtain ⟨r, hr, hsub⟩ := hR'
+  calc dimH K ≤ dimH (Metric.ball (0 : Fin n → ℝ) r) := dimH_mono hsub
+    _ = n := Real.dimH_ball_pi_fin (0 : Fin n → ℝ) hr
+
+/-- Every Kakeya set in `ℝ^n` (`n ≥ 1`) has Hausdorff dimension at least `1`. -/
+theorem one_le_dimH_kakeya (n : ℕ) (hn : 1 ≤ n) (K : Set (Fin n → ℝ)) (hK : IsKakeyaSet n K) :
+    1 ≤ dimH K := by
+  let i₀ : Fin n := ⟨0, hn⟩
+  let v : Fin n → ℝ := Pi.single i₀ 1
+  have hv : ∑ i : Fin n, v i ^ 2 = 1 := by
+    simp [v, Pi.single_apply]
+  obtain ⟨x, hx⟩ := hK.2 v hv
+  let proj : (Fin n → ℝ) → ℝ := fun y => y i₀
+  have hLip : LipschitzWith 1 proj := by
+    intro y z
+    simp only [ENNReal.coe_one, one_mul, edist_dist]
+    exact ENNReal.ofReal_le_ofReal (norm_le_pi_norm (y - z) i₀)
+  have h_sub : Set.Ioo (x i₀) (x i₀ + 1) ⊆ proj '' K := by
+    intro y hy
+    refine ⟨fun i => x i + (y - x i₀) * v i, hx (y - x i₀) (by linarith [hy.1]) (by linarith [hy.2]), ?_⟩
+    simp [proj, v]
+  have h_int : (interior (proj '' K)).Nonempty :=
+    ⟨x i₀ + 1 / 2, mem_interior.mpr ⟨Set.Ioo (x i₀) (x i₀ + 1), h_sub, isOpen_Ioo, by constructor <;> linarith⟩⟩
+  have h1 : (1 : ℝ≥0∞) ≤ dimH (proj '' K) := by
+    have hdim := Real.dimH_of_nonempty_interior h_int
+    simpa using hdim.ge
+  exact h1.trans (hLip.dimH_image_le K)
+
+/-- For `n ≥ 1`, any Kakeya set in `ℝ^n` satisfies `1 ≤ dimH K ≤ n`. -/
+theorem kakeya_dimH_bounds (n : ℕ) (hn : 1 ≤ n) (K : Set (Fin n → ℝ)) (hK : IsKakeyaSet n K) :
+    1 ≤ dimH K ∧ dimH K ≤ n :=
+  ⟨one_le_dimH_kakeya n hn K hK, dimH_kakeya_le n K hK⟩
+
 end PostMillenniumProblems.Analysis
