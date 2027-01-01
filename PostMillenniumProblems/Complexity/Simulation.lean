@@ -425,6 +425,47 @@ noncomputable def initStackCircuit (tm : FinTM2) [∀ k, Fintype (tm.Γ k)]
         (W' + 1) * Fintype.card (Option (tm.Γ k)) := by ring
     hmul ▸ rest.append cell
 
+/-- Prefix sum of stack wire counts over `Fin (Fintype.card tm.K)`. -/
+noncomputable def stackPrefixSum (tm : FinTM2) [∀ k, Fintype (tm.Γ k)] (W : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | m + 1 =>
+    letI := tm.kFin
+    stackPrefixSum tm W m +
+      if hm : m < Fintype.card tm.K then
+        W * Fintype.card (Option (tm.Γ ((Fintype.equivFin tm.K).symm ⟨m, hm⟩)))
+      else 0
+
+/-- Initial circuit for the first `m` stacks. -/
+noncomputable def initStacksPrefix (tm : FinTM2) [∀ k, Fintype (tm.Γ k)]
+    (inputAlpha : tm.Γ tm.k₀ ≃ Bool) (n W : ℕ) :
+    (m : ℕ) → Circuit n (stackPrefixSum tm W m)
+  | 0 => .nil
+  | m + 1 =>
+    letI := tm.kFin
+    let rest := initStacksPrefix tm inputAlpha n W m
+    if hm : m < Fintype.card tm.K then
+      let k := (Fintype.equivFin tm.K).symm ⟨m, hm⟩
+      let stkC := initStackCircuit tm inputAlpha n W k
+      have h : stackPrefixSum tm W m + W * Fintype.card (Option (tm.Γ k)) =
+          stackPrefixSum tm W (m + 1) := by
+        simp [stackPrefixSum, hm, k]
+      h ▸ rest.append stkC
+    else
+      have h : stackPrefixSum tm W m = stackPrefixSum tm W (m + 1) := by
+        simp [stackPrefixSum, hm]
+      h ▸ rest
+
+/-- Complete initial configuration circuit of size `cfgBitCount tm W` (up to `Finset.sum`
+vs `stackPrefixSum` equality). -/
+noncomputable def initLayerCircuit (tm : FinTM2) [∀ k, Fintype (tm.Γ k)]
+    (inputAlpha : tm.Γ tm.k₀ ≃ Bool) (n W : ℕ) :
+    Circuit n (@Fintype.card (Option tm.Λ) (letI := tm.ΛFin; inferInstance) +
+      (@Fintype.card tm.σ (letI := tm.σFin; inferInstance) +
+        stackPrefixSum tm W (letI := tm.kFin; Fintype.card tm.K))) :=
+  letI := tm.kFin
+  (initLabelCircuit tm n).append
+    ((initVarCircuit tm n).append (initStacksPrefix tm inputAlpha n W (Fintype.card tm.K)))
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
