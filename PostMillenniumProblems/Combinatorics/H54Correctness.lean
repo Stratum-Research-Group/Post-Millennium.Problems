@@ -1613,16 +1613,16 @@ theorem inducedPartition_union_of_split {s t : ℕ} (hs : 1 ≤ s) (hst : s ≤ 
           have hmem : a.1 ∈ Finset.Ico s t := a.2
           simp only [Finset.mem_Ico] at hmem
           rcases (by simpa [pathEdge] using hu : u = ⟨a.1, by omega⟩ ∨ u = ⟨a.1 + 1, by omega⟩) with h1 | h2 <;>
-            [rw [h1]; rw [h2]] <;> simp <;> omega
+            [rw [h1]; rw [h2]] <;> (simp; try omega) <;> omega
         · rw [heq] at hu
           rcases (by simpa using hu : u = ⟨k.1, by omega⟩ ∨ u = ⟨51, by omega⟩) with h1 | h2 <;>
-            [rw [h1]; rw [h2]] <;> simp <;> omega
+            [rw [h1]; rw [h2]] <;> (simp; try omega)
         · rw [heq] at hu
           rcases (by simpa using hu : u = ⟨k.1, by omega⟩ ∨ u = ⟨52, by omega⟩) with h1 | h2 <;>
-            [rw [h1]; rw [h2]] <;> simp <;> omega
+            [rw [h1]; rw [h2]] <;> (simp; try omega)
         · rw [heq] at hu
           rcases (by simpa using hu : u = ⟨k.1, by omega⟩ ∨ u = ⟨53, by omega⟩) with h1 | h2 <;>
-            [rw [h1]; rw [h2]] <;> simp <;> omega
+            [rw [h1]; rw [h2]] <;> (simp; try omega)
       have hwalk : ∀ {a b : Fin 54} (hb : b = terminalIdx j) (w : G.Walk a b),
           (∃ k : Fin 5, Relation.EqvGen R k j ∧ G1.Reachable a (terminalIdx k)) ∨
           (∃ k : Fin 5, Relation.EqvGen R k j ∧ G2.Reachable a (terminalIdx k)) := by
@@ -2028,7 +2028,7 @@ private lemma mathD_fiber_zero (t : ℕ) (ht : t < 51) (π : RGS) (mask : ℕ) (
 set_option maxHeartbeats 400000 in
 set_option maxHeartbeats 1600000 in
 private lemma mathD_fiber_succ (t : ℕ) (ht : t < 51) (π : RGS) (s : ℕ) (hs : 1 ≤ s) (hst : s ≤ t)
-    (mask : ℕ) (hm : mask < 8) (ρ : RGS) (hρ : ρ ∈ allPartitions) :
+    (mask : ℕ) (hm : mask < 8) (ρ : RGS) (_hρ : ρ ∈ allPartitions) :
     ((prefixEdges t).powerset.filter (fun S =>
       inducedPartition S == π ∧ lastComponentStart S t ht = s ∧
       maskOfSpokes S s t = mask ∧ inducedPartition (S ∩ prefixEdges (s - 1)) == ρ)).card =
@@ -2959,19 +2959,19 @@ private lemma glueMerge_sound (R : Fin 7 → Fin 7 → Prop)
     · exact hR_trans (hb_eq x hx2) (hR_trans (hR_symm hij) (hR_symm (ha_eq y hy1)))
     · exact hR_trans (hb_eq x hx2) (hR_symm (hb_eq y hy2))
   · exfalso
-    rw [if_pos (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
-        if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
+    rw [ite_eq_left (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
+        ite_eq_right (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
     rcases min_choice (lbl[i0.val]?.getD 0) (lbl[j0.val]?.getD 0) with hm | hm <;> rw [hm] at hxy
     · exact hya (Or.inl (by simpa [a, List.getD_eq_getElem?_getD] using hxy.symm))
     · exact hya (Or.inr (by simpa [b, List.getD_eq_getElem?_getD] using hxy.symm))
   · exfalso
-    rw [if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
-        if_pos (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
+    rw [ite_eq_right (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
+        ite_eq_left (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
     rcases min_choice (lbl[i0.val]?.getD 0) (lbl[j0.val]?.getD 0) with hm | hm <;> rw [hm] at hxy
     · exact hxa (Or.inl (by simpa [a, List.getD_eq_getElem?_getD] using hxy))
     · exact hxa (Or.inr (by simpa [b, List.getD_eq_getElem?_getD] using hxy))
-  · rw [if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
-        if_neg (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
+  · rw [ite_eq_right (by simpa [a, b, List.getD_eq_getElem?_getD] using hxa),
+        ite_eq_right (by simpa [a, b, List.getD_eq_getElem?_getD] using hya)] at hxy
     exact hsound x y (by simp [List.getD_eq_getElem?_getD,
       List.getElem?_eq_getElem (by omega : x.val < lbl.length),
       List.getElem?_eq_getElem (by omega : y.val < lbl.length), hxy])
@@ -3035,7 +3035,7 @@ private lemma gluePairStep_length (p1 p2 : RGS) (i j : ℕ) (lbl : List ℕ) :
   have h1 : (if p1.getD i 0 == p1.getD j 0 then
       if lbl.getD i 0 != lbl.getD j 0 then glueMerge (lbl.getD i 0) (lbl.getD j 0) lbl else lbl
     else lbl).length = lbl.length := by split_ifs <;> simp [glueMerge_length]
-  split_ifs <;> simp [glueMerge_length, h1]
+  split_ifs <;> simp [glueMerge_length]
 
 private lemma glueStep_length (p1 p2 : RGS) (lbl : List ℕ) :
     (glueStep p1 p2 lbl).length = lbl.length := by
@@ -3922,8 +3922,8 @@ private lemma connProbFixedPosts_aux (G : SimpleGraph (Fin 54)) [DecidableRel G.
     rw [mul_assoc, hw S]
     congr 1
     by_cases hPS : P S
-    · rw [if_pos hPS, if_pos ((hP S).mpr hPS)]
-    · rw [if_neg hPS, if_neg (mt (hP S).mp hPS)]
+    · rw [ite_eq_left hPS, ite_eq_left ((hP S).mpr hPS)]
+    · rw [ite_eq_right hPS, ite_eq_right (mt (hP S).mp hPS)]
   refine Eq.trans ?_ (hterm.trans ?_)
   · convert rfl
   · rw [← Finset.sum_mul, Nat.cast_sum]
