@@ -94,4 +94,52 @@ theorem lowerMinkowskiDim_ge_two_of_log_bound (K : Set (Fin 2 → ℝ))
       linarith [le_max_left (2 - (ε : ℝ)) 0]
     exact hd_ge.trans (add_le_add (h_lt d hd_lt) le_rfl)
 
+/-- Every subset of `ℝ^2` has lower Minkowski dimension at most `2`. -/
+theorem lowerMinkowskiDim_le_two (K : Set (Fin 2 → ℝ)) :
+    lowerMinkowskiDim 2 K ≤ 2 := by
+  refine iSup_le fun R => iSup₂_le fun d ⟨c, hc_pos, hc_ev⟩ => ?_
+  by_contra hd_gt
+  have hd2 : (2 : ℝ) < d := by
+    rw [not_le] at hd_gt
+    exact_mod_cast hd_gt
+  have h_neg : (2 : ℝ) - d < 0 := sub_neg.mpr hd2
+  let V : ℝ≥0∞ := volume (Metric.ball (0 : Fin 2 → ℝ) (R + 1))
+  have hV_lt_top : V < ⊤ := MeasureTheory.measure_ball_lt_top
+  have h_vol_le : ∀ᶠ δ in 𝓝[>] (0 : ℝ),
+      ENNReal.ofReal (c * δ ^ ((2 : ℝ) - d)) ≤ V := by
+    filter_upwards [hc_ev, Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with δ hδ_vol hδ_Ioo
+    refine hδ_vol.trans (measure_mono ?_)
+    intro x hx
+    rw [Metric.mem_thickening_iff] at hx
+    obtain ⟨y, hy, hxy⟩ := hx
+    have hy2 : dist y 0 < R := Metric.mem_ball.mp hy.2
+    rw [Metric.mem_ball]
+    calc dist x 0 ≤ dist x y + dist y 0 := dist_triangle x y 0
+      _ < δ + R := add_lt_add hxy hy2
+      _ < R + 1 := by linarith [hδ_Ioo.2]
+  have h_tendsto : Tendsto (fun δ : ℝ => c * δ ^ ((2 : ℝ) - d)) (𝓝[>] 0) atTop := by
+    have h_rpow : Tendsto (fun δ : ℝ => δ ^ ((2 : ℝ) - d)) (𝓝[>] 0) atTop := by
+      have h1 : Tendsto (fun δ : ℝ => (δ⁻¹) ^ ((d : ℝ) - 2)) (𝓝[>] 0) atTop :=
+        (tendsto_rpow_atTop (sub_pos.mpr hd2)).comp tendsto_inv_nhdsGT_zero
+      refine h1.congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with δ (hδ : 0 < δ)
+      rw [Real.inv_rpow hδ.le, ← Real.rpow_neg hδ.le, neg_sub]
+    exact Tendsto.const_mul_atTop hc_pos h_rpow
+  have h_ev_gt : ∀ᶠ δ in 𝓝[>] (0 : ℝ), V.toReal + 1 ≤ c * δ ^ ((2 : ℝ) - d) :=
+    h_tendsto.eventually_ge_atTop (V.toReal + 1)
+  obtain ⟨δ, hδ_le, hδ_gt⟩ := (h_vol_le.and h_ev_gt).exists
+  have h_le_real : c * δ ^ ((2 : ℝ) - d) ≤ V.toReal :=
+    ENNReal.ofReal_le_iff_le_toReal hV_lt_top.ne |>.mp hδ_le
+  linarith
+
+/-- If a bounded set `K ⊆ ℝ^2` satisfies the logarithmic thickening bound
+`volume (Metric.thickening δ K) ≥ c / log (1 / δ)` as `δ → 0⁺`, then
+`lowerMinkowskiDim 2 K = 2`. -/
+theorem lowerMinkowskiDim_eq_two_of_log_bound (K : Set (Fin 2 → ℝ))
+    (hK_bdd : Bornology.IsBounded K)
+    (hlog : ∃ c > (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
+      ENNReal.ofReal (c / Real.log (1 / δ)) ≤ volume (Metric.thickening δ K)) :
+    lowerMinkowskiDim 2 K = 2 :=
+  le_antisymm (lowerMinkowskiDim_le_two K) (lowerMinkowskiDim_ge_two_of_log_bound K hK_bdd hlog)
+
 end PostMillenniumProblems.Analysis
