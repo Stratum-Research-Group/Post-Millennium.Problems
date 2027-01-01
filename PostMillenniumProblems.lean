@@ -24,4 +24,5 @@ import PostMillenniumProblems.Combinatorics.BunkbedConjecture
 import PostMillenniumProblems.Analysis.Kakeya
 import PostMillenniumProblems.Analysis.MinkowskiKakeya
 import PostMillenniumProblems.Analysis.CordobaTube
+import PostMillenniumProblems.Analysis.HausdorffCover
 import PostMillenniumProblems.Geometry.InscribedSquare
