@@ -24,9 +24,13 @@ namespace PostMillenniumProblems.Analysis
 
 open MeasureTheory
 
+/-- The segment of length `ℓ` from `x` in direction `v`: `{x + t • v | 0 ≤ t ≤ ℓ}`. -/
+def segLen (ℓ : ℝ) (x v : Fin 2 → ℝ) : Set (Fin 2 → ℝ) :=
+  {y | ∃ t : ℝ, 0 ≤ t ∧ t ≤ ℓ ∧ y = x + t • v}
+
 /-- The unit segment from `x` in direction `v`: `{x + t • v | 0 ≤ t ≤ 1}`. -/
 def seg (x v : Fin 2 → ℝ) : Set (Fin 2 → ℝ) :=
-  {y | ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1 ∧ y = x + t • v}
+  segLen 1 x v
 
 /-- Two-dimensional determinant of `u, v : Fin 2 → ℝ`. -/
 def det2 (u v : Fin 2 → ℝ) : ℝ :=
@@ -116,19 +120,19 @@ lemma volume_two_slab_Ioo_eq (n n' : Fin 2 → ℝ) (hdet : det2 n n' ≠ 0) (a 
   rw [abs_inv]
   ring
 
-lemma volume_thickening_seg_ge (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
-    (δ : ℝ) (hδ : 0 < δ) :
-    ENNReal.ofReal (2 * δ) ≤ volume (Metric.thickening δ (seg x v)) := by
+lemma volume_thickening_segLen_ge (ℓ : ℝ) (hℓ : 0 < ℓ) (x v : Fin 2 → ℝ)
+    (hv : v 0 ^ 2 + v 1 ^ 2 = 1) (δ : ℝ) (hδ : 0 < δ) :
+    ENNReal.ofReal (2 * δ * ℓ) ≤ volume (Metric.thickening δ (segLen ℓ x v)) := by
   let R : Set (Fin 2 → ℝ) :=
-    {y | |dot2 (y - x) v - 1 / 2| < 1 / 2 ∧ |dot2 (y - x) (rot90 v) - 0| < δ}
-  have hR_sub : R ⊆ Metric.thickening δ (seg x v) := by
+    {y | |dot2 (y - x) v - ℓ / 2| < ℓ / 2 ∧ |dot2 (y - x) (rot90 v) - 0| < δ}
+  have hR_sub : R ⊆ Metric.thickening δ (segLen ℓ x v) := by
     intro y hy
     rcases hy with ⟨ht, hs⟩
     rw [Metric.mem_thickening_iff]
     set t := dot2 (y - x) v
     set s := dot2 (y - x) (rot90 v)
     have ht0 : 0 < t := by linarith [abs_sub_lt_iff.mp ht]
-    have ht1 : t < 1 := by linarith [abs_sub_lt_iff.mp ht]
+    have ht1 : t < ℓ := by linarith [abs_sub_lt_iff.mp ht]
     refine ⟨x + t • v, ⟨t, ht0.le, ht1.le, rfl⟩, ?_⟩
     rw [dist_pi_lt_iff hδ]
     have h_decomp : y - (x + t • v) = s • rot90 v := by
@@ -147,18 +151,23 @@ lemma volume_thickening_seg_ge (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1
       nlinarith [abs_nonneg s, abs_nonneg (v 1)]
     · simp [rot90, abs_mul]
       nlinarith [abs_nonneg s, abs_nonneg (v 0)]
-  have hR_vol : volume R = ENNReal.ofReal (2 * δ) := by
+  have hR_vol : volume R = ENNReal.ofReal (2 * δ * ℓ) := by
     have h_trans : R = (fun y => y + (-x)) ⁻¹'
-        {y : Fin 2 → ℝ | |dot2 y v - 1 / 2| < 1 / 2 ∧ |dot2 y (rot90 v) - 0| < δ} := by
+        {y : Fin 2 → ℝ | |dot2 y v - ℓ / 2| < ℓ / 2 ∧ |dot2 y (rot90 v) - 0| < δ} := by
       ext y; simp [R, sub_eq_add_neg]
     rw [h_trans, measure_preimage_add_right]
     have hdet : det2 v (rot90 v) = 1 := by
       simp [det2, rot90]; linear_combination hv
-    rw [volume_two_slab_Ioo_eq v (rot90 v) (by rw [hdet]; exact one_ne_zero) (1 / 2) 0 (1 / 2) δ
-      (by norm_num) hδ, hdet, abs_one, div_one]
+    rw [volume_two_slab_Ioo_eq v (rot90 v) (by rw [hdet]; exact one_ne_zero) (ℓ / 2) 0 (ℓ / 2) δ
+      (by linarith) hδ, hdet, abs_one, div_one]
     congr 1; ring
   rw [← hR_vol]
   exact measure_mono hR_sub
+
+lemma volume_thickening_seg_ge (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
+    (δ : ℝ) (hδ : 0 < δ) :
+    ENNReal.ofReal (2 * δ) ≤ volume (Metric.thickening δ (seg x v)) := by
+  simpa [seg] using volume_thickening_segLen_ge 1 one_pos x v hv δ hδ
 
 lemma volume_two_slab_Icc_eq (n n' : Fin 2 → ℝ) (hdet : det2 n n' ≠ 0) (a b r1 r2 : ℝ)
     (hr1 : 0 < r1) (_hr2 : 0 < r2) :
@@ -197,13 +206,13 @@ lemma volume_two_slab_Icc_eq (n n' : Fin 2 → ℝ) (hdet : det2 n n' ≠ 0) (a 
   rw [abs_inv]
   ring
 
-lemma volume_thickening_seg_le (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
-    (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) :
-    volume (Metric.thickening δ (seg x v)) ≤ ENNReal.ofReal (6 * δ) := by
+lemma volume_thickening_segLen_le (ℓ : ℝ) (_hℓ : 0 < ℓ) (x v : Fin 2 → ℝ)
+    (hv : v 0 ^ 2 + v 1 ^ 2 = 1) (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < ℓ / 4) :
+    volume (Metric.thickening δ (segLen ℓ x v)) ≤ ENNReal.ofReal (6 * δ * ℓ) := by
   let R : Set (Fin 2 → ℝ) :=
-    {y | |dot2 (y - x) v - 1 / 2| ≤ 1 / 2 + 3 / 2 * δ ∧
+    {y | |dot2 (y - x) v - ℓ / 2| ≤ ℓ / 2 + 3 / 2 * δ ∧
          |dot2 (y - x) (rot90 v) - 0| ≤ 3 / 2 * δ}
-  have hsub : Metric.thickening δ (seg x v) ⊆ R := by
+  have hsub : Metric.thickening δ (segLen ℓ x v) ⊆ R := by
     intro y hy
     rw [Metric.mem_thickening_iff] at hy
     rcases hy with ⟨p, ⟨t, ht0, ht1, rfl⟩, hdist⟩
@@ -238,32 +247,37 @@ lemma volume_thickening_seg_le (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1
       simp [dot2, rot90]; ring
     refine ⟨?_, ?_⟩
     · rw [h_v_id]
-      calc |t + dot2 (y - (x + t • v)) v - 1 / 2|
-          = |(t - 1 / 2) + dot2 (y - (x + t • v)) v| := by ring_nf
-        _ ≤ |t - 1 / 2| + |dot2 (y - (x + t • v)) v| := abs_add_le _ _
-        _ ≤ 1 / 2 + 3 / 2 * δ := by
+      calc |t + dot2 (y - (x + t • v)) v - ℓ / 2|
+          = |(t - ℓ / 2) + dot2 (y - (x + t • v)) v| := by ring_nf
+        _ ≤ |t - ℓ / 2| + |dot2 (y - (x + t • v)) v| := abs_add_le _ _
+        _ ≤ ℓ / 2 + 3 / 2 * δ := by
             gcongr
             rw [abs_le]; constructor <;> linarith
     · rw [h_rot_id, sub_zero]
       exact hrot_dot
-  have hR_vol : volume R = ENNReal.ofReal ((1 + 3 * δ) * (3 * δ)) := by
+  have hR_vol : volume R = ENNReal.ofReal ((ℓ + 3 * δ) * (3 * δ)) := by
     have h_trans : R = (fun y => y + (-x)) ⁻¹'
-        {y : Fin 2 → ℝ | |dot2 y v - 1 / 2| ≤ 1 / 2 + 3 / 2 * δ ∧
+        {y : Fin 2 → ℝ | |dot2 y v - ℓ / 2| ≤ ℓ / 2 + 3 / 2 * δ ∧
           |dot2 y (rot90 v) - 0| ≤ 3 / 2 * δ} := by
       ext y; simp [R, sub_eq_add_neg]
     rw [h_trans, measure_preimage_add_right]
     have hdet : det2 v (rot90 v) = 1 := by
       simp [det2, rot90]; linear_combination hv
     rw [volume_two_slab_Icc_eq v (rot90 v) (by rw [hdet]; exact one_ne_zero)
-      (1 / 2) 0 (1 / 2 + 3 / 2 * δ) (3 / 2 * δ) (by linarith) (by linarith),
+      (ℓ / 2) 0 (ℓ / 2 + 3 / 2 * δ) (3 / 2 * δ) (by linarith) (by linarith),
       hdet, abs_one, div_one]
     congr 1; ring
-  calc volume (Metric.thickening δ (seg x v))
+  calc volume (Metric.thickening δ (segLen ℓ x v))
       ≤ volume R := measure_mono hsub
-    _ = ENNReal.ofReal ((1 + 3 * δ) * (3 * δ)) := hR_vol
-    _ ≤ ENNReal.ofReal (6 * δ) := by
+    _ = ENNReal.ofReal ((ℓ + 3 * δ) * (3 * δ)) := hR_vol
+    _ ≤ ENNReal.ofReal (6 * δ * ℓ) := by
         apply ENNReal.ofReal_le_ofReal
         nlinarith
+
+lemma volume_thickening_seg_le (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
+    (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) :
+    volume (Metric.thickening δ (seg x v)) ≤ ENNReal.ofReal (6 * δ) := by
+  simpa [seg] using volume_thickening_segLen_le 1 one_pos x v hv δ hδ0 (by linarith)
 
 /-! ### Step 4: $L^2$ expansion of a finite sum of tube indicators -/
 
@@ -310,18 +324,19 @@ lemma integral_sq_sum_indicators {ι : Type*} [Fintype ι] (T : ι → Set (Fin 
 
 /-! ### Step 6: Analytic $L^2$ tube bound from angular-sum hypothesis -/
 
-lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4)
+lemma l2_tube_bound_len_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ℓ δ : ℝ) (hℓ : 0 < ℓ) (hδ0 : 0 < δ) (hδ1 : δ < ℓ / 4) (hδ2 : δ ≤ 8 * Real.pi)
     (v x : ι → Fin 2 → ℝ) (hv : ∀ i, v i 0 ^ 2 + v i 1 ^ 2 = 1)
     (hdet : ∀ i j, i ≠ j → det2 (v i) (v j) ≠ 0)
     (h_ang : ∀ i, ∑ j ∈ Finset.univ.erase i, (|det2 (v i) (v j)|)⁻¹ ≤
       (32 / δ) * Real.log (8 * Real.pi / δ)) :
-    let T := fun i => Metric.thickening δ (seg (x i) (v i))
+    let T := fun i => Metric.thickening δ (segLen ℓ (x i) (v i))
     ∫ y, (∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y) ^ 2 ≤
-      (1 + 144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
+      (1 + 144 / ℓ * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
   intro T
   have hT_meas : ∀ i, MeasurableSet (T i) := fun i => Metric.isOpen_thickening.measurableSet
-  have hT_le : ∀ i, volume (T i) ≤ ENNReal.ofReal (6 * δ) :=
-    fun i => volume_thickening_seg_le (x i) (v i) (hv i) δ hδ0 hδ1
+  have hT_le : ∀ i, volume (T i) ≤ ENNReal.ofReal (6 * δ * ℓ) :=
+    fun i => volume_thickening_segLen_le ℓ hℓ (x i) (v i) (hv i) δ hδ0 hδ1
   have hT_fin : ∀ i, volume (T i) ≠ ⊤ :=
     fun i => ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hT_le i)
   rw [integral_sq_sum_indicators T hT_meas hT_fin]
@@ -390,13 +405,13 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
       _ ≤ 9 * δ ^ 2 * ((32 / δ) * Real.log (8 * Real.pi / δ)) := by
           gcongr
           exact h_ang i
-  have h_sum_ge : 2 * δ * (Fintype.card ι : ℝ) ≤ ∑ i : ι, (volume (T i)).toReal := by
-    have h_each : ∀ i : ι, 2 * δ ≤ (volume (T i)).toReal := by
+  have h_sum_ge : 2 * δ * ℓ * (Fintype.card ι : ℝ) ≤ ∑ i : ι, (volume (T i)).toReal := by
+    have h_each : ∀ i : ι, 2 * δ * ℓ ≤ (volume (T i)).toReal := by
       intro i
       exact (ENNReal.ofReal_le_iff_le_toReal (hT_fin i)).mp
-        (volume_thickening_seg_ge (x i) (v i) (hv i) δ hδ0)
-    calc 2 * δ * (Fintype.card ι : ℝ)
-        = ∑ _i : ι, (2 * δ) := by simp [mul_comm]
+        (volume_thickening_segLen_ge ℓ hℓ (x i) (v i) (hv i) δ hδ0)
+    calc 2 * δ * ℓ * (Fintype.card ι : ℝ)
+        = ∑ _i : ι, (2 * δ * ℓ) := by simp [mul_comm]
       _ ≤ ∑ i : ι, (volume (T i)).toReal := Finset.sum_le_sum fun i _ => h_each i
   calc ∑ i : ι, ∑ j : ι, (volume (T i ∩ T j)).toReal
       ≤ ∑ i : ι, ((volume (T i)).toReal +
@@ -406,17 +421,28 @@ lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ
           (Fintype.card ι : ℝ) * (9 * δ ^ 2 * ((32 / δ) * Real.log (8 * Real.pi / δ))) := by
         simp [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
     _ = (∑ i : ι, (volume (T i)).toReal) +
-          (144 * Real.log (8 * Real.pi / δ)) * (2 * δ * (Fintype.card ι : ℝ)) := by
+          (144 / ℓ * Real.log (8 * Real.pi / δ)) * (2 * δ * ℓ * (Fintype.card ι : ℝ)) := by
         field_simp; ring
     _ ≤ (∑ i : ι, (volume (T i)).toReal) +
-          (144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
+          (144 / ℓ * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
         gcongr
         have h_log_pos : 0 ≤ Real.log (8 * Real.pi / δ) := by
           apply Real.log_nonneg
           rw [one_le_div hδ0]
-          linarith [Real.two_le_pi]
+          linarith [hδ2]
         positivity
-    _ = (1 + 144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by ring
+    _ = (1 + 144 / ℓ * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by ring
+
+lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4)
+    (v x : ι → Fin 2 → ℝ) (hv : ∀ i, v i 0 ^ 2 + v i 1 ^ 2 = 1)
+    (hdet : ∀ i j, i ≠ j → det2 (v i) (v j) ≠ 0)
+    (h_ang : ∀ i, ∑ j ∈ Finset.univ.erase i, (|det2 (v i) (v j)|)⁻¹ ≤
+      (32 / δ) * Real.log (8 * Real.pi / δ)) :
+    let T := fun i => Metric.thickening δ (seg (x i) (v i))
+    ∫ y, (∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y) ^ 2 ≤
+      (1 + 144 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
+  simpa [seg] using l2_tube_bound_len_of_hypotheses 1 δ one_pos hδ0 (by linarith)
+    (by linarith [Real.two_le_pi]) v x hv hdet h_ang
 
 /-! ### Step 3 & Step 5: Explicit direction grid and harmonic angular sum -/
 
