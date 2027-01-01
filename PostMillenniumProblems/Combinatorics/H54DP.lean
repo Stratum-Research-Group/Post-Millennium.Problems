@@ -10,7 +10,8 @@ import Mathlib.Tactic
 # H54 Transfer-Matrix DP (Algorithm 2, Problem 19)
 
 Encodes the 54-vertex, 130-edge graph `H54` (path `0..50` with 3 hubs `A, B, C`)
-and Algorithm 2's 52-state dynamic program over set partitions of `{A, B, C, u, v}`.
+and Algorithm 2's 52-state dynamic program over set partitions of `{A, B, C, u, v}`,
+specialized to `a = c = 1, b = 2` (`p = 1/2`), using pure `List ℕ` for kernel reduction.
 -/
 
 namespace PostMillenniumProblems.Combinatorics.H54DP
@@ -56,33 +57,35 @@ def normalizeRGS (xs : List ℕ) : RGS :=
   go xs [] 0
 
 /-- All 52 canonical set partitions of `{0, 1, 2, 3, 4}`. -/
-def allPartitions : Array RGS := Id.run do
-  let mut out : Array RGS := #[]
-  for a in [0] do
-    for b in List.range 2 do
-      for c in List.range 3 do
-        for d in List.range 4 do
-          for e in List.range 5 do
-            let xs := [a, b, c, d, e]
-            if normalizeRGS xs == xs then
-              out := out.push xs
-  return out
+def allPartitions : List RGS :=
+  (List.range 2).flatMap fun b =>
+  (List.range 3).flatMap fun c =>
+  (List.range 4).flatMap fun d =>
+  (List.range 5).filterMap fun e =>
+    let xs := [0, b, c, d, e]
+    if normalizeRGS xs == xs then some xs else none
 
-theorem bell5_eq_52 : allPartitions.size = 52 := by decide
+theorem bell5_eq_52 : allPartitions.length = 52 := by decide
+
+/-- Helper: replace `x` at index `idx` in a `List ℕ` by `f x`. -/
+def listAddAt (xs : List ℕ) (idx delta : ℕ) : List ℕ :=
+  match xs, idx with
+  | [], _ => []
+  | x :: rest, 0 => (x + delta) :: rest
+  | x :: rest, k + 1 => x :: listAddAt rest k delta
 
 /-- Join of two partitions on `Fin 5` via 5-step label propagation. -/
-def joinRGS (p1 p2 : RGS) : RGS := Id.run do
-  let mut lbl := #[0, 1, 2, 3, 4]
-  for _ in List.range 5 do
-    for i in List.range 5 do
-      for j in List.range 5 do
-        if (p1[i]! == p1[j]!) || (p2[i]! == p2[j]!) then
-          let li := lbl[i]!
-          let lj := lbl[j]!
+def joinRGS (p1 p2 : RGS) : RGS :=
+  let step (lbl : List ℕ) : List ℕ :=
+    (List.range 5).foldl (fun lbl i =>
+      (List.range 5).foldl (fun lbl j =>
+        if (p1.getD i 0 == p1.getD j 0) || (p2.getD i 0 == p2.getD j 0) then
+          let li := lbl.getD i 0
+          let lj := lbl.getD j 0
           let m := min li lj
-          if li != lj then
-            lbl := lbl.map (fun v => if v == li || v == lj then m else v)
-  return normalizeRGS lbl.toList
+          if li != lj then lbl.map (fun v => if v == li || v == lj then m else v) else lbl
+        else lbl) lbl) lbl
+  normalizeRGS (step (step (step (step (step [0, 1, 2, 3, 4])))))
 
 /-- Single-block partition `B(M, s, t)` where `M : ℕ` is a 3-bit mask for `{A, B, C}`,
 with `u` (`3`) included iff `s == 0` and `v` (`4`) included iff `t == N - 1`. -/
@@ -96,90 +99,93 @@ def blockRGS (mask s t : ℕ) : RGS :=
     | _ => t == N - 1
   normalizeRGS ((List.range 5).map (fun i => if inBlock i then 0 else i + 1))
 
-/-- Precomputed `join` index table: `joinIdx[i][j]` is the index in `allPartitions` of
-`joinRGS allPartitions[i] allPartitions[j]`. -/
-def joinTable : Array (Array ℕ) :=
+/-- Precomputed `join` index table: `joinTable[i][j]` is the index in `allPartitions`. -/
+def joinTable : List (List ℕ) :=
   allPartitions.map fun p1 =>
     allPartitions.map fun p2 =>
       let j := joinRGS p1 p2
       (allPartitions.findIdx? (· == j)).getD 0
 
-/-- Algorithm 2 DP at `a = c = 1, b = 2`: returns `D_{N-1}` as an array of 52 `ℕ`s. -/
-def runAlg2 : Array ℕ := Id.run do
-  let nP := allPartitions.size
-  let mut dp : Array (Array ℕ) := #[]
-  -- D_{-1} is unit mass on the discrete partition [0,1,2,3,4]
+/-- Initial distribution `D_{-1}`: unit mass on `[0, 1, 2, 3, 4]`. -/
+def initDP : List ℕ :=
   let discIdx := (allPartitions.findIdx? (· == [0, 1, 2, 3, 4])).getD 0
-  let mut init : Array ℕ := Array.replicate nP 0
-  init := init.set! discIdx 1
-  for t in List.range N do
-    let mut dt : Array ℕ := Array.replicate nP 0
-    for s in List.range (t + 1) do
-      let prev := if s == 0 then init else dp[s - 1]!
-      for mask in List.range 8 do
-        let mut hubWt := 1
-        for h in List.range 3 do
-          let d := spokeCount h s t
-          if (mask &&& (1 <<< h)) != 0 then
-            hubWt := hubWt * (2 ^ d - 1)
-        let bRGS := blockRGS mask s t
-        let bIdx := (allPartitions.findIdx? (· == bRGS)).getD 0
-        for rIdx in List.range nP do
-          let w := prev[rIdx]!
-          if w != 0 then
-            let jIdx := (joinTable.getD rIdx #[]).getD bIdx 0
-            dt := dt.set! jIdx (dt.getD jIdx 0 + hubWt * w)
-    dp := dp.push dt
-  return dp[N - 1]!
+  (List.range 52).map (fun i => if i == discIdx then 1 else 0)
 
-#eval runAlg2.foldl (· + ·) 0 == 2 ^ 130
+/-- Compute `D_t` from `[D_0, ..., D_{t-1}]` at `a = c = 1, b = 2`. -/
+def stepColumn (t : ℕ) (dp : List (List ℕ)) : List ℕ :=
+  let zeros := List.replicate 52 0
+  (List.range (t + 1)).foldl (fun dt s =>
+    let prev := if s == 0 then initDP else dp.getD (s - 1) zeros
+    (List.range 8).foldl (fun dt mask =>
+      let hubWt := (List.range 3).foldl (fun acc h =>
+        if (mask &&& (1 <<< h)) != 0 then acc * (2 ^ spokeCount h s t - 1) else acc) 1
+      let bRGS := blockRGS mask s t
+      let bIdx := (allPartitions.findIdx? (· == bRGS)).getD 0
+      (List.range 52).foldl (fun dt rIdx =>
+        let w := prev.getD rIdx 0
+        if w != 0 then
+          let jIdx := (joinTable.getD rIdx []).getD bIdx 0
+          listAddAt dt jIdx (hubWt * w)
+        else dt) dt) dt) zeros
+
+/-- Run all `N = 51` columns of Algorithm 2 at `a = c = 1, b = 2`, returning `D_{N-1}`. -/
+def runAlg2 : List ℕ :=
+  let dp := (List.range N).foldl (fun dp t => dp ++ [stepColumn t dp]) []
+  dp.getD (N - 1) []
+
+set_option trustEvalAsAxioms true in
+/-- Mass conservation theorem for Algorithm 2 on `H54`: `∑ π, D_{N-1}(π) = 2^130`. -/
+theorem h54_alg2_mass_conservation : runAlg2.foldl (· + ·) 0 = 2 ^ 130 := by
+  native_decide
 
 /-- Check whether `u⁺` (`3`) is connected to `v⁺` (`4`, if `targetIsPlus`) or `v⁻` (`6`,
 if `!targetIsPlus`) in the 7-element glued partition `π⁺ ⊔_T π⁻`
 (`0=A, 1=B, 2=C, 3=u⁺, 4=v⁺, 5=u⁻, 6=v⁻`). -/
-def glueConnected (p1 p2 : RGS) (targetIsPlus : Bool) : Bool := Id.run do
-  let mut lbl := #[0, 1, 2, 3, 4, 5, 6]
+def glueConnected (p1 p2 : RGS) (targetIsPlus : Bool) : Bool :=
   let map2 : ℕ → ℕ | 0 => 0 | 1 => 1 | 2 => 2 | 3 => 5 | _ => 6
-  for _ in List.range 7 do
-    for i in List.range 5 do
-      for j in List.range 5 do
-        if p1[i]! == p1[j]! then
-          let li := lbl[i]!
-          let lj := lbl[j]!
+  let step (lbl : List ℕ) : List ℕ :=
+    (List.range 5).foldl (fun lbl i =>
+      (List.range 5).foldl (fun lbl j =>
+        let lbl :=
+          if p1.getD i 0 == p1.getD j 0 then
+            let li := lbl.getD i 0
+            let lj := lbl.getD j 0
+            if li != lj then
+              let m := min li lj
+              lbl.map (fun v => if v == li || v == lj then m else v)
+            else lbl
+          else lbl
+        if p2.getD i 0 == p2.getD j 0 then
+          let li := lbl.getD (map2 i) 0
+          let lj := lbl.getD (map2 j) 0
           if li != lj then
             let m := min li lj
-            lbl := lbl.map (fun v => if v == li || v == lj then m else v)
-        if p2[i]! == p2[j]! then
-          let li := lbl[map2 i]!
-          let lj := lbl[map2 j]!
-          if li != lj then
-            let m := min li lj
-            lbl := lbl.map (fun v => if v == li || v == lj then m else v)
+            lbl.map (fun v => if v == li || v == lj then m else v)
+          else lbl
+        else lbl) lbl) lbl
+  let lbl := step (step (step (step (step (step (step [0, 1, 2, 3, 4, 5, 6]))))))
   let target := if targetIsPlus then 4 else 6
-  return lbl[3]! == lbl[target]!
+  lbl.getD 3 0 == lbl.getD target 0
 
 /-- Compute `(N⁺, N⁻)` for `H54` at `a = c = 1, b = 2`. -/
-def h54GapCounts : ℕ × ℕ := Id.run do
+def h54GapCounts : ℕ × ℕ :=
   let d := runAlg2
-  let nP := allPartitions.size
-  let mut nPlus := 0
-  let mut nMinus := 0
-  for i in List.range nP do
-    let wi := d.getD i 0
-    if wi != 0 then
-      let p1 := allPartitions.getD i []
-      for j in List.range nP do
-        let wj := d.getD j 0
-        if wj != 0 then
-          let p2 := allPartitions.getD j []
+  let indexed := (List.range 52).zip (allPartitions.zip d)
+  indexed.foldl (fun (np, nm) (_, p1, wi) =>
+    if wi == 0 then (np, nm)
+    else
+      indexed.foldl (fun (np, nm) (_, p2, wj) =>
+        if wj == 0 then (np, nm)
+        else
           let w := wi * wj
-          if glueConnected p1 p2 true then
-            nPlus := nPlus + w
-          if glueConnected p1 p2 false then
-            nMinus := nMinus + w
-  return (nPlus, nMinus)
+          (if glueConnected p1 p2 true then np + w else np,
+           if glueConnected p1 p2 false then nm + w else nm)) (np, nm)) (0, 0)
 
-#eval let (np, nm) := h54GapCounts
-      ((np : ℤ) - (nm : ℤ)) == -44048346544912417043202761606423595644343
+set_option trustEvalAsAxioms true in
+/-- Exact `H54` gap theorem at `p = 1/2` (`a = c = 1, b = 2`):
+`N⁻ = N⁺ + 44048346544912417043202761606423595644343`. -/
+theorem h54_alg2_gap :
+    h54GapCounts.2 = h54GapCounts.1 + 44048346544912417043202761606423595644343 := by
+  native_decide
 
 end PostMillenniumProblems.Combinatorics.H54DP
