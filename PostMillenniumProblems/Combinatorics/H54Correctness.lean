@@ -1690,6 +1690,341 @@ theorem inducedPartition_union_of_split {s t : ℕ} (hs : 1 ≤ s) (hst : s ≤ 
       | symm _ _ _ ih => exact ih.symm
       | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
 
+/-- Hub weight for a 3-bit mask `mask` on interval `[s, t]`, matching `stepColumn`. -/
+def hubWt (mask s t : ℕ) : ℕ :=
+  (if (mask &&& 1) != 0 then 2 ^ spokeCount 0 s t - 1 else 1) *
+  (if (mask &&& 2) != 0 then 2 ^ spokeCount 1 s t - 1 else 1) *
+  (if (mask &&& 4) != 0 then 2 ^ spokeCount 2 s t - 1 else 1)
+
+lemma hubWt_eq_foldl (mask s t : ℕ) :
+    (List.range 3).foldl (fun acc h =>
+      if (mask &&& (1 <<< h)) != 0 then acc * (2 ^ spokeCount h s t - 1) else acc) 1 =
+    hubWt mask s t := by
+  rw [show List.range 3 = [0, 1, 2] from rfl]
+  simp only [hubWt, List.foldl_cons, List.foldl_nil, Nat.shiftLeft_zero, Nat.one_mul,
+    show (1 <<< 1) = 2 from rfl, show (1 <<< 2) = 4 from rfl]
+  split_ifs <;> ring
+
+private def spokeSubsets (h : Fin 3) (s t : ℕ) (active : Bool) : Finset (Finset (Sym2 (Fin 54))) :=
+  if active then (h54SpokeEdges h s t).powerset.erase ∅ else {∅}
+
+private lemma card_spokeSubsets (h : Fin 3) (s t : ℕ) (hst : s ≤ t) (ht : t < 51) (active : Bool) :
+    (spokeSubsets h s t active).card =
+      if active then 2 ^ spokeCount h.1 s t - 1 else 1 := by
+  cases active
+  · simp [spokeSubsets]
+  · simp only [spokeSubsets, ↓reduceIte,
+      Finset.card_erase_of_mem (Finset.empty_mem_powerset _), Finset.card_powerset]
+    rw [h54_spoke_count_eq h s t hst ht]
+
+private def maskOfSpokes (S : Finset (Sym2 (Fin 54))) (s t : ℕ) : ℕ :=
+  (if (S ∩ h54SpokeEdges 0 s t).Nonempty then 1 else 0) +
+  (if (S ∩ h54SpokeEdges 1 s t).Nonempty then 2 else 0) +
+  (if (S ∩ h54SpokeEdges 2 s t).Nonempty then 4 else 0)
+
+private lemma maskOfSpokes_lt_eight (S : Finset (Sym2 (Fin 54))) (s t : ℕ) :
+    maskOfSpokes S s t < 8 := by
+  simp only [maskOfSpokes]
+  split_ifs <;> omega
+
+private lemma maskOfSpokes_bit0 (S : Finset (Sym2 (Fin 54))) (s t : ℕ) :
+    ((maskOfSpokes S s t &&& 1) != 0) = decide (S ∩ h54SpokeEdges 0 s t).Nonempty := by
+  by_cases h0 : (S ∩ h54SpokeEdges 0 s t).Nonempty <;>
+    by_cases h1 : (S ∩ h54SpokeEdges 1 s t).Nonempty <;>
+    by_cases h2 : (S ∩ h54SpokeEdges 2 s t).Nonempty <;>
+    simp [maskOfSpokes, h0, h1, h2]
+
+private lemma maskOfSpokes_bit1 (S : Finset (Sym2 (Fin 54))) (s t : ℕ) :
+    ((maskOfSpokes S s t &&& 2) != 0) = decide (S ∩ h54SpokeEdges 1 s t).Nonempty := by
+  by_cases h0 : (S ∩ h54SpokeEdges 0 s t).Nonempty <;>
+    by_cases h1 : (S ∩ h54SpokeEdges 1 s t).Nonempty <;>
+    by_cases h2 : (S ∩ h54SpokeEdges 2 s t).Nonempty <;>
+    simp [maskOfSpokes, h0, h1, h2]
+
+private lemma maskOfSpokes_bit2 (S : Finset (Sym2 (Fin 54))) (s t : ℕ) :
+    ((maskOfSpokes S s t &&& 4) != 0) = decide (S ∩ h54SpokeEdges 2 s t).Nonempty := by
+  by_cases h0 : (S ∩ h54SpokeEdges 0 s t).Nonempty <;>
+    by_cases h1 : (S ∩ h54SpokeEdges 1 s t).Nonempty <;>
+    by_cases h2 : (S ∩ h54SpokeEdges 2 s t).Nonempty <;>
+    simp [maskOfSpokes, h0, h1, h2]
+
+private lemma spokeSubsets_subset {h : Fin 3} {s t : ℕ} {active : Bool} {T : Finset (Sym2 (Fin 54))}
+    (hT : T ∈ spokeSubsets h s t active) : T ⊆ h54SpokeEdges h s t := by
+  cases active
+  · simp only [spokeSubsets, Bool.false_eq_true, ↓reduceIte, Finset.mem_singleton] at hT
+    simp [hT]
+  · simp only [spokeSubsets, ↓reduceIte] at hT
+    exact Finset.mem_powerset.mp (Finset.mem_of_mem_erase hT)
+
+private lemma mathD_fiber_zero (t : ℕ) (ht : t < 51) (π : RGS) (mask : ℕ) (hm : mask < 8) :
+    ((prefixEdges t).powerset.filter (fun S =>
+      inducedPartition S == π ∧ lastComponentStart S t ht = 0 ∧ maskOfSpokes S 0 t = mask)).card =
+    if blockRGS mask 0 t == π then hubWt mask 0 t else 0 := by
+  by_cases hpi : blockRGS mask 0 t == π
+  · simp only [hpi, ↓reduceIte]
+    have hcard_prod : (spokeSubsets 0 0 t ((mask &&& 1) != 0) ×ˢ
+        spokeSubsets 1 0 t ((mask &&& 2) != 0) ×ˢ
+        spokeSubsets 2 0 t ((mask &&& 4) != 0)).card = hubWt mask 0 t := by
+      simp only [Finset.card_product, card_spokeSubsets _ 0 t (Nat.zero_le t) ht, hubWt,
+        Fin.val_zero, Fin.val_one, Fin.val_two]
+      ring
+    rw [← hcard_prod]
+    refine Finset.card_bij
+      (fun S _ => (S ∩ h54SpokeEdges 0 0 t, S ∩ h54SpokeEdges 1 0 t, S ∩ h54SpokeEdges 2 0 t))
+      ?_ ?_ ?_
+    · intro S hS
+      simp only [Finset.mem_filter, Finset.mem_powerset] at hS
+      rcases hS with ⟨hSub, _, hstart, hmask⟩
+      simp only [Finset.mem_product]
+      refine ⟨?_, ?_, ?_⟩
+      · rw [← hmask, maskOfSpokes_bit0]
+        by_cases hne : (S ∩ h54SpokeEdges 0 0 t).Nonempty
+        · rw [decide_eq_true hne]
+          simp only [spokeSubsets, ↓reduceIte, Finset.mem_erase, Finset.mem_powerset,
+            Finset.ne_empty_iff_nonempty]
+          exact ⟨hne, Finset.inter_subset_right⟩
+        · rw [decide_eq_false hne]
+          simp [spokeSubsets, Finset.not_nonempty_iff_eq_empty.mp hne]
+      · rw [← hmask, maskOfSpokes_bit1]
+        by_cases hne : (S ∩ h54SpokeEdges 1 0 t).Nonempty
+        · rw [decide_eq_true hne]
+          simp only [spokeSubsets, ↓reduceIte, Finset.mem_erase, Finset.mem_powerset,
+            Finset.ne_empty_iff_nonempty]
+          exact ⟨hne, Finset.inter_subset_right⟩
+        · rw [decide_eq_false hne]
+          simp [spokeSubsets, Finset.not_nonempty_iff_eq_empty.mp hne]
+      · rw [← hmask, maskOfSpokes_bit2]
+        by_cases hne : (S ∩ h54SpokeEdges 2 0 t).Nonempty
+        · rw [decide_eq_true hne]
+          simp only [spokeSubsets, ↓reduceIte, Finset.mem_erase, Finset.mem_powerset,
+            Finset.ne_empty_iff_nonempty]
+          exact ⟨hne, Finset.inter_subset_right⟩
+        · rw [decide_eq_false hne]
+          simp [spokeSubsets, Finset.not_nonempty_iff_eq_empty.mp hne]
+    · intro S₁ hS₁ S₂ hS₂ heq
+      simp only [Finset.mem_filter, Finset.mem_powerset] at hS₁ hS₂
+      rcases hS₁ with ⟨hSub₁, _, hstart₁, _⟩
+      rcases hS₂ with ⟨hSub₂, _, hstart₂, _⟩
+      have hico₁ : pathEdgesIco 0 t ht ⊆ S₁ := by
+        intro e he
+        simp only [pathEdgesIco, Finset.mem_map] at he
+        rcases he with ⟨a, _, rfl⟩
+        have ha : a.1 ∈ Finset.Ico 0 t := a.2
+        simp only [Finset.mem_Ico] at ha
+        exact (pathEdge_mem_of_lastComponentStart_le S₁ t ht (by omega) ha.2).2
+      have hico₂ : pathEdgesIco 0 t ht ⊆ S₂ := by
+        intro e he
+        simp only [pathEdgesIco, Finset.mem_map] at he
+        rcases he with ⟨a, _, rfl⟩
+        have ha : a.1 ∈ Finset.Ico 0 t := a.2
+        simp only [Finset.mem_Ico] at ha
+        exact (pathEdge_mem_of_lastComponentStart_le S₂ t ht (by omega) ha.2).2
+      have hsp := prefixEdges_split_zero t ht
+      have h1 : S₁ = pathEdgesIco 0 t ht ∪ (S₁ ∩ h54SpokeEdges 0 0 t) ∪
+          (S₁ ∩ h54SpokeEdges 1 0 t) ∪ (S₁ ∩ h54SpokeEdges 2 0 t) := by
+        ext e; constructor
+        · intro he
+          have he' := hsp ▸ hSub₁ he
+          simp only [Finset.mem_union] at he' ⊢
+          rcases he' with ((h | h) | h) | h
+          · exact Or.inl (Or.inl (Or.inl h))
+          · exact Or.inl (Or.inl (Or.inr (Finset.mem_inter.mpr ⟨he, h⟩)))
+          · exact Or.inl (Or.inr (Finset.mem_inter.mpr ⟨he, h⟩))
+          · exact Or.inr (Finset.mem_inter.mpr ⟨he, h⟩)
+        · intro he
+          simp only [Finset.mem_union, Finset.mem_inter] at he
+          rcases he with ((h | ⟨h, _⟩) | ⟨h, _⟩) | ⟨h, _⟩
+          · exact hico₁ h
+          · exact h
+          · exact h
+          · exact h
+      have h2 : S₂ = pathEdgesIco 0 t ht ∪ (S₂ ∩ h54SpokeEdges 0 0 t) ∪
+          (S₂ ∩ h54SpokeEdges 1 0 t) ∪ (S₂ ∩ h54SpokeEdges 2 0 t) := by
+        ext e; constructor
+        · intro he
+          have he' := hsp ▸ hSub₂ he
+          simp only [Finset.mem_union] at he' ⊢
+          rcases he' with ((h | h) | h) | h
+          · exact Or.inl (Or.inl (Or.inl h))
+          · exact Or.inl (Or.inl (Or.inr (Finset.mem_inter.mpr ⟨he, h⟩)))
+          · exact Or.inl (Or.inr (Finset.mem_inter.mpr ⟨he, h⟩))
+          · exact Or.inr (Finset.mem_inter.mpr ⟨he, h⟩)
+        · intro he
+          simp only [Finset.mem_union, Finset.mem_inter] at he
+          rcases he with ((h | ⟨h, _⟩) | ⟨h, _⟩) | ⟨h, _⟩
+          · exact hico₂ h
+          · exact h
+          · exact h
+          · exact h
+      have heq0 : S₁ ∩ h54SpokeEdges 0 0 t = S₂ ∩ h54SpokeEdges 0 0 t := congrArg Prod.fst heq
+      have heq1 : S₁ ∩ h54SpokeEdges 1 0 t = S₂ ∩ h54SpokeEdges 1 0 t := congrArg (fun p => p.2.1) heq
+      have heq2 : S₁ ∩ h54SpokeEdges 2 0 t = S₂ ∩ h54SpokeEdges 2 0 t := congrArg (fun p => p.2.2) heq
+      calc S₁ = pathEdgesIco 0 t ht ∪ (S₁ ∩ h54SpokeEdges 0 0 t) ∪
+            (S₁ ∩ h54SpokeEdges 1 0 t) ∪ (S₁ ∩ h54SpokeEdges 2 0 t) := h1
+        _ = pathEdgesIco 0 t ht ∪ (S₂ ∩ h54SpokeEdges 0 0 t) ∪
+            (S₂ ∩ h54SpokeEdges 1 0 t) ∪ (S₂ ∩ h54SpokeEdges 2 0 t) := by rw [heq0, heq1, heq2]
+        _ = S₂ := h2.symm
+    · intro ⟨T0, T1, T2⟩ hT
+      simp only [Finset.mem_product] at hT
+      rcases hT with ⟨hT0, hT1, hT2⟩
+      have hT0_sub : T0 ⊆ h54SpokeEdges 0 0 t := spokeSubsets_subset hT0
+      have hT1_sub : T1 ⊆ h54SpokeEdges 1 0 t := spokeSubsets_subset hT1
+      have hT2_sub : T2 ⊆ h54SpokeEdges 2 0 t := spokeSubsets_subset hT2
+      have hinter0 : (pathEdgesIco 0 t ht ∪ T0 ∪ T1 ∪ T2) ∩ h54SpokeEdges 0 0 t = T0 := by
+        ext e; simp only [Finset.mem_inter, Finset.mem_union]
+        constructor
+        · rintro ⟨((he | he) | he) | he, hsp⟩
+          · exfalso; simp only [pathEdgesIco, Finset.mem_map] at he; rcases he with ⟨a, _, rfl⟩
+            simp only [h54SpokeEdges, Finset.mem_filter] at hsp
+            rcases hsp with ⟨_, k, _, _, hk⟩
+            have ha_lt : a.1 < t := (Finset.mem_Ico.mp a.2).2
+            have : (⟨51, by omega⟩ : Fin 54) ∈ pathEdge a.1 (by omega) := by
+              change pathEdge a.1 (by omega) = _ at hk; rw [hk]; simp
+            simp only [pathEdge, Sym2.mem_iff, Fin.ext_iff] at this; rcases this with h | h <;> simp_all <;> omega
+          · exact he
+          · exfalso; exact absurd (hT1_sub he) (fun h => by
+              simp only [h54SpokeEdges, Finset.mem_filter] at h hsp
+              rcases h with ⟨_, k1, _, _, hk1⟩; rcases hsp with ⟨_, k0, _, _, hk0⟩
+              have heq' : s(⟨k1.1, by omega⟩, (⟨52, by omega⟩ : Fin 54)) = s(⟨k0.1, by omega⟩, (⟨51, by omega⟩ : Fin 54)) := hk1.symm.trans hk0
+              have : (⟨51, by omega⟩ : Fin 54) ∈ s(⟨k1.1, by omega⟩, (⟨52, by omega⟩ : Fin 54)) := by rw [heq']; simp
+              simp [Fin.ext_iff] at this; omega)
+          · exfalso; exact absurd (hT2_sub he) (fun h => by
+              simp only [h54SpokeEdges, Finset.mem_filter] at h hsp
+              rcases h with ⟨_, k2, _, _, hk2⟩; rcases hsp with ⟨_, k0, _, _, hk0⟩
+              have heq' : s(⟨k2.1, by omega⟩, (⟨53, by omega⟩ : Fin 54)) = s(⟨k0.1, by omega⟩, (⟨51, by omega⟩ : Fin 54)) := hk2.symm.trans hk0
+              have : (⟨51, by omega⟩ : Fin 54) ∈ s(⟨k2.1, by omega⟩, (⟨53, by omega⟩ : Fin 54)) := by rw [heq']; simp
+              simp [Fin.ext_iff] at this; omega)
+        · intro he; exact ⟨Or.inl (Or.inl (Or.inr he)), hT0_sub he⟩
+      have hinter1 : (pathEdgesIco 0 t ht ∪ T0 ∪ T1 ∪ T2) ∩ h54SpokeEdges 1 0 t = T1 := by
+        ext e; simp only [Finset.mem_inter, Finset.mem_union]
+        constructor
+        · rintro ⟨((he | he) | he) | he, hsp⟩
+          · exfalso; simp only [pathEdgesIco, Finset.mem_map] at he; rcases he with ⟨a, _, rfl⟩
+            simp only [h54SpokeEdges, Finset.mem_filter] at hsp
+            rcases hsp with ⟨_, k, _, _, hk⟩
+            have ha_lt : a.1 < t := (Finset.mem_Ico.mp a.2).2
+            have : (⟨52, by omega⟩ : Fin 54) ∈ pathEdge a.1 (by omega) := by
+              change pathEdge a.1 (by omega) = _ at hk; rw [hk]; simp
+            simp only [pathEdge, Sym2.mem_iff, Fin.ext_iff] at this; rcases this with h | h <;> simp_all <;> omega
+          · exfalso; exact absurd (hT0_sub he) (fun h => by
+              simp only [h54SpokeEdges, Finset.mem_filter] at h hsp
+              rcases h with ⟨_, k0, _, _, hk0⟩; rcases hsp with ⟨_, k1, _, _, hk1⟩
+              have heq' : s(⟨k0.1, by omega⟩, (⟨51, by omega⟩ : Fin 54)) = s(⟨k1.1, by omega⟩, (⟨52, by omega⟩ : Fin 54)) := hk0.symm.trans hk1
+              have : (⟨52, by omega⟩ : Fin 54) ∈ s(⟨k0.1, by omega⟩, (⟨51, by omega⟩ : Fin 54)) := by rw [heq']; simp
+              simp [Fin.ext_iff] at this; omega)
+          · exact he
+          · exfalso; exact absurd (hT2_sub he) (fun h => by
+              simp only [h54SpokeEdges, Finset.mem_filter] at h hsp
+              rcases h with ⟨_, k2, _, _, hk2⟩; rcases hsp with ⟨_, k1, _, _, hk1⟩
+              have heq' : s(⟨k2.1, by omega⟩, (⟨53, by omega⟩ : Fin 54)) = s(⟨k1.1, by omega⟩, (⟨52, by omega⟩ : Fin 54)) := hk2.symm.trans hk1
+              have : (⟨52, by omega⟩ : Fin 54) ∈ s(⟨k2.1, by omega⟩, (⟨53, by omega⟩ : Fin 54)) := by rw [heq']; simp
+              simp [Fin.ext_iff] at this; omega)
+        · intro he; exact ⟨Or.inl (Or.inr he), hT1_sub he⟩
+      have hinter2 : (pathEdgesIco 0 t ht ∪ T0 ∪ T1 ∪ T2) ∩ h54SpokeEdges 2 0 t = T2 := by
+        ext e; simp only [Finset.mem_inter, Finset.mem_union]
+        constructor
+        · rintro ⟨((he | he) | he) | he, hsp⟩
+          · exfalso; simp only [pathEdgesIco, Finset.mem_map] at he; rcases he with ⟨a, _, rfl⟩
+            simp only [h54SpokeEdges, Finset.mem_filter] at hsp
+            rcases hsp with ⟨_, k, _, _, hk⟩
+            have ha_lt : a.1 < t := (Finset.mem_Ico.mp a.2).2
+            have : (⟨53, by omega⟩ : Fin 54) ∈ pathEdge a.1 (by omega) := by
+              change pathEdge a.1 (by omega) = _ at hk; rw [hk]; simp
+            simp only [pathEdge, Sym2.mem_iff, Fin.ext_iff] at this; rcases this with h | h <;> simp_all <;> omega
+          · exfalso; exact absurd (hT0_sub he) (fun h => by
+              simp only [h54SpokeEdges, Finset.mem_filter] at h hsp
+              rcases h with ⟨_, k0, _, _, hk0⟩; rcases hsp with ⟨_, k2, _, _, hk2⟩
+              have heq' : s(⟨k0.1, by omega⟩, (⟨51, by omega⟩ : Fin 54)) = s(⟨k2.1, by omega⟩, (⟨53, by omega⟩ : Fin 54)) := hk0.symm.trans hk2
+              have : (⟨53, by omega⟩ : Fin 54) ∈ s(⟨k0.1, by omega⟩, (⟨51, by omega⟩ : Fin 54)) := by rw [heq']; simp
+              simp [Fin.ext_iff] at this; omega)
+          · exfalso; exact absurd (hT1_sub he) (fun h => by
+              simp only [h54SpokeEdges, Finset.mem_filter] at h hsp
+              rcases h with ⟨_, k1, _, _, hk1⟩; rcases hsp with ⟨_, k2, _, _, hk2⟩
+              have heq' : s(⟨k1.1, by omega⟩, (⟨52, by omega⟩ : Fin 54)) = s(⟨k2.1, by omega⟩, (⟨53, by omega⟩ : Fin 54)) := hk1.symm.trans hk2
+              have : (⟨53, by omega⟩ : Fin 54) ∈ s(⟨k1.1, by omega⟩, (⟨52, by omega⟩ : Fin 54)) := by rw [heq']; simp
+              simp [Fin.ext_iff] at this; omega)
+          · exact he
+        · intro he; exact ⟨Or.inr he, hT2_sub he⟩
+      refine ⟨pathEdgesIco 0 t ht ∪ T0 ∪ T1 ∪ T2, ?_, ?_⟩
+      · simp only [Finset.mem_filter, Finset.mem_powerset]
+        refine ⟨?_, ?_, ?_, ?_⟩
+        · rw [prefixEdges_split_zero t ht]
+          exact Finset.union_subset (Finset.union_subset (Finset.union_subset
+            (Finset.subset_union_left.trans (Finset.subset_union_left.trans Finset.subset_union_left))
+            (hT0_sub.trans (Finset.subset_union_right.trans (Finset.subset_union_left.trans Finset.subset_union_left))))
+            (hT1_sub.trans (Finset.subset_union_right.trans Finset.subset_union_left)))
+            (hT2_sub.trans Finset.subset_union_right)
+        · erw [← inducedPartition_path_union_spokes (s := 0) (t := t) (mask := ⟨mask, hm⟩) (hs := Nat.zero_le t) (ht := ht) (TA := T0) (TB := T1) (TC := T2) hT0_sub hT1_sub hT2_sub]
+          · exact hpi
+          · intro h; simp only [spokeSubsets, h, ↓reduceIte, Finset.mem_erase, Finset.ne_empty_iff_nonempty] at hT0; exact hT0.1
+          · intro h; simp only [spokeSubsets, h, ↓reduceIte, Finset.mem_erase, Finset.ne_empty_iff_nonempty] at hT1; exact hT1.1
+          · intro h; simp only [spokeSubsets, h, ↓reduceIte, Finset.mem_erase, Finset.ne_empty_iff_nonempty] at hT2; exact hT2.1
+          · intro h; simp only [spokeSubsets, h, Bool.false_eq_true, ↓reduceIte, Finset.mem_singleton] at hT0; exact hT0
+          · intro h; simp only [spokeSubsets, h, Bool.false_eq_true, ↓reduceIte, Finset.mem_singleton] at hT1; exact hT1
+          · intro h; simp only [spokeSubsets, h, Bool.false_eq_true, ↓reduceIte, Finset.mem_singleton] at hT2; exact hT2
+        · have h0_mem : 0 ∈ (Finset.range (t + 1)).filter (fun s =>
+              ∀ i, s ≤ i → i < t → ∃ (hi : i + 1 < 54),
+                pathEdge i hi ∈ pathEdgesIco 0 t ht ∪ T0 ∪ T1 ∪ T2) := by
+            simp only [Finset.mem_filter, Finset.mem_range]
+            refine ⟨Nat.zero_lt_succ t, fun i _ hit => ⟨by omega, ?_⟩⟩
+            refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _ ?_))
+            simp only [pathEdgesIco, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists]
+            exact ⟨i, Finset.mem_Ico.mpr ⟨Nat.zero_le i, hit⟩, rfl⟩
+          exact Nat.eq_zero_of_le_zero (by simpa [lastComponentStart] using Finset.min'_le _ 0 h0_mem)
+        · simp only [maskOfSpokes, hinter0, hinter1, hinter2]
+          have hb0 : T0.Nonempty ↔ (mask &&& 1) != 0 := by
+            simp only [spokeSubsets] at hT0
+            cases h : (mask &&& 1) != 0 <;> simp_all [Finset.ne_empty_iff_nonempty]
+          have hb1 : T1.Nonempty ↔ (mask &&& 2) != 0 := by
+            simp only [spokeSubsets] at hT1
+            cases h : (mask &&& 2) != 0 <;> simp_all [Finset.ne_empty_iff_nonempty]
+          have hb2 : T2.Nonempty ↔ (mask &&& 4) != 0 := by
+            simp only [spokeSubsets] at hT2
+            cases h : (mask &&& 4) != 0 <;> simp_all [Finset.ne_empty_iff_nonempty]
+          simp only [hb0, hb1, hb2]
+          interval_cases mask <;> decide
+      · exact Prod.ext hinter0 (Prod.ext hinter1 hinter2)
+  · simp only [hpi, Bool.false_eq_true, ↓reduceIte, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    intro S hS
+    simp only [Finset.mem_powerset] at hS
+    rintro ⟨hS_pi, hstart, hmask⟩
+    have hico : pathEdgesIco 0 t ht ⊆ S := by
+      intro e he
+      simp only [pathEdgesIco, Finset.mem_map] at he
+      rcases he with ⟨a, _, rfl⟩
+      have ha : a.1 ∈ Finset.Ico 0 t := a.2
+      simp only [Finset.mem_Ico] at ha
+      exact (pathEdge_mem_of_lastComponentStart_le S t ht (by omega) ha.2).2
+    have hsp := prefixEdges_split_zero t ht
+    have hS_eq : S = pathEdgesIco 0 t ht ∪ (S ∩ h54SpokeEdges 0 0 t) ∪
+        (S ∩ h54SpokeEdges 1 0 t) ∪ (S ∩ h54SpokeEdges 2 0 t) := by
+      ext e; constructor
+      · intro he
+        have he' := hsp ▸ hS he
+        simp only [Finset.mem_union] at he' ⊢
+        rcases he' with ((h | h) | h) | h
+        · exact Or.inl (Or.inl (Or.inl h))
+        · exact Or.inl (Or.inl (Or.inr (Finset.mem_inter.mpr ⟨he, h⟩)))
+        · exact Or.inl (Or.inr (Finset.mem_inter.mpr ⟨he, h⟩))
+        · exact Or.inr (Finset.mem_inter.mpr ⟨he, h⟩)
+      · intro he
+        simp only [Finset.mem_union, Finset.mem_inter] at he
+        rcases he with ((h | ⟨h, _⟩) | ⟨h, _⟩) | ⟨h, _⟩
+        · exact hico h
+        · exact h
+        · exact h
+        · exact h
+    erw [hS_eq, ← inducedPartition_path_union_spokes (s := 0) (t := t) (mask := ⟨mask, hm⟩) (hs := Nat.zero_le t) (ht := ht)
+      (S ∩ h54SpokeEdges 0 0 t) (S ∩ h54SpokeEdges 1 0 t) (S ∩ h54SpokeEdges 2 0 t)
+      Finset.inter_subset_right Finset.inter_subset_right Finset.inter_subset_right] at hS_pi
+    · exact absurd hS_pi hpi
+    · dsimp only; rw [← hmask, maskOfSpokes_bit0]; simp
+    · dsimp only; rw [← hmask, maskOfSpokes_bit1]; simp
+    · dsimp only; rw [← hmask, maskOfSpokes_bit2]; simp
+    · dsimp only; rw [← hmask, maskOfSpokes_bit0]; simp
+    · dsimp only; rw [← hmask, maskOfSpokes_bit1]; simp
+    · dsimp only; rw [← hmask, maskOfSpokes_bit2]; simp
+
 end Recurrence
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
