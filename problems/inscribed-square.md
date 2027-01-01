@@ -10,7 +10,7 @@ Open in full generality; known for smooth, piecewise-smooth, and convex Jordan c
 
 ## Current State
 
-**Statement formalised** (`IsSquare` and `InscribedSquareConjecture` in `InscribedSquare.lean`, `sorry`-free). Proved: `isSquare_unit`, `isSquare_rot90`, `isSquare_rev`, and `unitCircle_has_inscribed_square`.
+**Statement formalised** (`IsSquare`, `InscribedSquareConjecture`, `IsSmoothJordanCurve`, and `SnirelmanTheorem` in `InscribedSquare.lean`, `sorry`-free). Proved: `isSquare_unit`, `isSquare_rot90`, `isSquare_rev`, `isSquare_translate`, `isSquare_scale`, `unitCircle_has_inscribed_square`, and `inscribedSquareConjecture_implies_snirelman`. (Šnirel'man's 1944 proof of `SnirelmanTheorem` via topological degree / Borsuk–Ulam remains to be formalised.)
 
 ## What Would Have to Be True to Finish
 
