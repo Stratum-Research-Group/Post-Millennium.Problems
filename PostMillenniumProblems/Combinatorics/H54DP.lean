@@ -178,6 +178,10 @@ def h54GapCounts : ℕ × ℕ :=
           (if glueConnected p1 p2 true then np + w else np,
            if glueConnected p1 p2 false then nm + w else nm)) (np, nm)) (0, 0)
 
+-- Kernel `decide` on `runAlg2 = literal` alone times out (>30s), so the bottleneck is the
+-- 51-column DP recurrence rather than the 5,408 `glueConnected` calls. A full kernel
+-- proof requires 51 per-column `decide` lemmas (`D_0`..`D_50`), a `glueConnected`
+-- lookup table, and a composition step.
 #guard h54GapCounts.2 == h54GapCounts.1 + 44048346544912417043202761606423595644343
 
 end PostMillenniumProblems.Combinatorics.H54DP
