@@ -357,6 +357,42 @@ noncomputable def initVarCircuit (tm : FinTM2) (n : ℕ) :
   Circuit.ofFn fun i =>
     Gate.const (decide ((Fintype.equivFin tm.σ).symm i = tm.initialState))
 
+/-- Blank cell one-hot circuit: `none` is `true`, all `some _` are `false`. -/
+noncomputable def blankCellCircuit (α : Type*) [Fintype α] (n : ℕ) :
+    Circuit n (Fintype.card (Option α)) :=
+  letI := Classical.propDecidable
+  Circuit.ofFn fun i =>
+    Gate.const (decide ((Fintype.equivFin (Option α)).symm i = none))
+
+theorem evalWires_initLabelCircuit (tm : FinTM2) (n : ℕ) (inp : Fin n → Bool)
+    (i : Fin (@Fintype.card (Option tm.Λ) (letI := tm.ΛFin; inferInstance))) :
+    letI := tm.ΛFin
+    letI := Classical.propDecidable
+    (initLabelCircuit tm n).evalWires inp i =
+      decide ((Fintype.equivFin (Option tm.Λ)).symm i = some tm.main) := by
+  simp only [initLabelCircuit]
+  rw [Circuit.evalWires_ofFn]
+  rfl
+
+theorem evalWires_initVarCircuit (tm : FinTM2) (n : ℕ) (inp : Fin n → Bool)
+    (i : Fin (@Fintype.card tm.σ (letI := tm.σFin; inferInstance))) :
+    letI := tm.σFin
+    letI := Classical.propDecidable
+    (initVarCircuit tm n).evalWires inp i =
+      decide ((Fintype.equivFin tm.σ).symm i = tm.initialState) := by
+  simp only [initVarCircuit]
+  rw [Circuit.evalWires_ofFn]
+  rfl
+
+theorem evalWires_blankCellCircuit (α : Type*) [Fintype α] (n : ℕ) (inp : Fin n → Bool)
+    (i : Fin (Fintype.card (Option α))) :
+    letI := Classical.propDecidable
+    (blankCellCircuit α n).evalWires inp i =
+      decide ((Fintype.equivFin (Option α)).symm i = none) := by
+  simp only [blankCellCircuit]
+  rw [Circuit.evalWires_ofFn]
+  rfl
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
