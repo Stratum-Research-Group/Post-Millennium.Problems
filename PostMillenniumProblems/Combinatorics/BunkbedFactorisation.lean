@@ -266,4 +266,99 @@ theorem connProb_cut_vertex {W : Type*} [Fintype W] [DecidableEq W]
   simp only [h_ef1, h_ef2]
   congr 1 <;> refine Finset.sum_congr rfl fun S _ => by split_ifs <;> ring
 
+/-- **Edge-deletion / conditioning identity for `connProb`:** for any edge `e ∈ H.edgeFinset`,
+`connProb H p x y` splits into `p` times the conditional probability given `e` is open
+plus `(1 - p)` times `connProb (H.deleteEdges {e}) p x y`. -/
+theorem connProb_split_edge {W : Type*} [Fintype W] [DecidableEq W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] (p : ℝ) (x y : W)
+    (e : Sym2 W) (he : e ∈ H.edgeFinset) :
+    letI := Classical.propDecidable
+    connProb H p x y =
+      p * (∑ S ∈ (H.edgeFinset.erase e).powerset,
+        (if (SimpleGraph.fromEdgeSet (insert e (S : Set (Sym2 W)))).Reachable x y then (1 : ℝ) else 0) *
+          p ^ S.card * (1 - p) ^ ((H.edgeFinset.erase e).card - S.card)) +
+      (1 - p) * connProb (H.deleteEdges {e}) p x y := by
+  unfold connProb
+  let _ := Classical.propDecidable
+  have he' : e ∈ @SimpleGraph.edgeFinset W H
+      (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+        fun a b => Classical.propDecidable (H.Adj a b)) := by
+    convert he
+  have h_ef_del : @SimpleGraph.edgeFinset W (H.deleteEdges {e})
+      (@SimpleGraph.fintypeEdgeSet W (H.deleteEdges {e}) Sym2.instFintype
+        fun a b => Classical.propDecidable ((H.deleteEdges {e}).Adj a b)) =
+      (@SimpleGraph.edgeFinset W H
+        (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+          fun a b => Classical.propDecidable (H.Adj a b))).erase e := by
+    ext e'
+    simp only [SimpleGraph.mem_edgeFinset, SimpleGraph.edgeSet_deleteEdges,
+      Set.mem_sdiff, Set.mem_singleton_iff, Finset.mem_erase, ne_eq]
+    tauto
+  rw [h_ef_del]
+  have h_card : (@SimpleGraph.edgeFinset W H
+      (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+        fun a b => Classical.propDecidable (H.Adj a b))).card =
+      ((@SimpleGraph.edgeFinset W H
+        (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+          fun a b => Classical.propDecidable (H.Adj a b))).erase e).card + 1 :=
+    (Finset.card_erase_add_one he').symm
+  rw [← Finset.sum_filter_add_sum_filter_not _ (fun S => e ∈ S)]
+  congr 1
+  · rw [Finset.mul_sum]
+    symm
+    refine Finset.sum_bij (fun S _ => insert e S) ?_ ?_ ?_ ?_
+    · intro S hS
+      rw [Finset.mem_powerset] at hS
+      simp only [Finset.mem_filter, Finset.mem_powerset]
+      exact ⟨Finset.insert_subset he' (hS.trans (Finset.erase_subset _ _)), Finset.mem_insert_self e S⟩
+    · intro S₁ h₁ S₂ h₂ heq
+      rw [Finset.mem_powerset] at h₁ h₂
+      have h1_not : e ∉ S₁ := fun h => (Finset.mem_erase.mp (h₁ h)).1 rfl
+      have h2_not : e ∉ S₂ := fun h => (Finset.mem_erase.mp (h₂ h)).1 rfl
+      have h_er := congrArg (fun T => Finset.erase T e) heq
+      simpa [Finset.erase_insert h1_not, Finset.erase_insert h2_not] using h_er
+    · intro S hS
+      simp only [Finset.mem_filter, Finset.mem_powerset] at hS
+      refine ⟨S.erase e, Finset.mem_powerset.mpr (Finset.erase_subset_erase e hS.1),
+        Finset.insert_erase hS.2⟩
+    · intro S hS
+      rw [Finset.mem_powerset] at hS
+      have h_not : e ∉ S := fun h => (Finset.mem_erase.mp (hS h)).1 rfl
+      have h_le : S.card ≤ ((@SimpleGraph.edgeFinset W H
+          (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+            fun a b => Classical.propDecidable (H.Adj a b))).erase e).card := Finset.card_le_card hS
+      have h_ins_card : (insert e S).card = S.card + 1 := Finset.card_insert_of_notMem h_not
+      have h_sub_card : (@SimpleGraph.edgeFinset W H
+          (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+            fun a b => Classical.propDecidable (H.Adj a b))).card - (insert e S).card =
+          ((@SimpleGraph.edgeFinset W H
+            (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+              fun a b => Classical.propDecidable (H.Adj a b))).erase e).card - S.card := by
+        rw [h_card, h_ins_card, Nat.add_sub_add_right]
+      rw [Finset.coe_insert, h_sub_card, h_ins_card]
+      split_ifs <;> ring
+  · rw [Finset.mul_sum]
+    refine Finset.sum_congr ?_ ?_
+    · ext S
+      simp only [Finset.mem_filter, Finset.mem_powerset]
+      constructor
+      · rintro ⟨hS, heS⟩
+        exact Finset.subset_erase.mpr ⟨hS, heS⟩
+      · intro hS
+        exact ⟨hS.trans (Finset.erase_subset _ _), fun h => (Finset.mem_erase.mp (hS h)).1 rfl⟩
+    · intro S hS
+      rw [Finset.mem_powerset] at hS
+      have h_le : S.card ≤ ((@SimpleGraph.edgeFinset W H
+          (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+            fun a b => Classical.propDecidable (H.Adj a b))).erase e).card := Finset.card_le_card hS
+      have h_sub_card : (@SimpleGraph.edgeFinset W H
+          (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+            fun a b => Classical.propDecidable (H.Adj a b))).card - S.card =
+          (((@SimpleGraph.edgeFinset W H
+            (@SimpleGraph.fintypeEdgeSet W H Sym2.instFintype
+              fun a b => Classical.propDecidable (H.Adj a b))).erase e).card - S.card) + 1 := by
+        rw [h_card, Nat.sub_add_comm h_le]
+      rw [h_sub_card, pow_succ]
+      split_ifs <;> ring
+
 end PostMillenniumProblems.Combinatorics
