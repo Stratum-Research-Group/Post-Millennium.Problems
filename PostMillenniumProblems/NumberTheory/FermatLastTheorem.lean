@@ -76,4 +76,17 @@ theorem flt_of_odd_prime
     FermatLastTheorem :=
   flt_of_four_and_odd_prime flt_four hp
 
+/-- **Reduction of FLT to primes `p ≥ 5`:** using Mathlib's `fermatLastTheoremThree`
+and `fermatLastTheoremFour`, `FermatLastTheorem` reduces to `FermatLastTheoremFor p`
+for all primes `p ≥ 5`. -/
+theorem flt_of_odd_prime_ge_five
+    (hp : ∀ p : ℕ, p.Prime → 5 ≤ p → FermatLastTheoremFor p) :
+    FermatLastTheorem := by
+  refine flt_of_odd_prime fun p hp_prime hp3 => ?_
+  by_cases hp3_eq : p = 3
+  · subst hp3_eq; exact flt_three
+  · have hp4 : p ≠ 4 := by
+      intro h4; subst h4; exact absurd hp_prime (by decide)
+    exact hp p hp_prime (by omega)
+
 end PostMillenniumProblems.NumberTheory

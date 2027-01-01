@@ -5,7 +5,7 @@ Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import Mathlib.Analysis.Normed.Group.Basic
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -40,5 +40,25 @@ theorem kakeya_one_contains_unit_interval {K : Set (Fin 1 → ℝ)} (hK : IsKake
   ext i
   fin_cases i
   simp
+
+open scoped ENNReal
+
+/-- **Kakeya Conjecture in dimension 1:** every 1-dimensional Kakeya set has
+Hausdorff dimension `1`. -/
+theorem kakeya_conjecture_one : KakeyaConjecture 1 := by
+  intro K hK
+  obtain ⟨x, hx⟩ := kakeya_one_contains_unit_interval hK
+  have hne : (interior K).Nonempty := by
+    refine ⟨fun _ => x + 1 / 2,
+      mem_interior.mpr ⟨Set.pi Set.univ (fun _ => Set.Ioo x (x + 1)), ?_,
+        isOpen_set_pi Set.finite_univ (fun _ _ => isOpen_Ioo), ?_⟩⟩
+    · intro f hf
+      have h0 : x < f 0 := (hf 0 (Set.mem_univ 0)).1
+      have h1 : f 0 < x + 1 := (hf 0 (Set.mem_univ 0)).2
+      have hmem := hx (f 0 - x) (by linarith) (by linarith)
+      convert hmem using 1
+      ext i; fin_cases i; simp
+    · intro i _; constructor <;> norm_num
+  simpa using Real.dimH_of_nonempty_interior hne
 
 end PostMillenniumProblems.Analysis

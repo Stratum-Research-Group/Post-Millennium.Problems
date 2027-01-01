@@ -3,7 +3,7 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.Round
 import Mathlib.Tactic
 import Mathlib.Tactic.FieldSimp
@@ -65,7 +65,7 @@ private lemma exists_dist_ge_third_in_interval {L R : ℝ} (hLR : 2 / 3 ≤ R - 
     ∃ x : ℝ, L ≤ x ∧ x ≤ R ∧ ∀ n : ℤ, (1 : ℝ) / 3 ≤ |x - (n : ℝ)| := by
   by_cases hL : ∀ n : ℤ, (1 : ℝ) / 3 ≤ |L - (n : ℝ)|
   · exact ⟨L, le_rfl, by linarith, hL⟩
-  · push_neg at hL
+  · push Not at hL
     obtain ⟨m, hm⟩ := hL
     have hm1 : (m : ℝ) - 1 / 3 < L := by
       rcases abs_lt.mp hm with ⟨h1, _⟩; linarith
@@ -203,7 +203,7 @@ theorem exists_rat_of_exists_real {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (
   by_cases hrat : ∃ p q : ℤ, 0 < q ∧ (p : ℝ) / (q : ℝ) = t₀
   · obtain ⟨p, q, hq, hpq⟩ := hrat
     exact ⟨p, q, hq, fun i n => by rw [hpq]; exact ht₀ i n⟩
-  · push_neg at hrat
+  · push Not at hrat
     have hstrict : ∀ (i : Fin k) (n : ℤ),
         1 / ((k : ℝ) + 1) < |t₀ * (v i : ℝ) - (n : ℝ)| := by
       intro i n
@@ -300,7 +300,7 @@ private lemma goodSet_shift {k : ℕ} (v : Fin k → ℤ) {s : ℝ} {m : ℤ}
 
 /-- **Bounded-denominator lonely-runner lemma.** If a real `t` satisfies the lonely-runner
 inequality then so does a real `a` whose denominator divides `(k+1) * v i` for some `i`. -/
-theorem exists_rat_bounded {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (hv : ∀ i, v i ≠ 0)
+theorem exists_rat_bounded {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (_hv : ∀ i, v i ≠ 0)
     (h : ∃ t : ℝ, ∀ (i : Fin k) (n : ℤ), 1 / ((k : ℝ) + 1) ≤ |t * (v i : ℝ) - (n : ℝ)|) :
     ∃ a : ℝ, (∀ (j : Fin k) (m : ℤ), 1 / ((k : ℝ) + 1) ≤ |a * (v j : ℝ) - (m : ℝ)|) ∧
       ∃ (i : Fin k) (n : ℤ), a * (((k : ℝ) + 1) * (v i : ℝ)) = ((k : ℝ) + 1) * (n : ℝ) + 1 ∨
@@ -310,7 +310,6 @@ theorem exists_rat_bounded {k : ℕ} (hk : 1 ≤ k) (v : Fin k → ℤ) (hv : �
   have hcpos : 0 < c := by rw [hc]; positivity
   have hc1 : c ≤ 1 := by
     rw [hc, div_le_one (by positivity)]
-    push_cast
     linarith
   set G : Set ℝ := {s : ℝ | ∀ (i : Fin k) (n : ℤ), c ≤ |s * (v i : ℝ) - (n : ℝ)|} with hG
   have hGclosed : IsClosed G := goodSet_closed v
