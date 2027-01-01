@@ -227,7 +227,7 @@ def terminalIdx (i : Fin 5) : Fin 54 :=
 /-- Canonical RGS of the connectivity partition on `{A, B, C, u, v}` induced by
 an edge subset `S : Finset (Sym2 (Fin 54))`. -/
 noncomputable def inducedPartition (S : Finset (Sym2 (Fin 54))) : RGS :=
-  letI := Classical.propDecidable
+  let _ := Classical.propDecidable
   let G := SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))
   let raw : List ℕ := (List.finRange 5).map fun i =>
     (List.finRange 5).findIdx (fun j => decide (G.Reachable (terminalIdx i) (terminalIdx j)))
@@ -236,7 +236,7 @@ noncomputable def inducedPartition (S : Finset (Sym2 (Fin 54))) : RGS :=
 /-- Mathematical `D_t(π)` at `a = c = 1`: the number of subsets `S ⊆ prefixEdges t`
 whose induced connectivity partition on `{A, B, C, u, v}` is `π`. -/
 noncomputable def mathD (t : ℕ) (π : RGS) : ℕ :=
-  letI := Classical.propDecidable
+  let _ := Classical.propDecidable
   ((prefixEdges t).powerset.filter (fun S => inducedPartition S == π)).card
 
 /-- At `t = 50`, `prefixEdges 50` is the entire edge set `H54.edgeFinset`. -/
@@ -1523,5 +1523,173 @@ theorem joinRGS_getD_eq_iff (p1 p2 : RGS) (a b : Fin 5) :
     | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
 
 end JoinRGSSpec
+
+section Recurrence
+
+private lemma inducedPartition_getD_eq_iff (S : Finset (Sym2 (Fin 54))) (i j : Fin 5) :
+    (inducedPartition S).getD i.1 0 = (inducedPartition S).getD j.1 0 ↔
+      (SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable (terminalIdx i) (terminalIdx j) := by
+  let _ := Classical.propDecidable
+  let G := SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))
+  let f : Fin 5 → ℕ := fun k =>
+    (List.finRange 5).findIdx (fun m => decide (G.Reachable (terminalIdx k) (terminalIdx m)))
+  have hraw : inducedPartition S = normalizeRGS ((List.finRange 5).map f) := rfl
+  rw [hraw, normalizeRGS]
+  rw [normalizeRGS_go_getD_eq_iff _ [] 0 (by simp) (by simp) (by simp) i.1 j.1 (by simp) (by simp)]
+  have hget : ∀ k : Fin 5, ((List.finRange 5).map f).getD k.1 0 = f k := by
+    intro k
+    fin_cases k <;> rfl
+  rw [hget i, hget j]
+  have hf_le : ∀ k : Fin 5, f k < 5 := by
+    intro k
+    rw [← List.length_finRange (n := 5)]
+    exact List.findIdx_lt_length.mpr ⟨k, List.mem_finRange k, by simp⟩
+  have hf_reach : ∀ k : Fin 5, G.Reachable (terminalIdx k) (terminalIdx ⟨f k, hf_le k⟩) := by
+    intro k
+    have hsat := List.findIdx_getElem (w := hf_le k)
+    simp only [decide_eq_true_eq] at hsat
+    exact (congrArg (fun x => G.Reachable (terminalIdx k) (terminalIdx x)) (List.getElem_finRange _)).mp hsat
+  have hf_min : ∀ k m : Fin 5, G.Reachable (terminalIdx k) (terminalIdx m) → f k ≤ m.1 := by
+    intro k m hkm
+    simp only [f]
+    rw [show List.finRange 5 = [0, 1, 2, 3, 4] from rfl]
+    simp only [List.findIdx_cons, decide_eq_true_eq]
+    fin_cases m <;> repeat (split_ifs <;> try exact Nat.zero_le _ <;> try exact Nat.succ_le_succ (Nat.zero_le _))
+    all_goals (dsimp at hkm ⊢; first | contradiction | repeat (first | exact Nat.le_refl _ | apply Nat.le_step))
+  constructor
+  · intro hij
+    have hi := hf_reach i
+    have hj := hf_reach j
+    have hfin : (⟨f i, hf_le i⟩ : Fin 5) = ⟨f j, hf_le j⟩ := Fin.ext hij
+    rw [hfin] at hi
+    exact hi.trans hj.symm
+  · intro hij
+    have h1 : f i ≤ f j := hf_min i ⟨f j, hf_le j⟩ (hij.trans (hf_reach j))
+    have h2 : f j ≤ f i := hf_min j ⟨f i, hf_le i⟩ (hij.symm.trans (hf_reach i))
+    exact Nat.le_antisymm h1 h2
+
+private lemma normalize_findIdx_eq_of_mem_allPartitions (q : RGS) (hq : q ∈ allPartitions) :
+    normalizeRGS ((List.finRange 5).map fun i : Fin 5 =>
+      (List.finRange 5).findIdx (fun j : Fin 5 => decide (q.getD i.1 0 = q.getD j.1 0))) = q := by
+  revert q hq
+  decide
+
+theorem inducedPartition_union_of_split {s t : ℕ} (hs : 1 ≤ s) (hst : s ≤ t) (ht : t < 51)
+    {S_pre S_post : Finset (Sym2 (Fin 54))}
+    (hpre : S_pre ⊆ prefixEdges (s - 1))
+    (hpost : S_post ⊆ pathEdgesIco s t ht ∪ h54SpokeEdges 0 s t ∪ h54SpokeEdges 1 s t ∪ h54SpokeEdges 2 s t) :
+    inducedPartition (S_pre ∪ S_post) = joinRGS (inducedPartition S_pre) (inducedPartition S_post) := by
+  let q := joinRGS (inducedPartition S_pre) (inducedPartition S_post)
+  have hq_mem : q ∈ allPartitions := joinRGS_mem_allPartitions _ _
+  rw [inducedPartition_eq_of_iff (S_pre ∪ S_post) (fun i j => decide (q.getD i.1 0 = q.getD j.1 0))]
+  · exact normalize_findIdx_eq_of_mem_allPartitions q hq_mem
+  · intro i j
+    simp only [decide_eq_true_eq]
+    rw [show q = joinRGS (inducedPartition S_pre) (inducedPartition S_post) from rfl]
+    rw [joinRGS_getD_eq_iff]
+    simp only [inducedPartition_getD_eq_iff]
+    let G := SimpleGraph.fromEdgeSet ((S_pre ∪ S_post : Finset (Sym2 (Fin 54))) : Set (Sym2 (Fin 54)))
+    let G1 := SimpleGraph.fromEdgeSet (S_pre : Set (Sym2 (Fin 54)))
+    let G2 := SimpleGraph.fromEdgeSet (S_post : Set (Sym2 (Fin 54)))
+    let R : Fin 5 → Fin 5 → Prop := fun a b => G1.Reachable (terminalIdx a) (terminalIdx b) ∨ G2.Reachable (terminalIdx a) (terminalIdx b)
+    have hG1_le : G1 ≤ G := SimpleGraph.fromEdgeSet_mono (by simp)
+    have hG2_le : G2 ≤ G := SimpleGraph.fromEdgeSet_mono (by simp)
+    constructor
+    · intro hreach
+      -- Walk-splitting induction
+      have hV_pre : ∀ e ∈ S_pre, ∀ u ∈ e, u.1 < s ∨ 51 ≤ u.1 := by
+        intro e he u hu
+        have he' := hpre he
+        simp only [prefixEdges, Finset.mem_filter] at he'
+        have hle : u.1 ≤ s - 1 ∨ 51 ≤ u.1 := by simpa using he'.2 u hu
+        omega
+      have hV_post : ∀ e ∈ S_post, ∀ u ∈ e, (s ≤ u.1 ∧ u.1 ≤ t) ∨ 51 ≤ u.1 := by
+        intro e he u hu
+        have he' := hpost he
+        simp only [Finset.mem_union, pathEdgesIco, Finset.mem_map,
+          h54SpokeEdges, Finset.mem_filter] at he'
+        rcases he' with ((⟨a, _, heq⟩ | ⟨_, k, hsk, hkt, heq⟩) | ⟨_, k, hsk, hkt, heq⟩) | ⟨_, k, hsk, hkt, heq⟩
+        · rw [← heq] at hu
+          have hmem : a.1 ∈ Finset.Ico s t := a.2
+          simp only [Finset.mem_Ico] at hmem
+          rcases (by simpa [pathEdge] using hu : u = ⟨a.1, by omega⟩ ∨ u = ⟨a.1 + 1, by omega⟩) with h1 | h2 <;>
+            [rw [h1]; rw [h2]] <;> simp <;> omega
+        · rw [heq] at hu
+          rcases (by simpa using hu : u = ⟨k.1, by omega⟩ ∨ u = ⟨51, by omega⟩) with h1 | h2 <;>
+            [rw [h1]; rw [h2]] <;> simp <;> omega
+        · rw [heq] at hu
+          rcases (by simpa using hu : u = ⟨k.1, by omega⟩ ∨ u = ⟨52, by omega⟩) with h1 | h2 <;>
+            [rw [h1]; rw [h2]] <;> simp <;> omega
+        · rw [heq] at hu
+          rcases (by simpa using hu : u = ⟨k.1, by omega⟩ ∨ u = ⟨53, by omega⟩) with h1 | h2 <;>
+            [rw [h1]; rw [h2]] <;> simp <;> omega
+      have hwalk : ∀ {a b : Fin 54} (hb : b = terminalIdx j) (w : G.Walk a b),
+          (∃ k : Fin 5, Relation.EqvGen R k j ∧ G1.Reachable a (terminalIdx k)) ∨
+          (∃ k : Fin 5, Relation.EqvGen R k j ∧ G2.Reachable a (terminalIdx k)) := by
+        intro a b hb w
+        induction w with
+        | nil => subst hb; exact Or.inl ⟨j, Relation.EqvGen.refl j, SimpleGraph.Reachable.refl _⟩
+        | @cons a b c hadj _ ih =>
+          have ih' := ih hb
+          have hadj' : s(a, b) ∈ S_pre ∪ S_post := by
+            simpa [G, SimpleGraph.fromEdgeSet_adj] using hadj.1
+          rcases Finset.mem_union.mp hadj' with ha1 | ha2
+          · have hG1ab : G1.Adj a b := ⟨by simpa [G1] using ha1, hadj.ne⟩
+            rcases ih' with ⟨k, hkj, hbk⟩ | ⟨k, hkj, hbk⟩
+            · exact Or.inl ⟨k, hkj, SimpleGraph.Reachable.trans ⟨.cons hG1ab .nil⟩ hbk⟩
+            · -- b has edge in S_pre, and is G2-reachable to terminalIdx k
+              have hb1 : b.1 < s ∨ 51 ≤ b.1 := hV_pre s(a, b) ha1 b (by simp)
+              rcases hbk with ⟨wb⟩
+              cases wb with
+              | nil =>
+                -- b = terminalIdx k, so G1.Reachable a (terminalIdx k)
+                exact Or.inl ⟨k, hkj, ⟨SimpleGraph.Walk.cons hG1ab .nil⟩⟩
+              | @cons _ d _ hbd wd =>
+                have hbd' : s(b, d) ∈ S_post := by
+                  simpa [G2, SimpleGraph.fromEdgeSet_adj] using hbd.1
+                have hb2 : (s ≤ b.1 ∧ b.1 ≤ t) ∨ 51 ≤ b.1 := hV_post s(b, d) hbd' b (by simp)
+                have hb51 : 51 ≤ b.1 := by omega
+                have hterm : ∃ m : Fin 5, b = terminalIdx m := by
+                  fin_cases b <;> simp at hb51 <;>
+                    first | exact ⟨0, rfl⟩ | exact ⟨1, rfl⟩ | exact ⟨2, rfl⟩
+                rcases hterm with ⟨m, rfl⟩
+                have hmk : G2.Reachable (terminalIdx m) (terminalIdx k) := ⟨SimpleGraph.Walk.cons hbd wd⟩
+                have hmj : Relation.EqvGen R m j := Relation.EqvGen.trans _ _ _ (Relation.EqvGen.rel _ _ (Or.inr hmk)) hkj
+                exact Or.inl ⟨m, hmj, ⟨SimpleGraph.Walk.cons hG1ab .nil⟩⟩
+          · have hG2ab : G2.Adj a b := ⟨by simpa [G2] using ha2, hadj.ne⟩
+            rcases ih' with ⟨k, hkj, hbk⟩ | ⟨k, hkj, hbk⟩
+            · have hb2 : (s ≤ b.1 ∧ b.1 ≤ t) ∨ 51 ≤ b.1 := hV_post s(a, b) ha2 b (by simp)
+              rcases hbk with ⟨wb⟩
+              cases wb with
+              | nil =>
+                exact Or.inr ⟨k, hkj, ⟨SimpleGraph.Walk.cons hG2ab .nil⟩⟩
+              | @cons _ d _ hbd wd =>
+                have hbd' : s(b, d) ∈ S_pre := by
+                  simpa [G1, SimpleGraph.fromEdgeSet_adj] using hbd.1
+                have hb1 : b.1 < s ∨ 51 ≤ b.1 := hV_pre s(b, d) hbd' b (by simp)
+                have hb51 : 51 ≤ b.1 := by omega
+                have hterm : ∃ m : Fin 5, b = terminalIdx m := by
+                  fin_cases b <;> simp at hb51 <;>
+                    first | exact ⟨0, rfl⟩ | exact ⟨1, rfl⟩ | exact ⟨2, rfl⟩
+                rcases hterm with ⟨m, rfl⟩
+                have hmk : G1.Reachable (terminalIdx m) (terminalIdx k) := ⟨SimpleGraph.Walk.cons hbd wd⟩
+                have hmj : Relation.EqvGen R m j := Relation.EqvGen.trans _ _ _ (Relation.EqvGen.rel _ _ (Or.inl hmk)) hkj
+                exact Or.inr ⟨m, hmj, ⟨SimpleGraph.Walk.cons hG2ab .nil⟩⟩
+            · exact Or.inr ⟨k, hkj, SimpleGraph.Reachable.trans ⟨.cons hG2ab .nil⟩ hbk⟩
+      rcases hreach with ⟨w⟩
+      rcases hwalk rfl w with ⟨k, hkj, hik⟩ | ⟨k, hkj, hik⟩
+      · exact Relation.EqvGen.trans _ _ _ (Relation.EqvGen.rel _ _ (Or.inl hik)) hkj
+      · exact Relation.EqvGen.trans _ _ _ (Relation.EqvGen.rel _ _ (Or.inr hik)) hkj
+    · intro hrel
+      induction hrel with
+      | rel a b hab =>
+        rcases hab with h1 | h2
+        · exact h1.mono hG1_le
+        · exact h2.mono hG2_le
+      | refl _ => exact SimpleGraph.Reachable.refl _
+      | symm _ _ _ ih => exact ih.symm
+      | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
+
+end Recurrence
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
