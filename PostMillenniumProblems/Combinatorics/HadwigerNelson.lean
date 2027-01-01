@@ -3,7 +3,7 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic
 
 /-!
@@ -158,7 +158,7 @@ private lemma hex_covering (p : ℝ × ℝ) :
     linarith [mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ Real.sqrt 3 * s)]
   by_cases h0 : distSq p (latCenter i0 j0) ≤ s ^ 2
   · exact ⟨(i0, j0), h0⟩
-  · push_neg at h0
+  · push Not at h0
     unfold distSq latCenter at h0
     have h0' : s ^ 2 < dx ^ 2 + dy ^ 2 := h0
     have hdx2 : dx ^ 2 ≤ 3 * s ^ 2 / 4 := by
@@ -219,7 +219,7 @@ private lemma lat_same_color_dist_gt {i₁ j₁ i₂ j₂ : ℤ}
   let b : ℤ := j₁ - j₂
   have hab_ne : a ≠ 0 ∨ b ≠ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     apply hne
     ext <;> omega
   have hdiv : (7 : ℤ) ∣ a + 3 * b := by

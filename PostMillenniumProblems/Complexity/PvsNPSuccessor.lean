@@ -32,7 +32,7 @@ theorem exists_hard_boolean_function {n : ℕ} {C : Type*} [Fintype C]
     (h_card : Fintype.card C < 2 ^ (2 ^ n)) :
     ∃ f : BooleanFunction n, ∀ c : C, eval c ≠ f := by
   by_contra h_all
-  push_neg at h_all
+  push Not at h_all
   have h_surj : Function.Surjective eval := h_all
   have h_le : Fintype.card (BooleanFunction n) ≤ Fintype.card C :=
     Fintype.card_le_of_surjective eval h_surj
