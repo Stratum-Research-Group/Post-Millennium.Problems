@@ -3,7 +3,7 @@ Copyright (c) 2026 Stratum Research Group. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
-import Mathlib.Data.Complex.Basic
+import Mathlib.Basic.Complex.Basic
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
@@ -163,7 +163,7 @@ theorem langlandsReciprocity_implies_onConvergence (LM : LanglandsModel)
 Euler product theorem for Dirichlet `L`-series. -/
 theorem dirichletCharModel_reciprocityOnConvergence (N : ℕ) :
     LanglandsReciprocityOnConvergence (dirichletCharModel N) :=
-  fun χ => ⟨χ, fun s hs => dirichletCharModel_reciprocity χ hs⟩
+  fun χ => ⟨χ, fun _s hs => dirichletCharModel_reciprocity χ hs⟩
 
 /-- Mathlib's meromorphic continuation `DirichletCharacter.LFunction χ s` agrees with both
 the Dirichlet `L`-series and the Euler product over primes on `1 < Re s`. -/
@@ -224,7 +224,7 @@ theorem dirichletLZeroSet_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN : M
     (χ : DirichletCharacter ℂ M) :
     dirichletLZeroSet (DirichletCharacter.changeLevel hMN χ) = dirichletLZeroSet χ := by
   ext s
-  simp only [dirichletLZeroSet, Set.mem_setOf_eq]
+  simp only [dirichletLZeroSet, Set.mem_ofPred_eq]
   constructor <;> rintro ⟨hs0, h0, h1⟩ <;> refine ⟨?_, h0, h1⟩
   · have hs1 : s ≠ 1 := by intro h; rw [h] at h1; simp at h1
     rw [DirichletCharacter.LFunction_changeLevel hMN χ (.inr hs1)] at hs0
@@ -267,8 +267,8 @@ character `χ` (not necessarily primitive), `s ↦ 1 - s` maps `dirichletLZeroSe
 theorem dirichletLZeroSet_symm_general {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
     {s : ℂ} (hs : s ∈ dirichletLZeroSet χ) :
     1 - s ∈ dirichletLZeroSet χ⁻¹ := by
-  haveI : NeZero χ.conductor := ⟨fun h => NeZero.ne N (eq_zero_of_zero_dvd (h ▸ χ.conductor_dvd_level))⟩
-  haveI : NeZero χ⁻¹.conductor := ⟨fun h => NeZero.ne N (eq_zero_of_zero_dvd (h ▸ χ⁻¹.conductor_dvd_level))⟩
+  have : NeZero χ.conductor := ⟨fun h => NeZero.ne N (eq_zero_of_zero_dvd (h ▸ χ.conductor_dvd_level))⟩
+  have : NeZero χ⁻¹.conductor := ⟨fun h => NeZero.ne N (eq_zero_of_zero_dvd (h ▸ χ⁻¹.conductor_dvd_level))⟩
   rw [dirichletLZeroSet_eq_primitive χ] at hs
   have hsym := dirichletLZeroSet_symm (DirichletCharacter.primitiveCharacter_isPrimitive χ) hs
   have hprim_inv : (χ⁻¹).primitiveCharacter =

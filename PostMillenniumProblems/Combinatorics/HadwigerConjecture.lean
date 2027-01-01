@@ -58,7 +58,7 @@ theorem hadwiger_two : HadwigerConjecture 2 := by
   intro W G hcol
   have hedge : ∃ u v : W, G.Adj u v := by
     by_contra hno
-    push_neg at hno
+    push Not at hno
     apply hcol
     exact ⟨fun _ => 0, fun u v h => absurd h (hno u v)⟩
   obtain ⟨u, v, huv⟩ := hedge
@@ -104,7 +104,7 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       have ha1_lt : a.1 + 1 < 2 * n + 1 := by omega
       let a1 : Fin (2 * n + 1) := ⟨a.1 + 1, ha1_lt⟩
       have ha1_eq : a + 1 = a1 := Fin.ext (by
-        simp [Fin.val_add, Fin.val_one, a1, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+        simp [Fin.val_add, a1, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
           Nat.mod_eq_of_lt ha1_lt])
       have hadj : G.Adj (f a) (f a1) := by convert hf_adj a using 2; exact ha1_eq.symm
       obtain ⟨w, hw⟩ := ih a1 (by simp [a1]; omega) (by simp [a1]; omega) (by simp [a1]; omega)
@@ -141,7 +141,7 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
         rintro ⟨k, hk, hfk⟩
         have h' := congrArg Fin.val (hf_inj hfk)
         have h1 : (1 : Fin (2 * n + 1)).val = 1 := by
-          simp [Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
+          simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
         simp only [h1] at h'; omega
       · rw [Set.disjoint_singleton_right]
         rintro ⟨k, hk, hfk⟩
@@ -152,7 +152,7 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
         rintro ⟨k, hk, hfk⟩
         have h' := congrArg Fin.val (hf_inj hfk)
         have h1 : (1 : Fin (2 * n + 1)).val = 1 := by
-          simp [Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
+          simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
         simp only [h1] at h'; omega
     connected := fun i x hx y hy => by
       fin_cases i
@@ -169,7 +169,7 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       have h12 : (1 : Fin 3) + 1 = 2 := rfl
       let last : Fin (2 * n + 1) := ⟨2 * n, by omega⟩
       have hlast : last + 1 = 0 := Fin.ext (by
-        simp [last, Fin.val_add, Fin.val_one])
+        simp [last, Fin.val_add])
       have hlast_adj : G.Adj (f last) (f 0) := hlast ▸ hf_adj last
       fin_cases i <;> fin_cases j <;> simp_all only [top_adj, ne_eq, not_true_eq_false]
       · exact ⟨f 0, rfl, f 1, rfl, by simpa using hf_adj 0⟩
@@ -177,13 +177,13 @@ theorem minor_k3_of_odd_cycle {W : Type*} {G : SimpleGraph W} {n : ℕ} (hn : 1 
       · exact ⟨f 1, rfl, f 0, rfl, by simpa using (hf_adj 0).symm⟩
       · refine ⟨f 1, rfl, f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, ?_⟩
         have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
-          simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+          simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
             Nat.mod_eq_of_lt (by omega : 2 < 2 * n + 1)])
         convert hf_adj 1 using 2; exact h12'.symm
       · exact ⟨f last, ⟨last, by simp [last]; omega, rfl⟩, f 0, rfl, hlast_adj⟩
       · refine ⟨f ⟨2, by omega⟩, ⟨⟨2, by omega⟩, le_rfl, rfl⟩, f 1, rfl, ?_⟩
         have h12' : (1 : Fin (2 * n + 1)) + 1 = ⟨2, by omega⟩ := Fin.ext (by
-          simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+          simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
             Nat.mod_eq_of_lt (by omega : 2 < 2 * n + 1)])
         convert (hf_adj 1).symm using 2; exact h12'.symm
   }⟩
@@ -193,7 +193,7 @@ theorem odd_closed_walk_of_not_two_colorable {W : Type*} {G : SimpleGraph W}
     (hcol : ¬ IsColorable G 2) :
     ∃ v : W, ∃ w : G.Walk v v, Odd w.length := by
   by_contra h_no_odd
-  push_neg at h_no_odd
+  push Not at h_no_odd
   have h_even : ∀ (v : W) (w : G.Walk v v), w.length % 2 = 0 := fun v w =>
     Nat.even_iff.mp (h_no_odd v w)
   apply hcol
@@ -312,12 +312,12 @@ theorem odd_cycle_of_odd_closed_walk {W : Type*} {G : SimpleGraph W}
   · intro i
     by_cases hi : i.1 + 1 < 2 * n + 1
     · have h_eq : (i + 1).1 = i.1 + 1 := by
-        simp [Fin.val_add, Fin.val_one, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
+        simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1),
           Nat.mod_eq_of_lt hi]
       convert w.adj_getVert_succ (by omega : i.1 < w.length) using 2
     · have hi_last : i.1 = 2 * n := by omega
       have h_eq : (i + 1).1 = 0 := by
-        simp [Fin.val_add, Fin.val_one, hi_last, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
+        simp [Fin.val_add, hi_last, Nat.mod_eq_of_lt (by omega : 1 < 2 * n + 1)]
       have h_end : w.getVert (2 * n + 1) = w.getVert 0 := by
         have h_len_eq : 2 * n + 1 = w.length := hn_eq.symm.trans hw_len.symm
         rw [h_len_eq, Walk.getVert_length, Walk.getVert_zero]
