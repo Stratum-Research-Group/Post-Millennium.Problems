@@ -322,7 +322,7 @@ lemma mem_coneP_iff (f : QuadricCone) :
         · simp
         · intro b _ hb; simp [hb.symm]
         · intro hm'; exact absurd hm hm'
-      rw [hsum, MvPolynomial.coeff_neg] at hcoeff
+      rw [hsum, AddMonoidAlgebra.coeff_neg] at hcoeff
       have hq_ne : q.coeff m ≠ 0 := mem_support_iff.mp hm
       have hpow : (-1 : ℚ) ^ (m 0 + m 1) = -1 :=
         mul_right_cancel₀ hq_ne (hcoeff.trans (neg_one_mul _).symm)
@@ -670,7 +670,7 @@ lemma regularOrderAt_algebraMap (P : Ideal QuadricCone) [P.IsPrime] (hheight : P
       (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hr))) =
       ((IsDiscreteValuationRing.addVal (Localization.AtPrime P)
         (algebraMap QuadricCone (Localization.AtPrime P) r)).getD 0 : ℤ) := by
-  haveI : IsDiscreteValuationRing (Localization.AtPrime P) :=
+  have : IsDiscreteValuationRing (Localization.AtPrime P) :=
     IsRegularInCodimensionOne.dvr_at_heightOne P hheight
   simp only [regularOrderAt]
   set nd := Classical.choose (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone)
@@ -704,7 +704,7 @@ lemma regularOrderAt_algebraMap (P : Ideal QuadricCone) [P.IsPrime] (hheight : P
 lemma regularOrderAt_mul (P : Ideal QuadricCone) [P.IsPrime] (hheight : P.height = 1)
     (u v : (FractionRing QuadricCone)ˣ) :
     regularOrderAt P hheight (u * v) = regularOrderAt P hheight u + regularOrderAt P hheight v := by
-  haveI : IsDiscreteValuationRing (Localization.AtPrime P) :=
+  have : IsDiscreteValuationRing (Localization.AtPrime P) :=
     IsRegularInCodimensionOne.dvr_at_heightOne P hheight
   simp only [regularOrderAt]
   set ndu := Classical.choose (IsLocalization.mk'_surjective (nonZeroDivisors QuadricCone) u.val)
@@ -770,7 +770,7 @@ lemma regularOrderAt_mul (P : Ideal QuadricCone) [P.IsPrime] (hheight : P.height
 
 lemma regularOrderAt_one (P : Ideal QuadricCone) [P.IsPrime] (hheight : P.height = 1) :
     regularOrderAt P hheight 1 = 0 := by
-  haveI : IsDiscreteValuationRing (Localization.AtPrime P) :=
+  have : IsDiscreteValuationRing (Localization.AtPrime P) :=
     IsRegularInCodimensionOne.dvr_at_heightOne P hheight
   have h1 : (1 : (FractionRing QuadricCone)ˣ) = Units.mk0
       (algebraMap QuadricCone (FractionRing QuadricCone) 1)
@@ -818,8 +818,8 @@ lemma regularPrincipalDivisor_coneX :
       apply Subtype.ext
       change coneU ^ 2 * coneV ^ 2 = (coneU * coneV) ^ 2
       ring
-    haveI : coneP.IsPrime := coneP_isPrime
-    haveI : IsDiscreteValuationRing (Localization.AtPrime coneP) :=
+    have : coneP.IsPrime := coneP_isPrime
+    have : IsDiscreteValuationRing (Localization.AtPrime coneP) :=
       IsRegularInCodimensionOne.dvr_at_heightOne coneP coneP_height_eq_one
     have h_add : regularOrderAt coneP coneP_height_eq_one coneX_unit +
         regularOrderAt coneP coneP_height_eq_one coneY_unit =
@@ -922,7 +922,7 @@ lemma regularPrincipalDivisor_coneX :
     change regularOrderAt coneP coneP_height_eq_one coneX_unit = 2
     linarith
   · rw [Finsupp.single_eq_of_ne hQ]
-    haveI : Q.asIdeal.IsPrime := Q.isPrime
+    have : Q.asIdeal.IsPrime := Q.isPrime
     have hxQ : coneX ∉ Q.asIdeal := by
       intro hx
       have hz2 : coneZ ^ 2 = coneX * coneY := by
@@ -952,7 +952,7 @@ lemma regularPrincipalDivisor_coneX :
         dsimp only at h_eq
         subst h_eq
         rfl)
-    haveI : IsDiscreteValuationRing (Localization.AtPrime Q.asIdeal) :=
+    have : IsDiscreteValuationRing (Localization.AtPrime Q.asIdeal) :=
       IsRegularInCodimensionOne.dvr_at_heightOne Q.asIdeal Q.height_eq_one
     have hu : IsUnit (algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) coneX) :=
       (IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime Q.asIdeal) Q.asIdeal coneX).mpr
@@ -1148,7 +1148,7 @@ theorem regularPrincipalDivisor_eq_zero_imp_const (g : (FractionRing QuadricCone
     apply Units.ext
     apply hφ_inj
     simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, p2_unit, q2_unit,
-      Units.val_mk0, IsFractionRing.lift_algebraMap]
+      Units.val_mk0]
     have h_pq : φ g.val * algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) q =
         algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) p := by
       have h_d : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ)) d ≠ 0 :=
@@ -1190,8 +1190,8 @@ theorem regularPrincipalDivisor_eq_zero_imp_const (g : (FractionRing QuadricCone
     have h_prime : Prime h := UniqueFactorizationMonoid.irreducible_iff_prime.mp h_irr
     have h_ndvd_a : ¬ h ∣ a := fun hda => h_irr.not_isUnit (h_rel hda h_dvd_b)
     let Q_h : Ideal QuadricCone := (Ideal.span {h}).comap (Subalgebra.val _).toRingHom
-    haveI hQ_prime : Q_h.IsPrime := by
-      haveI : (Ideal.span {h}).IsPrime := (Ideal.span_singleton_prime h_prime.ne_zero).mpr h_prime
+    have hQ_prime : Q_h.IsPrime := by
+      have : (Ideal.span {h}).IsPrime := (Ideal.span_singleton_prime h_prime.ne_zero).mpr h_prime
       exact Ideal.IsPrime.comap (Subalgebra.val _).toRingHom
     have hQ_ht : Q_h.height = 1 := by
       have h_hc_mem : h * coneSignInv h ∈
@@ -1428,7 +1428,7 @@ theorem regularPrincipalDivisor_eq_zero_imp_const (g : (FractionRing QuadricCone
       dsimp only [Q_h]
       erw [Ideal.mem_comap, Ideal.mem_span_singleton]
       exact dvd_pow h_dvd_b (by norm_num)
-    haveI : IsDiscreteValuationRing (Localization.AtPrime Q_h) :=
+    have : IsDiscreteValuationRing (Localization.AtPrime Q_h) :=
       IsRegularInCodimensionOne.dvr_at_heightOne Q_h hQ_ht
     have ha_unit : IsUnit (algebraMap QuadricCone (Localization.AtPrime Q_h) ⟨a ^ 2, ha2⟩) :=
       (IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime Q_h) Q_h ⟨a ^ 2, ha2⟩).mpr
@@ -1533,20 +1533,20 @@ theorem nontrivial_weilDivisorClassGroup_quadricCone :
     | zero =>
       refine ⟨1, Finsupp.ext fun Q => ?_⟩
       change regularOrderAt Q.asIdeal Q.height_eq_one 1 = 0
-      haveI := Q.isPrime
+      have := Q.isPrime
       exact regularOrderAt_one Q.asIdeal Q.height_eq_one
     | add x y _ _ ihx ihy =>
       obtain ⟨fx, hfx⟩ := ihx
       obtain ⟨fy, hfy⟩ := ihy
       refine ⟨fx * fy, Finsupp.ext fun Q => ?_⟩
-      haveI := Q.isPrime
+      have := Q.isPrime
       change regularOrderAt Q.asIdeal Q.height_eq_one (fx * fy) = x Q + y Q
       rw [regularOrderAt_mul, ← hfx, ← hfy]
       rfl
     | neg x _ ihx =>
       obtain ⟨fx, hfx⟩ := ihx
       refine ⟨fx⁻¹, Finsupp.ext fun Q => ?_⟩
-      haveI := Q.isPrime
+      have := Q.isPrime
       change regularOrderAt Q.asIdeal Q.height_eq_one (fx⁻¹) = -x Q
       have h_inv : regularOrderAt Q.asIdeal Q.height_eq_one (fx⁻¹) +
           regularOrderAt Q.asIdeal Q.height_eq_one fx = 0 := by
@@ -1556,7 +1556,7 @@ theorem nontrivial_weilDivisorClassGroup_quadricCone :
   obtain ⟨f, hf⟩ := h_range _ h0
   have h_triv : regularPrincipalDivisor (f ^ 2 * coneX_unit⁻¹) = 0 := by
     ext Q
-    haveI := Q.isPrime
+    have := Q.isPrime
     change regularOrderAt Q.asIdeal Q.height_eq_one (f ^ 2 * coneX_unit⁻¹) = 0
     rw [regularOrderAt_mul, sq, regularOrderAt_mul]
     have hfQ : regularOrderAt Q.asIdeal Q.height_eq_one f = Finsupp.single coneP_prime 1 Q := by
@@ -1608,7 +1608,7 @@ theorem nontrivial_weilDivisorClassGroup_quadricCone :
       change φ (algebraMap QuadricCone (FractionRing QuadricCone) coneX) = _
       rw [IsFractionRing.lift_algebraMap]
       change incl coneX = _
-      simp only [incl, RingHom.coe_comp, Function.comp_apply]
+      simp only [incl]
       rw [← map_pow]
       rfl
     have hu_ne : algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
@@ -1847,7 +1847,7 @@ lemma polyAwayToConeAway_surjective : Function.Surjective polyAwayToConeAway := 
         unfold polyAwayToConeAway
         rw [IsLocalization.Away.lift_eq]
         simp only [polyToConeAway, map_mul, map_pow, Polynomial.coe_eval₂RingHom,
-          Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X]
+          Polynomial.eval₂_C, Polynomial.eval₂_X]
         rw [coneTLoc_sq]; rfl
       · refine ⟨algebraMap (Polynomial (Polynomial ℚ)) _ (Polynomial.C Polynomial.X * Polynomial.X), ?_⟩
         unfold polyAwayToConeAway
@@ -1955,12 +1955,12 @@ lemma polyToConeAway_injective : Function.Injective polyToConeAway := by
     have hx : ι coneX = coneU ^ 2 := rfl
     simp only [map_sum, map_mul, map_pow, map_zero, hq, hz, hx] at hval
     exact hval
-  obtain ⟨k0, hk0⟩ := Finset.nonempty_iff_ne_empty.mpr (mt Polynomial.support_eq_empty.mp hp0)
+  obtain ⟨k0, hk0⟩ := Finset.ne_empty_iff_nonempty.mp (mt Polynomial.support_eq_empty.mp hp0)
   have hck0 : p.coeff k0 ≠ 0 := Polynomial.mem_support_iff.mp hk0
-  obtain ⟨j0, hj0⟩ := Finset.nonempty_iff_ne_empty.mpr (mt Polynomial.support_eq_empty.mp hck0)
+  obtain ⟨j0, hj0⟩ := Finset.ne_empty_iff_nonempty.mp (mt Polynomial.support_eq_empty.mp hck0)
   let m0 : Fin 2 →₀ ℕ := Finsupp.single 0 (2 * (d + k0) - j0) + Finsupp.single 1 j0
   have hcoeff := congrArg (fun q : MvPolynomial (Fin 2) ℚ => q.coeff m0) hmv
-  simp only [MvPolynomial.coeff_zero, MvPolynomial.coeff_sum] at hcoeff
+  simp only [AddMonoidAlgebra.coeff_zero, MvPolynomial.coeff_sum] at hcoeff
   have hterm : ∀ k ∈ p.support, ∀ j ∈ (p.coeff k).support,
       (MvPolynomial.C ((p.coeff k).coeff j) * (coneU * coneV) ^ j *
         (coneU ^ 2) ^ (d + k - j)).coeff m0 =
@@ -1983,27 +1983,29 @@ lemma polyToConeAway_injective : Function.Injective polyToConeAway := by
           _ = coneU ^ (2 * (d + k) - j) * coneV ^ j := by rw [hsum_exp]
       rw [mul_assoc, hexp]
       simp only [coneU, coneV, MvPolynomial.X_pow_eq_monomial]
-      rw [MvPolynomial.monomial_mul, mul_one, MvPolynomial.C_mul_monomial, mul_one]
+      rw [MvPolynomial.monomial_mul_monomial, mul_one, MvPolynomial.C_mul_monomial, mul_one]
     rw [hpow, MvPolynomial.coeff_monomial]
     by_cases hm : Finsupp.single (0 : Fin 2) (2 * (d + k) - j) + Finsupp.single 1 j = m0
-    · rw [if_pos hm.symm]
-      have h1 := Finsupp.ext_iff.mp hm 1
-      have h0 := Finsupp.ext_iff.mp hm 0
-      simp only [m0, Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, add_zero, zero_add] at h0 h1
-      have hj_eq : j = j0 := by simpa using h1
-      subst hj_eq
-      have hk0_le : j ≤ 2 * (d + k0) := by
-        have hjk0 : j ≤ d + k0 :=
-          le_trans (Polynomial.le_natDegree_of_mem_supp _ hj0)
-            (le_trans (Finset.le_sup (f := fun k => (p.coeff k).natDegree) hk0) (Nat.le_add_right d k0))
-        omega
-      have hk_le : j ≤ 2 * (d + k) := by omega
-      have hk_eq : k = k0 := by omega
-      subst hk_eq
-      rw [if_pos ⟨rfl, rfl⟩]
-    · rw [if_neg (Ne.symm hm), if_neg]
-      rintro ⟨rfl, rfl⟩
-      exact hm rfl
+    · rw [ite_eq_left]
+      · have h1 := Finsupp.ext_iff.mp hm 1
+        have h0 := Finsupp.ext_iff.mp hm 0
+        simp only [m0, add_apply, Finsupp.single_apply, ↓reduceIte] at h0 h1
+        have hj_eq : j = j0 := by simpa using h1
+        subst hj_eq
+        have hk0_le : j ≤ 2 * (d + k0) := by
+          have hjk0 : j ≤ d + k0 :=
+            le_trans (Polynomial.le_natDegree_of_mem_supp _ hj0)
+              (le_trans (Finset.le_sup (f := fun k => (p.coeff k).natDegree) hk0) (Nat.le_add_right d k0))
+          omega
+        have hk_le : j ≤ 2 * (d + k) := by omega
+        have hk_eq : k = k0 := by omega
+        subst hk_eq
+        simp
+      · exact hm.symm
+    · rw [ite_eq_right, ite_eq_right]
+      · rintro ⟨rfl, rfl⟩
+        exact hm rfl
+      · exact fun h => absurd h.symm hm
   have hcoeff' : (∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
       if k = k0 ∧ j = j0 then (p.coeff k0).coeff j0 else 0) = 0 := by
     calc (∑ k ∈ p.support, ∑ j ∈ (p.coeff k).support,
@@ -2014,12 +2016,12 @@ lemma polyToConeAway_injective : Function.Injective polyToConeAway := by
           Finset.sum_congr rfl fun k hk => Finset.sum_congr rfl fun j hj => (hterm k hk j hj).symm
       _ = 0 := hcoeff
   rw [Finset.sum_eq_single k0
-      (fun k _ hne => Finset.sum_eq_zero fun j _ => if_neg (fun h => hne h.1))
+      (fun k _ hne => Finset.sum_eq_zero fun j _ => by simp [hne])
       (fun h => absurd hk0 h),
     Finset.sum_eq_single j0
-      (fun j _ hne => if_neg (fun h => hne h.2))
+      (fun j _ hne => by simp [hne])
       (fun h => absurd hj0 h)] at hcoeff'
-  simp only [↓reduceIte] at hcoeff'
+  simp at hcoeff'
   exact (Polynomial.mem_support_iff.mp hj0) hcoeff'
 
 lemma polyAwayToConeAway_injective : Function.Injective polyAwayToConeAway := by
@@ -2056,18 +2058,18 @@ lemma class_eq_zsmul_coneP (Q : HeightOnePrime QuadricCone) :
       m • (QuotientAddGroup.mk (Finsupp.single coneP_prime 1) : WeilDivisorClassGroup QuadricCone) := by
   by_cases hQ : Q = coneP_prime
   · subst hQ; exact ⟨1, by simp⟩
-  haveI := Q.isPrime
+  have := Q.isPrime
   have hdisj : Disjoint (Submonoid.powers coneX : Set QuadricCone) (Q.asIdeal : Set QuadricCone) := by
     rw [Set.disjoint_left]
     rintro _ ⟨n, rfl⟩ hn
     exact coneX_not_mem_of_ne_coneP Q hQ (Q.isPrime.mem_of_pow_mem n hn)
-  haveI hprime : (Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal).IsPrime :=
+  have hprime : (Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal).IsPrime :=
     IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers coneX)
       (Localization.Away coneX) Q.asIdeal Q.isPrime hdisj
   have hheight : (Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal).height = 1 := by
     rw [IsLocalization.height_map_of_disjoint (Submonoid.powers coneX) Q.asIdeal hdisj]
     exact Q.height_eq_one
-  haveI : IsDomain (Localization.Away coneX) :=
+  have : IsDomain (Localization.Away coneX) :=
     IsLocalization.isDomain_localization
       (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero coneX_ne_zero))
   have hprin : Submodule.IsPrincipal (Ideal.map (algebraMap QuadricCone (Localization.Away coneX)) Q.asIdeal) :=
@@ -2106,7 +2108,7 @@ lemma class_eq_zsmul_coneP (Q : HeightOnePrime QuadricCone) :
   have hdiv_Q : regularPrincipalDivisor a_unit Q = 1 := by
     change regularOrderAt Q.asIdeal Q.height_eq_one a_unit = 1
     rw [regularOrderAt_algebraMap Q.asIdeal Q.height_eq_one a ha_ne]
-    letI : IsDiscreteValuationRing (Localization.AtPrime Q.asIdeal) :=
+    let : IsDiscreteValuationRing (Localization.AtPrime Q.asIdeal) :=
       (inferInstance : IsRegularInCodimensionOne QuadricCone).dvr_at_heightOne Q.asIdeal Q.height_eq_one
     have ha_loc_ne : algebraMap QuadricCone (Localization.AtPrime Q.asIdeal) a ≠ 0 := by
       intro h0
@@ -2195,7 +2197,7 @@ lemma class_eq_zsmul_coneP (Q : HeightOnePrime QuadricCone) :
       exact hQ'Q (by cases Q; cases Q'; simp_all)
     change regularOrderAt Q'.asIdeal Q'.height_eq_one a_unit = 0
     rw [regularOrderAt_algebraMap Q'.asIdeal Q'.height_eq_one a ha_ne]
-    letI : IsDiscreteValuationRing (Localization.AtPrime Q'.asIdeal) :=
+    let : IsDiscreteValuationRing (Localization.AtPrime Q'.asIdeal) :=
       (inferInstance : IsRegularInCodimensionOne QuadricCone).dvr_at_heightOne Q'.asIdeal Q'.height_eq_one
     have hunit' : IsUnit (algebraMap QuadricCone (Localization.AtPrime Q'.asIdeal) a) :=
       (IsLocalization.AtPrime.isUnit_to_map_iff
@@ -2206,10 +2208,10 @@ lemma class_eq_zsmul_coneP (Q : HeightOnePrime QuadricCone) :
       Finsupp.single Q 1 + Finsupp.single coneP_prime m := by
     ext Q'
     by_cases h1 : Q' = Q
-    · subst h1; simp [hdiv_Q, Finsupp.single_apply, Ne.symm hQ]
+    · subst h1; simp [hdiv_Q, Ne.symm hQ]
     · by_cases h2 : Q' = coneP_prime
-      · subst h2; simp [m, Finsupp.single_apply, hQ]
-      · simp [hdiv_other Q' h1 h2, Finsupp.single_apply, h1, h2]
+      · subst h2; simp [m, hQ]
+      · simp [hdiv_other Q' h1 h2, h1, h2]
   have h0 : (QuotientAddGroup.mk (regularPrincipalDivisor a_unit) :
       WeilDivisorClassGroup QuadricCone) = 0 :=
     (QuotientAddGroup.eq_zero_iff _).mpr (AddSubgroup.subset_closure ⟨a_unit, rfl⟩)
