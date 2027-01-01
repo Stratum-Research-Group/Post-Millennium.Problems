@@ -16,7 +16,7 @@ import PostMillenniumProblems.Analysis.MinkowskiKakeya
 Proves the two single-tube volume estimates for planar Kakeya tubes in `Fin 2 → ℝ`:
 1. `volume_two_slab_eq`: the intersection of two slabs of width `2 * δ` in linearly
    independent directions `n, n'` has Lebesgue measure `4 * δ ^ 2 / |det2 n n'|`.
-2. `volume_thickening_seg_ge` and `volume_thickening_seg_le`: for a unit direction `v`
+2. `volume_tube_ge` and `volume_tube_le`: for a unit direction `v`
    and `0 < δ < 1`, the `δ`-thickening of `seg x v` has measure in `[2 * δ, 6 * δ]`.
 -/
 
@@ -178,10 +178,15 @@ lemma volume_thickening_segLen_ge (ℓ : ℝ) (hℓ : 0 < ℓ) (x v : Fin 2 → 
   rw [← hR_vol]
   exact measure_mono hR_sub
 
-lemma volume_thickening_seg_ge (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
+lemma volume_tubeLen_ge (ℓ : ℝ) (hℓ : 0 < ℓ) (x v : Fin 2 → ℝ)
+    (hv : v 0 ^ 2 + v 1 ^ 2 = 1) (δ : ℝ) (hδ : 0 < δ) :
+    ENNReal.ofReal (2 * δ * ℓ) ≤ volume (tubeLen δ ℓ x v) :=
+  volume_thickening_segLen_ge ℓ hℓ x v hv δ hδ
+
+lemma volume_tube_ge (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
     (δ : ℝ) (hδ : 0 < δ) :
-    ENNReal.ofReal (2 * δ) ≤ volume (Metric.thickening δ (seg x v)) := by
-  simpa [seg] using volume_thickening_segLen_ge 1 one_pos x v hv δ hδ
+    ENNReal.ofReal (2 * δ) ≤ volume (tube δ x v) :=
+  by simpa [tube, tubeLen, seg] using volume_thickening_segLen_ge 1 one_pos x v hv δ hδ
 
 lemma volume_two_slab_Icc_eq (n n' : Fin 2 → ℝ) (hdet : det2 n n' ≠ 0) (a b r1 r2 : ℝ)
     (hr1 : 0 < r1) (_hr2 : 0 < r2) :
@@ -288,10 +293,15 @@ lemma volume_thickening_segLen_le (ℓ : ℝ) (_hℓ : 0 < ℓ) (x v : Fin 2 →
         apply ENNReal.ofReal_le_ofReal
         nlinarith
 
-lemma volume_thickening_seg_le (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
+lemma volume_tubeLen_le (ℓ : ℝ) (hℓ : 0 < ℓ) (x v : Fin 2 → ℝ)
+    (hv : v 0 ^ 2 + v 1 ^ 2 = 1) (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < ℓ / 4) :
+    volume (tubeLen δ ℓ x v) ≤ ENNReal.ofReal (6 * δ * ℓ) :=
+  volume_thickening_segLen_le ℓ hℓ x v hv δ hδ0 hδ1
+
+lemma volume_tube_le (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1)
     (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4) :
-    volume (Metric.thickening δ (seg x v)) ≤ ENNReal.ofReal (6 * δ) := by
-  simpa [seg] using volume_thickening_segLen_le 1 one_pos x v hv δ hδ0 (by linarith)
+    volume (tube δ x v) ≤ ENNReal.ofReal (6 * δ) :=
+  by simpa [tube, tubeLen, seg] using volume_thickening_segLen_le 1 one_pos x v hv δ hδ0 (by linarith)
 
 /-! ### Step 4: $L^2$ expansion of a finite sum of tube indicators -/
 
@@ -837,7 +847,7 @@ theorem kakeya_thickening_log_bound (K : Set (Fin 2 → ℝ)) (hK : IsKakeyaSet 
   have hT_meas : ∀ i, MeasurableSet (T i) := fun i => Metric.isOpen_thickening.measurableSet
   have hT_fin : ∀ i, volume (T i) ≠ ⊤ := fun i =>
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (volume_thickening_seg_le (x i) (gridDir δ i) (gridDir_unit δ i) δ hδ0 hδ1)
+      (volume_tube_le (x i) (gridDir δ i) (gridDir_unit δ i) δ hδ0 hδ1)
   have hK_fin : volume (Metric.thickening δ K) ≠ ⊤ := by
     obtain ⟨R, hR⟩ := hK.1.isBounded.subset_ball 0
     have hsub : Metric.thickening δ K ⊆ Metric.ball 0 (R + 1) := by
@@ -946,7 +956,7 @@ theorem kakeya_thickening_log_bound (K : Set (Fin 2 → ℝ)) (hK : IsKakeyaSet 
     rw [hf_eq]
     have h_each : ∀ i : Fin (gridN δ), 2 * δ ≤ (volume (T i)).toReal := fun i =>
       (ENNReal.ofReal_le_iff_le_toReal (hT_fin i)).mp
-        (volume_thickening_seg_ge (x i) (gridDir δ i) (gridDir_unit δ i) δ hδ0)
+        (volume_tube_ge (x i) (gridDir δ i) (gridDir_unit δ i) δ hδ0)
     have h_sum_ge : 2 * δ * (gridN δ : ℝ) ≤ ∑ i : Fin (gridN δ), (volume (T i)).toReal := by
       calc 2 * δ * (gridN δ : ℝ)
           = ∑ _i : Fin (gridN δ), (2 * δ) := by simp [mul_comm]
@@ -1013,5 +1023,44 @@ Note: this does not imply `KakeyaConjecture 2` (`dimH K = 2`), since `dimH ≤ l
 theorem kakeya_lowerMinkowskiDim_eq_two (K : Set (Fin 2 → ℝ)) (hK : IsKakeyaSet 2 K) :
     lowerMinkowskiDim 2 K = 2 :=
   lowerMinkowskiDim_eq_two_of_log_bound K hK.1.isBounded (kakeya_thickening_log_bound K hK)
+
+lemma sum_volume_inter_gridTube_le (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4)
+    (S : Finset (Fin (gridN δ))) (x : Fin (gridN δ) → Fin 2 → ℝ)
+    (F : Set (Fin 2 → ℝ)) (hF : MeasurableSet F) (hF_fin : volume F ≠ ⊤) :
+    ∑ i ∈ S, (volume (F ∩ tube δ (x i) (gridDir δ i))).toReal ≤
+      Real.sqrt (volume F).toReal *
+        Real.sqrt ((1 + 144 * Real.log (8 * Real.pi / δ)) *
+          ∑ i ∈ S, (volume (tube δ (x i) (gridDir δ i))).toReal) := by
+  let T : S → Set (Fin 2 → ℝ) := fun i => tube δ (x i.1) (gridDir δ i.1)
+  have hT_meas : ∀ i : S, MeasurableSet (T i) := fun i => tube_measurable δ (x i.1) (gridDir δ i.1)
+  have hT_fin : ∀ i : S, volume (T i) ≠ ⊤ := fun i =>
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      (volume_tube_le (x i.1) (gridDir δ i.1) (gridDir_unit δ i.1) δ hδ0 hδ1)
+  have h_ang : ∀ i : S,
+      ∑ j ∈ Finset.univ.erase i, (|det2 (gridDir δ i.1) (gridDir δ j.1)|)⁻¹ ≤
+        (32 / δ) * Real.log (8 * Real.pi / δ) := by
+    intro i
+    calc ∑ j ∈ Finset.univ.erase i, (|det2 (gridDir δ i.1) (gridDir δ j.1)|)⁻¹
+        = ∑ j ∈ (Finset.univ.erase i).image Subtype.val,
+            (|det2 (gridDir δ i.1) (gridDir δ j)|)⁻¹ := by
+          rw [Finset.sum_image (fun _ _ _ _ h => Subtype.ext h)]
+      _ ≤ ∑ j ∈ Finset.univ.erase i.1, (|det2 (gridDir δ i.1) (gridDir δ j)|)⁻¹ := by
+          apply Finset.sum_le_sum_of_subset_of_nonneg
+          · intro j hj
+            rw [Finset.mem_image] at hj
+            rcases hj with ⟨j', hj', rfl⟩
+            exact Finset.mem_erase.mpr ⟨fun h => (Finset.ne_of_mem_erase hj') (Subtype.ext h),
+              Finset.mem_univ _⟩
+          · intro _ _ _; positivity
+      _ ≤ (32 / δ) * Real.log (8 * Real.pi / δ) := gridDir_ang_sum hδ0 hδ1 i.1
+  have hL2 := l2_tube_bound_of_hypotheses δ hδ0 hδ1 (fun i : S => gridDir δ i.1)
+    (fun i : S => x i.1) (fun i => gridDir_unit δ i.1)
+    (fun i j hij => gridDir_det_ne_zero hδ0 i.1 j.1 (fun h => hij (Subtype.ext h)))
+    h_ang
+  have h_dens := sum_volume_inter_tube_le F hF hF_fin T hT_meas hT_fin hL2
+  dsimp only [T] at h_dens
+  rw [Finset.sum_coe_sort S (fun i => (volume (F ∩ tube δ (x i) (gridDir δ i))).toReal),
+    Finset.sum_coe_sort S (fun i => (volume (tube δ (x i) (gridDir δ i))).toReal)] at h_dens
+  exact h_dens
 
 end PostMillenniumProblems.Analysis

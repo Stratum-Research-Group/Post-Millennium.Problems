@@ -25,4 +25,5 @@ import PostMillenniumProblems.Analysis.Kakeya
 import PostMillenniumProblems.Analysis.MinkowskiKakeya
 import PostMillenniumProblems.Analysis.CordobaTube
 import PostMillenniumProblems.Analysis.HausdorffCover
+import PostMillenniumProblems.Analysis.DyadicBands
 import PostMillenniumProblems.Geometry.InscribedSquare
