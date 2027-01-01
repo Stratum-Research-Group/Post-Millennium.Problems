@@ -437,4 +437,78 @@ theorem mathD_0_eq (π : RGS) :
         · subst c4; simp
         · simp [c1, c2, c3, c4, Ne.symm c1, Ne.symm c2, Ne.symm c3, Ne.symm c4]
 
+/-- The new edges added when advancing from `prefixEdges t` to `prefixEdges (t + 1)`:
+the path edge `{t, t + 1}` and all spokes incident to `t + 1`. -/
+def stepEdges (t : ℕ) : Finset (Sym2 (Fin 54)) :=
+  (prefixEdges (t + 1)) \ (prefixEdges t)
+
+theorem disjoint_prefixEdges_stepEdges (t : ℕ) :
+    Disjoint (prefixEdges t) (stepEdges t) :=
+  Finset.disjoint_sdiff
+
+theorem prefixEdges_succ (t : ℕ) :
+    prefixEdges (t + 1) = prefixEdges t ∪ stepEdges t := by
+  rw [stepEdges, Finset.union_sdiff_of_subset]
+  intro e he
+  simp only [prefixEdges, Finset.mem_filter] at he ⊢
+  refine ⟨he.1, fun v hv => ?_⟩
+  rcases he.2 v hv with h | h
+  · exact Or.inl (Nat.le_succ_of_le h)
+  · exact Or.inr h
+
+/-- The path edge `{i, i + 1}` in `Fin 54` (valid for `i < 53`). -/
+def pathEdge (i : ℕ) (hi : i + 1 < 54 := by omega) : Sym2 (Fin 54) :=
+  s(⟨i, by omega⟩, ⟨i + 1, hi⟩)
+
+/-- For `S : Finset (Sym2 (Fin 54))` and `t < 51`, `lastComponentStart S t` is the smallest
+`s ≤ t` such that every path edge `{i, i + 1}` for `s ≤ i < t` belongs to `S`. -/
+def lastComponentStart (S : Finset (Sym2 (Fin 54))) (t : ℕ) (_ht : t < 51) : ℕ :=
+  ((Finset.range (t + 1)).filter fun s =>
+    ∀ i ∈ Finset.Ico s t, ∃ hi : i + 1 < 54, pathEdge i hi ∈ S).min'
+    ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_self t),
+      fun i hi => by simp at hi⟩⟩
+
+theorem lastComponentStart_le (S : Finset (Sym2 (Fin 54))) (t : ℕ) (ht : t < 51) :
+    lastComponentStart S t ht ≤ t := by
+  have hmem := Finset.min'_mem ((Finset.range (t + 1)).filter fun s =>
+    ∀ j ∈ Finset.Ico s t, ∃ hj : j + 1 < 54, pathEdge j hj ∈ S)
+    ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_self t),
+      fun j hj => by simp at hj⟩⟩
+  exact Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hmem).1)
+
+theorem pathEdge_mem_of_lastComponentStart_le (S : Finset (Sym2 (Fin 54))) (t : ℕ) (ht : t < 51)
+    {i : ℕ} (hi1 : lastComponentStart S t ht ≤ i) (hi2 : i < t) :
+    ∃ hi : i + 1 < 54, pathEdge i hi ∈ S := by
+  have hmem := Finset.min'_mem ((Finset.range (t + 1)).filter fun s =>
+    ∀ j ∈ Finset.Ico s t, ∃ hj : j + 1 < 54, pathEdge j hj ∈ S)
+    ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_self t),
+      fun j hj => by simp at hj⟩⟩
+  exact (Finset.mem_filter.mp hmem).2 i (Finset.mem_Ico.mpr ⟨hi1, hi2⟩)
+
+theorem pathEdge_pred_notMem_lastComponentStart (S : Finset (Sym2 (Fin 54))) (t : ℕ) (ht : t < 51)
+    (hpos : 0 < lastComponentStart S t ht) :
+    ∀ hi : lastComponentStart S t ht - 1 + 1 < 54, pathEdge (lastComponentStart S t ht - 1) hi ∉ S := by
+  intro hi hmem
+  set s := lastComponentStart S t ht
+  have hs_le : s ≤ t := lastComponentStart_le S t ht
+  have hmin : s ≤ s - 1 := by
+    apply Finset.min'_le
+    rw [Finset.mem_filter, Finset.mem_range]
+    refine ⟨by omega, fun j hj => ?_⟩
+    rw [Finset.mem_Ico] at hj
+    by_cases hjs : j = s - 1
+    · subst hjs; exact ⟨hi, hmem⟩
+    · exact pathEdge_mem_of_lastComponentStart_le S t ht (by omega) hj.2
+  omega
+
+/-- Every `blockRGS mask s t` produced by `H54DP` is a canonical partition in `allPartitions`. -/
+theorem blockRGS_mem_allPartitions :
+    ∀ (mask : Fin 8) (s t : Fin 51), blockRGS mask.1 s.1 t.1 ∈ allPartitions := by
+  have h32 : ∀ b0 b1 b2 b3 b4 : Bool,
+      normalizeRGS [if b0 then 0 else 1, if b1 then 0 else 2, if b2 then 0 else 3,
+        if b3 then 0 else 4, if b4 then 0 else 5] ∈ allPartitions := by
+    decide
+  intro mask s t
+  exact h32 (mask.1 &&& 1 != 0) (mask.1 &&& 2 != 0) (mask.1 &&& 4 != 0) (s.1 == 0) (t.1 == N - 1)
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
