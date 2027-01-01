@@ -239,4 +239,14 @@ noncomputable def mathD (t : ℕ) (π : RGS) : ℕ :=
   letI := Classical.propDecidable
   ((prefixEdges t).powerset.filter (fun S => inducedPartition S == π)).card
 
+/-- At `t = 50`, `prefixEdges 50` is the entire edge set `H54.edgeFinset`. -/
+theorem prefixEdges_50 : prefixEdges 50 = H54.edgeFinset := by
+  ext e
+  simp only [prefixEdges, Finset.mem_filter, SimpleGraph.mem_edgeFinset]
+  exact ⟨fun h => h.1, fun h => ⟨h, fun v _ => by have := v.2; omega⟩⟩
+
+/-- Consequently, `(prefixEdges 50).card = 130`. -/
+theorem prefixEdges_card_50 : (prefixEdges 50).card = 130 := by
+  rw [prefixEdges_50, h54_graph_edge_count]
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
