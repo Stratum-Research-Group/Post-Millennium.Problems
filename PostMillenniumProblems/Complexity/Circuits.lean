@@ -3,6 +3,8 @@ import Mathlib.Data.Fin.VecNotation
 
 namespace PostMillenniumProblems.Complexity
 
+namespace Circuits
+
 /-- A gate in a Boolean circuit with `n` inputs and `m` previously computed wires. -/
 inductive Gate (n m : ℕ) : Type
   | input : Fin n → Gate n m
@@ -140,11 +142,13 @@ def Circuit.const1 (n : ℕ) (b : Bool) : Circuit n 1 :=
 def Circuit.input1 {n : ℕ} (i : Fin n) : Circuit n 1 :=
   .cons (.input i) .nil
 
+end Circuits
+
 /-- Non-uniform polynomial-size circuit family on `n` inputs. -/
 structure PolyCircuitFamily (L : List Bool → Bool) : Type where
   sizeBound : Polynomial ℕ
   size : ℕ → ℕ
-  circuit : ∀ n : ℕ, Circuit n (size n)
+  circuit : ∀ n : ℕ, Circuits.Circuit n (size n)
   size_le : ∀ n : ℕ, size n ≤ sizeBound.eval n
   correct : ∀ (n : ℕ) (x : Fin n → Bool), (circuit n).eval x = L (List.ofFn x)
 

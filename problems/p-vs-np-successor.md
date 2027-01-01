@@ -12,12 +12,19 @@ Successor to the P vs NP problem.
 
 ## Current State
 
-**Statement shape formalised** (`ImpagliazzoModel`, `Algorithmica`, `Heuristica`, `Pessiland`, `Minicrypt`, `Cryptomania`, `impagliazzo_five_worlds_exhaustive`, and `impagliazzo_five_worlds_pairwise_disjoint` proved `sorry`-free in `PvsNPSuccessor.lean`; `NPNotInPPoly`, `PNeNP`, `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np` are also proved `sorry`-free). The implication chain `hasPKE → hasOWF → ¬ hasAvgCaseNP → PNeNP` is carried as fields of `ImpagliazzoModel` (assumed in the model rather than derived from Turing-machine reductions).
+**Statement formalised** (`sorry`-free):
+- [`PvsNPSuccessor.lean`](../PostMillenniumProblems/Complexity/PvsNPSuccessor.lean): `ImpagliazzoModel`, `Algorithmica`–`Cryptomania`, `impagliazzo_five_worlds_exhaustive`, `impagliazzo_five_worlds_pairwise_disjoint`, `NPNotInPPoly`, `PNeNP`, `exists_hard_boolean_function`, `shannon_circuit_lower_bound`, `shannon_depth_lower_bound`, and `np_not_in_ppoly_implies_p_ne_np`.
+- [`PolyTime.lean`](../PostMillenniumProblems/Complexity/PolyTime.lean): `InP` and `InNP` over Mathlib's `Turing.TM2ComputableInPolyTime`.
+- [`Circuits.lean`](../PostMillenniumProblems/Complexity/Circuits.lean): `Circuits.Circuit`, `PolyCircuitFamily`, and `InPPoly` (non-uniform polynomial-size Boolean circuit families).
+- [`Simulation.lean`](../PostMillenniumProblems/Complexity/Simulation.lean): `inP_subset_inPPoly` (`P ⊆ P/poly` proved unconditionally over `FinTM2`), `tm2ComplexityModel`, `tm2_np_not_in_ppoly_implies_p_ne_np`, `InFP`, `TM2HasAvgCaseNP`, `TM2HasOWF`, `tm2_not_avgCaseNP_implies_pNeNP` (proved unconditionally), `tm2ImpagliazzoModel`, `tm2_impagliazzo_five_worlds_exhaustive`, and `tm2_impagliazzo_five_worlds_pairwise_disjoint`. On `tm2ImpagliazzoModel`, `p_subset_ppoly` and `not_avgCaseNP_implies_pNeNP` are proved over `FinTM2`, while `pke_implies_owf` and `owf_implies_not_avgCaseNP` remain explicit reduction hypotheses.
 
 ## What Would Have to Be True to Finish
 
-Formalisation of Impagliazzo's five-worlds classification, followed by a refereed, human-readable proof accepted by experts (per Baez's rules) and any Lean 4 formalization.
+Formalisation of the remaining cryptographic reductions (`pke_implies_owf` and `owf_implies_not_avgCaseNP`), followed by a refereed, human-readable proof accepted by experts (per Baez's rules) and any Lean 4 formalization.
 
-## Lean File
+## Lean Files
 
-[`PostMillenniumProblems/Complexity/PvsNPSuccessor.lean`](../PostMillenniumProblems/Complexity/PvsNPSuccessor.lean)
+- [`PostMillenniumProblems/Complexity/PvsNPSuccessor.lean`](../PostMillenniumProblems/Complexity/PvsNPSuccessor.lean)
+- [`PostMillenniumProblems/Complexity/PolyTime.lean`](../PostMillenniumProblems/Complexity/PolyTime.lean)
+- [`PostMillenniumProblems/Complexity/Circuits.lean`](../PostMillenniumProblems/Complexity/Circuits.lean)
+- [`PostMillenniumProblems/Complexity/Simulation.lean`](../PostMillenniumProblems/Complexity/Simulation.lean)
