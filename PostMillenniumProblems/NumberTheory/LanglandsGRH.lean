@@ -66,7 +66,8 @@ noncomputable def riemannZetaModel : LanglandsModel where
   motiveL := fun _ => riemannZeta
   automorphicL := fun _ => riemannZeta
 
-/-- `LanglandsReciprocity` holds for `riemannZetaModel`. -/
+/-- Degenerate one-point instance: `LanglandsReciprocity` holds for `riemannZetaModel` by `rfl`
+since both `motiveL` and `automorphicL` are defined as `riemannZeta`. -/
 theorem riemannZetaModel_reciprocity : LanglandsReciprocity riemannZetaModel :=
   fun _ => ⟨(), fun _ => rfl⟩
 
