@@ -133,10 +133,7 @@ def runAlg2 : List ℕ :=
   let dp := (List.range N).foldl (fun dp t => dp ++ [stepColumn t dp]) []
   dp.getD (N - 1) []
 
-set_option trustEvalAsAxioms true in
-/-- Mass conservation theorem for Algorithm 2 on `H54`: `∑ π, D_{N-1}(π) = 2^130`. -/
-theorem h54_alg2_mass_conservation : runAlg2.foldl (· + ·) 0 = 2 ^ 130 := by
-  native_decide
+#eval runAlg2.foldl (· + ·) 0 == 2 ^ 130
 
 /-- Check whether `u⁺` (`3`) is connected to `v⁺` (`4`, if `targetIsPlus`) or `v⁻` (`6`,
 if `!targetIsPlus`) in the 7-element glued partition `π⁺ ⊔_T π⁻`
@@ -181,11 +178,6 @@ def h54GapCounts : ℕ × ℕ :=
           (if glueConnected p1 p2 true then np + w else np,
            if glueConnected p1 p2 false then nm + w else nm)) (np, nm)) (0, 0)
 
-set_option trustEvalAsAxioms true in
-/-- Exact `H54` gap theorem at `p = 1/2` (`a = c = 1, b = 2`):
-`N⁻ = N⁺ + 44048346544912417043202761606423595644343`. -/
-theorem h54_alg2_gap :
-    h54GapCounts.2 = h54GapCounts.1 + 44048346544912417043202761606423595644343 := by
-  native_decide
+#eval h54GapCounts.2 == h54GapCounts.1 + 44048346544912417043202761606423595644343
 
 end PostMillenniumProblems.Combinatorics.H54DP

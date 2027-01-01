@@ -139,14 +139,10 @@ def main() -> int:
             print(f"[Check 2] Row {num}: {unmentioned} theorem(s) not mentioned in README or Current State")
 
     # Check 3: no sorry, admit, native_decide, or axiom outside comments
-    # (H54DP.lean is explicitly allowlisted for native_decide on the 52-state DP)
-    native_decide_allowlist = {"H54DP.lean"}
     forbidden_re = re.compile(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s+", re.MULTILINE)
     for lean_file in sorted(LEAN_DIR.rglob("*.lean")):
         stripped = strip_lean_comments(lean_file.read_text(encoding="utf-8"))
         for m in forbidden_re.finditer(stripped):
-            if m.group(0).strip() == "native_decide" and lean_file.name in native_decide_allowlist:
-                continue
             errors.append(f"[Check 3] {lean_file.relative_to(ROOT)}: forbidden `{m.group(0).strip()}`")
 
     # Check 5: every Lean file under PostMillenniumProblems is named in README or a problem page
