@@ -5,7 +5,7 @@ Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Matrix.Mul
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NoncommRing
@@ -54,6 +54,42 @@ def MatMulRank (R : Type*) [CommRing R] (n r : ℕ) : Prop :=
           (∑ p : Fin n, ∑ q : Fin n, a t p q * A p q) *
           (∑ p : Fin n, ∑ q : Fin n, b t p q * B p q) *
           c t i j
+
+/-- Strassen's 7-product decomposition witnesses `MatMulRank R 2 7` over any `CommRing R`. -/
+theorem matMulRank_two_seven (R : Type*) [CommRing R] : MatMulRank R 2 7 := by
+  let a : Fin 7 → Fin 2 → Fin 2 → R := fun t p q =>
+    match t.1, p.1, q.1 with
+    | 0, 0, 0 => 1 | 0, 1, 1 => 1
+    | 1, 1, 0 => 1 | 1, 1, 1 => 1
+    | 2, 0, 0 => 1
+    | 3, 1, 1 => 1
+    | 4, 0, 0 => 1 | 4, 0, 1 => 1
+    | 5, 1, 0 => 1 | 5, 0, 0 => -1
+    | 6, 0, 1 => 1 | 6, 1, 1 => -1
+    | _, _, _ => 0
+  let b : Fin 7 → Fin 2 → Fin 2 → R := fun t p q =>
+    match t.1, p.1, q.1 with
+    | 0, 0, 0 => 1 | 0, 1, 1 => 1
+    | 1, 0, 0 => 1
+    | 2, 0, 1 => 1 | 2, 1, 1 => -1
+    | 3, 1, 0 => 1 | 3, 0, 0 => -1
+    | 4, 1, 1 => 1
+    | 5, 0, 0 => 1 | 5, 0, 1 => 1
+    | 6, 1, 0 => 1 | 6, 1, 1 => 1
+    | _, _, _ => 0
+  let c : Fin 7 → Fin 2 → Fin 2 → R := fun t i j =>
+    match t.1, i.1, j.1 with
+    | 0, 0, 0 => 1 | 0, 1, 1 => 1
+    | 1, 1, 0 => 1 | 1, 1, 1 => -1
+    | 2, 0, 1 => 1 | 2, 1, 1 => 1
+    | 3, 0, 0 => 1 | 3, 1, 0 => 1
+    | 4, 0, 0 => -1 | 4, 0, 1 => 1
+    | 5, 1, 1 => 1
+    | 6, 0, 0 => 1
+    | _, _, _ => 0
+  refine ⟨a, b, c, fun A B i j => ?_⟩
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_seven, a, b, c] <;> ring
 
 /-- The matrix multiplication exponent `ω` over `R`: the infimum of `ω : ℝ` such that
 `n × n` matrix multiplication has bilinear rank `O(n^ω)`. -/
