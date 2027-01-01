@@ -466,6 +466,18 @@ noncomputable def initLayerCircuit (tm : FinTM2) [∀ k, Fintype (tm.Γ k)]
   (initLabelCircuit tm n).append
     ((initVarCircuit tm n).append (initStacksPrefix tm inputAlpha n W (Fintype.card tm.K)))
 
+/-- Append a single `Gate.and` of two existing wires `a b : Fin m` onto `c : Circuit n m`. -/
+def Circuit.appendAnd {n m : ℕ} (c : Circuit n m) (a b : Fin m) : Circuit n (m + 1) :=
+  .cons (.and a b) c
+
+/-- Append a single `Gate.or` of two existing wires `a b : Fin m` onto `c : Circuit n m`. -/
+def Circuit.appendOr {n m : ℕ} (c : Circuit n m) (a b : Fin m) : Circuit n (m + 1) :=
+  .cons (.or a b) c
+
+/-- Append a `Gate.const b` onto `c : Circuit n m`. -/
+def Circuit.appendConst {n m : ℕ} (c : Circuit n m) (b : Bool) : Circuit n (m + 1) :=
+  .cons (.const b) c
+
 /-- Total width bound on the input and output stacks after `t` padded steps. -/
 theorem finTM2_width_le (tm : FinTM2) (t : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     ((finTM2StepN tm t c).stk tm.k₀).length + ((finTM2StepN tm t c).stk tm.k₁).length ≤
