@@ -536,116 +536,42 @@ private def inBlockTerm (mask : Fin 8) (s t : ℕ) (i : Fin 5) : Bool :=
   | 3 => s == 0
   | _ => t == N - 1
 
-/-- `blockRGS mask s t` equals `inducedPartition (blockEdgeSet mask s t hs ht)`. -/
-theorem blockRGS_eq_inducedPartition (mask : Fin 8) (s t : ℕ) (hs : s ≤ t) (ht : t < 51) :
-    blockRGS mask.1 s t = inducedPartition (blockEdgeSet mask s t hs ht) := by
+private def inBlockVertex (mask : Fin 8) (s t : ℕ) (v : Fin 54) : Prop :=
+  (s ≤ v.1 ∧ v.1 ≤ t) ∨
+  (v.1 = 51 ∧ (mask.1 &&& 1 != 0) = true) ∨
+  (v.1 = 52 ∧ (mask.1 &&& 2 != 0) = true) ∨
+  (v.1 = 53 ∧ (mask.1 &&& 4 != 0) = true)
+
+/-- General invariance lemma: any edge set `S` whose edges stay inside `inBlockVertex mask s t`
+and which connects every active terminal `terminalIdx k` to `t` induces `blockRGS mask.1 s t`. -/
+theorem inducedPartition_eq_blockRGS_of_spanning (mask : Fin 8) (s t : ℕ) (hs : s ≤ t) (ht : t < 51)
+    (S : Finset (Sym2 (Fin 54)))
+    (hB_edge : ∀ u v : Fin 54,
+      (SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Adj u v →
+      inBlockVertex mask s t u ∧ inBlockVertex mask s t v)
+    (hreach_t : ∀ k : Fin 5, inBlockTerm mask s t k = true →
+      (SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
+        (terminalIdx k) ⟨t, by omega⟩) :
+    blockRGS mask.1 s t = inducedPartition S := by
+  have hB_term : ∀ k : Fin 5, inBlockVertex mask s t (terminalIdx k) ↔
+      inBlockTerm mask s t k = true := by
+    intro k
+    fin_cases k <;> simp [inBlockVertex, terminalIdx, inBlockTerm, N] <;> omega
+  have hreach_fwd : ∀ x y : Fin 54,
+      (SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable x y →
+      x = y ∨ (inBlockVertex mask s t x ∧ inBlockVertex mask s t y) := by
+    intro x y ⟨w⟩
+    induction w with
+    | nil => exact Or.inl rfl
+    | @cons u v w hadj _ ih =>
+      obtain ⟨hu, hv⟩ := hB_edge u v hadj
+      rcases ih with rfl | ⟨_, hw⟩
+      · exact Or.inr ⟨hu, hv⟩
+      · exact Or.inr ⟨hu, hw⟩
   have hreach : ∀ i j : Fin 5,
-      (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Reachable
+      (SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin 54)))).Reachable
         (terminalIdx i) (terminalIdx j) ↔
       (i = j ∨ (inBlockTerm mask s t i = true ∧ inBlockTerm mask s t j = true)) := by
-    let B : Fin 54 → Prop := fun v =>
-      (s ≤ v.1 ∧ v.1 ≤ t) ∨
-      (v.1 = 51 ∧ (mask.1 &&& 1 != 0) = true) ∨
-      (v.1 = 52 ∧ (mask.1 &&& 2 != 0) = true) ∨
-      (v.1 = 53 ∧ (mask.1 &&& 4 != 0) = true)
-    have hB_term : ∀ k : Fin 5, B (terminalIdx k) ↔ inBlockTerm mask s t k = true := by
-      intro k
-      fin_cases k <;> simp [B, terminalIdx, inBlockTerm, N] <;> omega
-    have hB_edge : ∀ u v : Fin 54,
-        (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Adj u v →
-        B u ∧ B v := by
-      intro u v hadj
-      rw [SimpleGraph.fromEdgeSet_adj] at hadj
-      rcases hadj with ⟨hmem, _⟩
-      have hsub : ∀ {a b : Fin 54}, s(a, b) ∈ blockEdgeSet mask s t hs ht → B a ∧ B b := by
-        intro a b hab
-        simp only [blockEdgeSet, Finset.mem_union, Finset.mem_map, Finset.mem_attach, true_and,
-          Subtype.exists, Finset.mem_Ico] at hab
-        rcases hab with ((⟨i, hi, heq⟩ | h1) | h2) | h3
-        · simp only [Function.Embedding.coeFn_mk, pathEdge, Sym2.eq_iff, Fin.ext_iff] at heq
-          rcases heq with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> constructor <;> left <;> omega
-        · split_ifs at h1 with hm1
-          · simp only [Finset.mem_singleton, Sym2.eq_iff, Fin.ext_iff] at h1
-            rcases h1 with ⟨ha, hb⟩ | ⟨ha, hb⟩
-            · exact ⟨Or.inl ⟨by omega, by omega⟩, Or.inr (Or.inl ⟨hb, hm1⟩)⟩
-            · exact ⟨Or.inr (Or.inl ⟨ha, hm1⟩), Or.inl ⟨by omega, by omega⟩⟩
-          · simp at h1
-        · split_ifs at h2 with hm2
-          · simp only [Finset.mem_singleton, Sym2.eq_iff, Fin.ext_iff] at h2
-            rcases h2 with ⟨ha, hb⟩ | ⟨ha, hb⟩
-            · exact ⟨Or.inl ⟨by omega, by omega⟩, Or.inr (Or.inr (Or.inl ⟨hb, hm2⟩))⟩
-            · exact ⟨Or.inr (Or.inr (Or.inl ⟨ha, hm2⟩)), Or.inl ⟨by omega, by omega⟩⟩
-          · simp at h2
-        · split_ifs at h3 with hm3
-          · simp only [Finset.mem_singleton, Sym2.eq_iff, Fin.ext_iff] at h3
-            rcases h3 with ⟨ha, hb⟩ | ⟨ha, hb⟩
-            · exact ⟨Or.inl ⟨by omega, by omega⟩, Or.inr (Or.inr (Or.inr ⟨hb, hm3⟩))⟩
-            · exact ⟨Or.inr (Or.inr (Or.inr ⟨ha, hm3⟩)), Or.inl ⟨by omega, by omega⟩⟩
-          · simp at h3
-      exact hsub hmem
-    have hpath : ∀ k : ℕ, s ≤ k → k ≤ t → ∀ hk : k < 54,
-        (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Reachable
-          ⟨k, hk⟩ ⟨t, by omega⟩ := by
-      intro k hk1 hk2 hk
-      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk2
-      induction d generalizing k with
-      | zero =>
-        have : k = t := by omega
-        subst this; exact SimpleGraph.Reachable.refl _
-      | succ d ih =>
-        have hstep : (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Adj
-            ⟨k, hk⟩ ⟨k + 1, by omega⟩ := by
-          rw [SimpleGraph.fromEdgeSet_adj]
-          refine ⟨?_, by simp [Fin.ext_iff]⟩
-          simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, Finset.mem_map,
-            Finset.mem_attach, true_and, Subtype.exists, Finset.mem_Ico]
-          left; left; left
-          exact ⟨k, ⟨hk1, by omega⟩, rfl⟩
-        exact (SimpleGraph.Adj.reachable hstep).trans (ih (k + 1) (by omega) (by omega) (by omega) (by omega))
-    have hreach_t : ∀ k : Fin 5, inBlockTerm mask s t k = true →
-        (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Reachable
-          (terminalIdx k) ⟨t, by omega⟩ := by
-      intro k hk
-      fin_cases k
-      · simp only [inBlockTerm] at hk
-        refine SimpleGraph.Adj.reachable ?_
-        rw [SimpleGraph.fromEdgeSet_adj]
-        refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
-        simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, hk, ↓reduceIte,
-          Finset.mem_singleton, terminalIdx]
-        left; left; right; simp
-      · simp only [inBlockTerm] at hk
-        refine SimpleGraph.Adj.reachable ?_
-        rw [SimpleGraph.fromEdgeSet_adj]
-        refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
-        simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, hk, ↓reduceIte,
-          Finset.mem_singleton, terminalIdx]
-        left; right; simp
-      · simp only [inBlockTerm] at hk
-        refine SimpleGraph.Adj.reachable ?_
-        rw [SimpleGraph.fromEdgeSet_adj]
-        refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
-        simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, hk, ↓reduceIte,
-          Finset.mem_singleton, terminalIdx]
-        right; simp
-      · simp only [inBlockTerm, beq_iff_eq] at hk
-        subst hk
-        exact hpath 0 le_rfl hs (by decide)
-      · simp only [inBlockTerm, beq_iff_eq, N] at hk
-        have : t = 50 := by omega
-        subst this
-        exact SimpleGraph.Reachable.refl _
-    have hreach_fwd : ∀ x y : Fin 54,
-        (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Reachable x y →
-        x = y ∨ (B x ∧ B y) := by
-      intro x y ⟨w⟩
-      induction w with
-      | nil => exact Or.inl rfl
-      | @cons u v w hadj _ ih =>
-        obtain ⟨hu, hv⟩ := hB_edge u v hadj
-        rcases ih with rfl | ⟨_, hw⟩
-        · exact Or.inr ⟨hu, hv⟩
-        · exact Or.inr ⟨hu, hw⟩
     intro i j
     constructor
     · intro h
@@ -668,5 +594,89 @@ theorem blockRGS_eq_inducedPartition (mask : Fin 8) (s t : ℕ) (hs : s ≤ t) (
              (match j.1 with | 0 => b0 | 1 => b1 | 2 => b2 | 3 => b3 | _ => b4) = true))) := by
     decide
   exact h32 (mask.1 &&& 1 != 0) (mask.1 &&& 2 != 0) (mask.1 &&& 4 != 0) (s == 0) (t == N - 1)
+
+/-- `blockRGS mask s t` equals `inducedPartition (blockEdgeSet mask s t hs ht)`. -/
+theorem blockRGS_eq_inducedPartition (mask : Fin 8) (s t : ℕ) (hs : s ≤ t) (ht : t < 51) :
+    blockRGS mask.1 s t = inducedPartition (blockEdgeSet mask s t hs ht) := by
+  apply inducedPartition_eq_blockRGS_of_spanning mask s t hs ht (blockEdgeSet mask s t hs ht)
+  · intro u v hadj
+    rw [SimpleGraph.fromEdgeSet_adj] at hadj
+    rcases hadj with ⟨hmem, _⟩
+    have hsub : ∀ {a b : Fin 54}, s(a, b) ∈ blockEdgeSet mask s t hs ht →
+        inBlockVertex mask s t a ∧ inBlockVertex mask s t b := by
+      intro a b hab
+      simp only [blockEdgeSet, Finset.mem_union, Finset.mem_map, Finset.mem_attach, true_and,
+        Subtype.exists, Finset.mem_Ico] at hab
+      rcases hab with ((⟨i, hi, heq⟩ | h1) | h2) | h3
+      · simp only [Function.Embedding.coeFn_mk, pathEdge, Sym2.eq_iff, Fin.ext_iff] at heq
+        rcases heq with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> constructor <;> left <;> omega
+      · split_ifs at h1 with hm1
+        · simp only [Finset.mem_singleton, Sym2.eq_iff, Fin.ext_iff] at h1
+          rcases h1 with ⟨ha, hb⟩ | ⟨ha, hb⟩
+          · exact ⟨Or.inl ⟨by omega, by omega⟩, Or.inr (Or.inl ⟨hb, hm1⟩)⟩
+          · exact ⟨Or.inr (Or.inl ⟨ha, hm1⟩), Or.inl ⟨by omega, by omega⟩⟩
+        · simp at h1
+      · split_ifs at h2 with hm2
+        · simp only [Finset.mem_singleton, Sym2.eq_iff, Fin.ext_iff] at h2
+          rcases h2 with ⟨ha, hb⟩ | ⟨ha, hb⟩
+          · exact ⟨Or.inl ⟨by omega, by omega⟩, Or.inr (Or.inr (Or.inl ⟨hb, hm2⟩))⟩
+          · exact ⟨Or.inr (Or.inr (Or.inl ⟨ha, hm2⟩)), Or.inl ⟨by omega, by omega⟩⟩
+        · simp at h2
+      · split_ifs at h3 with hm3
+        · simp only [Finset.mem_singleton, Sym2.eq_iff, Fin.ext_iff] at h3
+          rcases h3 with ⟨ha, hb⟩ | ⟨ha, hb⟩
+          · exact ⟨Or.inl ⟨by omega, by omega⟩, Or.inr (Or.inr (Or.inr ⟨hb, hm3⟩))⟩
+          · exact ⟨Or.inr (Or.inr (Or.inr ⟨ha, hm3⟩)), Or.inl ⟨by omega, by omega⟩⟩
+        · simp at h3
+    exact hsub hmem
+  · have hpath : ∀ k : ℕ, s ≤ k → k ≤ t → ∀ hk : k < 54,
+        (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Reachable
+          ⟨k, hk⟩ ⟨t, by omega⟩ := by
+      intro k hk1 hk2 hk
+      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk2
+      induction d generalizing k with
+      | zero =>
+        have : k = t := by omega
+        subst this; exact SimpleGraph.Reachable.refl _
+      | succ d ih =>
+        have hstep : (SimpleGraph.fromEdgeSet (blockEdgeSet mask s t hs ht : Set (Sym2 (Fin 54)))).Adj
+            ⟨k, hk⟩ ⟨k + 1, by omega⟩ := by
+          rw [SimpleGraph.fromEdgeSet_adj]
+          refine ⟨?_, by simp [Fin.ext_iff]⟩
+          simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, Finset.mem_map,
+            Finset.mem_attach, true_and, Subtype.exists, Finset.mem_Ico]
+          left; left; left
+          exact ⟨k, ⟨hk1, by omega⟩, rfl⟩
+        exact (SimpleGraph.Adj.reachable hstep).trans (ih (k + 1) (by omega) (by omega) (by omega) (by omega))
+    intro k hk
+    fin_cases k
+    · simp only [inBlockTerm] at hk
+      refine SimpleGraph.Adj.reachable ?_
+      rw [SimpleGraph.fromEdgeSet_adj]
+      refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
+      simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, hk, ↓reduceIte,
+        Finset.mem_singleton, terminalIdx]
+      left; left; right; simp
+    · simp only [inBlockTerm] at hk
+      refine SimpleGraph.Adj.reachable ?_
+      rw [SimpleGraph.fromEdgeSet_adj]
+      refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
+      simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, hk, ↓reduceIte,
+        Finset.mem_singleton, terminalIdx]
+      left; right; simp
+    · simp only [inBlockTerm] at hk
+      refine SimpleGraph.Adj.reachable ?_
+      rw [SimpleGraph.fromEdgeSet_adj]
+      refine ⟨?_, by simp [terminalIdx, Fin.ext_iff]; omega⟩
+      simp only [Finset.mem_coe, blockEdgeSet, Finset.mem_union, hk, ↓reduceIte,
+        Finset.mem_singleton, terminalIdx]
+      right; simp
+    · simp only [inBlockTerm, beq_iff_eq] at hk
+      subst hk
+      exact hpath 0 le_rfl hs (by decide)
+    · simp only [inBlockTerm, beq_iff_eq, N] at hk
+      have : t = 50 := by omega
+      subst this
+      exact SimpleGraph.Reachable.refl _
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
