@@ -25,7 +25,7 @@ theorem connProb_factor_of_disjoint_edges {W : Type*} [Fintype W] [DecidableEq W
     (E₁ E₂ : Finset (Sym2 W))
     (h_disj : Disjoint E₁ E₂)
     (h_union : E₁ ∪ E₂ = H.edgeFinset)
-    (h_reach : ∀ S : Finset (Sym2 W),
+    (h_reach : ∀ S : Finset (Sym2 W), S ⊆ H.edgeFinset →
       letI := Classical.propDecidable
       (SimpleGraph.fromEdgeSet (S : Set (Sym2 W))).Reachable x y ↔
         (SimpleGraph.fromEdgeSet ((S ∩ E₁ : Finset (Sym2 W)) : Set (Sym2 W))).Reachable x w ∧
@@ -106,7 +106,13 @@ theorem connProb_factor_of_disjoint_edges {W : Type*} [Fintype W] [DecidableEq W
         (SimpleGraph.fromEdgeSet ((S₁ ∪ S₂ : Finset (Sym2 W)) : Set (Sym2 W))).Reachable x y ↔
         (SimpleGraph.fromEdgeSet (S₁ : Set (Sym2 W))).Reachable x w ∧
         (SimpleGraph.fromEdgeSet (S₂ : Set (Sym2 W))).Reachable w y := by
-      have h0 := h_reach (S₁ ∪ S₂)
+      have h_sub : S₁ ∪ S₂ ⊆ H.edgeFinset := by
+        have h0 : S₁ ∪ S₂ ⊆ E₁ ∪ E₂ :=
+          Finset.union_subset (hmem.1.trans Finset.subset_union_left)
+            (hmem.2.trans Finset.subset_union_right)
+        rw [h_union] at h0
+        convert h0
+      have h0 := h_reach (S₁ ∪ S₂) h_sub
       convert h0 using 2
       · exact iff_of_eq (congrArg (fun T : Set (Sym2 W) =>
           (SimpleGraph.fromEdgeSet T).Reachable x w) (by ext a; simp; exact ⟨fun ha => ⟨Or.inl ha, hmem.1 ha⟩, fun ⟨ha, haE⟩ => ha.elim id fun h2 => absurd haE (Finset.disjoint_right.mp h_disj (hmem.2 h2))⟩))
@@ -206,5 +212,58 @@ theorem reachable_cut_vertex_iff {W : Type*}
     have h2 : (SimpleGraph.fromEdgeSet S).Reachable w y :=
       hwy.mono (SimpleGraph.fromEdgeSet_mono Set.inter_subset_left)
     exact h1.trans h2
+
+/-- **Cut-vertex factorisation for `connProb`:** if `H.edgeFinset` splits as a
+disjoint union `E₁ ⊔ E₂` with `E₁` supported on `A`, `E₂` supported on `B`,
+`A ∩ B ⊆ {w}`, `x ∈ A`, and `y ∈ B`, then
+`connProb H p x y = connProb (fromEdgeSet E₁) p x w * connProb (fromEdgeSet E₂) p w y`. -/
+theorem connProb_cut_vertex {W : Type*} [Fintype W] [DecidableEq W]
+    (H : SimpleGraph W) [DecidableRel H.Adj]
+    (A B : Set W) (w x y : W) (E₁ E₂ : Finset (Sym2 W))
+    (h_disj : Disjoint E₁ E₂)
+    (h_union : E₁ ∪ E₂ = H.edgeFinset)
+    (h_inter : A ∩ B ⊆ {w})
+    (h_E1 : ∀ e ∈ E₁, ∀ u ∈ e, u ∈ A)
+    (h_E2 : ∀ e ∈ E₂, ∀ u ∈ e, u ∈ B)
+    (hx : x ∈ A) (hy : y ∈ B) (p : ℝ) :
+    let H₁ := SimpleGraph.fromEdgeSet (E₁ : Set (Sym2 W))
+    let H₂ := SimpleGraph.fromEdgeSet (E₂ : Set (Sym2 W))
+    letI := Classical.propDecidable
+    connProb H p x y = connProb H₁ p x w * connProb H₂ p w y := by
+  intro H₁ H₂
+  have h_fact := connProb_factor_of_disjoint_edges H p x w y E₁ E₂ h_disj h_union (fun S hS => by
+    have hS' : (S : Set (Sym2 W)) ⊆ (E₁ : Set (Sym2 W)) ∪ (E₂ : Set (Sym2 W)) := by
+      intro e he
+      have he' : e ∈ E₁ ∪ E₂ := h_union ▸ hS he
+      simpa [Finset.mem_union] using he'
+    simpa only [Finset.coe_inter] using
+      reachable_cut_vertex_iff A B w x y (E₁ : Set (Sym2 W)) (E₂ : Set (Sym2 W))
+        (S : Set (Sym2 W)) h_inter h_E1 h_E2 hS' hx hy)
+  have h_E1_edge : ∀ e ∈ E₁, ¬e.IsDiag := by
+    intro e he
+    have heH : e ∈ H.edgeFinset := h_union ▸ Finset.mem_union_left E₂ he
+    exact H.not_isDiag_of_mem_edgeSet (H.mem_edgeFinset.mp heH)
+  have h_E2_edge : ∀ e ∈ E₂, ¬e.IsDiag := by
+    intro e he
+    have heH : e ∈ H.edgeFinset := h_union ▸ Finset.mem_union_right E₁ he
+    exact H.not_isDiag_of_mem_edgeSet (H.mem_edgeFinset.mp heH)
+  have h_ef1 : @SimpleGraph.edgeFinset W H₁
+      (@SimpleGraph.fintypeEdgeSet W H₁ Sym2.instFintype
+        fun a b => Classical.propDecidable (H₁.Adj a b)) = E₁ := by
+    ext e
+    simp only [SimpleGraph.mem_edgeFinset, H₁, SimpleGraph.edgeSet_fromEdgeSet,
+      Set.mem_sdiff, Finset.mem_coe]
+    exact ⟨fun ⟨he, _⟩ => he, fun he => ⟨he, h_E1_edge e he⟩⟩
+  have h_ef2 : @SimpleGraph.edgeFinset W H₂
+      (@SimpleGraph.fintypeEdgeSet W H₂ Sym2.instFintype
+        fun a b => Classical.propDecidable (H₂.Adj a b)) = E₂ := by
+    ext e
+    simp only [SimpleGraph.mem_edgeFinset, H₂, SimpleGraph.edgeSet_fromEdgeSet,
+      Set.mem_sdiff, Finset.mem_coe]
+    exact ⟨fun ⟨he, _⟩ => he, fun he => ⟨he, h_E2_edge e he⟩⟩
+  rw [h_fact]
+  unfold connProb
+  simp only [h_ef1, h_ef2]
+  congr 1 <;> refine Finset.sum_congr rfl fun S _ => by split_ifs <;> ring
 
 end PostMillenniumProblems.Combinatorics

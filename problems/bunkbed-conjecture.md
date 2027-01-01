@@ -10,7 +10,7 @@ For a finite graph $G$, let $G \square K_2$ be its bunkbed graph with layers $G_
 
 ## Current State
 
-**Statement formalised** (`bunkbedGraph` via `SimpleGraph.fromRel`, `connProb` with `connProb_self`, `connProb_nonneg`, `connProb_le_one`, `connProb_symm`, and `bunkbed_eq_vertices`, all-random `BunkbedConjecture`, fixed-post `connProbFixedPosts` / `BunkbedConjectureFixedPosts`, and `connProb_factor_of_disjoint_edges` and `reachable_cut_vertex_iff` in [`BunkbedFactorisation.lean`](../PostMillenniumProblems/Combinatorics/BunkbedFactorisation.lean), `sorry`-free). Externally, Tomás Correia formalised exact 54-vertex (`H54`) and planar 57-vertex (`P57`) counterexamples to the fixed-post model in Lean 4 (`Bunkbed54v`, Zenodo `10.5281/zenodo.25114707`, verified by the Palomar Registry).
+**Statement formalised** (`bunkbedGraph` via `SimpleGraph.fromRel`, `connProb` with `connProb_self`, `connProb_nonneg`, `connProb_le_one`, `connProb_symm`, and `bunkbed_eq_vertices`, all-random `BunkbedConjecture`, fixed-post `connProbFixedPosts` / `BunkbedConjectureFixedPosts`, and `connProb_factor_of_disjoint_edges`, `reachable_cut_vertex_iff`, and `connProb_cut_vertex` in [`BunkbedFactorisation.lean`](../PostMillenniumProblems/Combinatorics/BunkbedFactorisation.lean), `sorry`-free). Externally, Tomás Correia formalised exact 54-vertex (`H54`) and planar 57-vertex (`P57`) counterexamples to the fixed-post model in Lean 4 (`Bunkbed54v`, Zenodo `10.5281/zenodo.25114707`, verified by the Palomar Registry).
 
 ## What Would Have to Be True to Finish
 
