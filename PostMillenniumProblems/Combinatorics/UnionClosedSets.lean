@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Nicholas Charles Mynhardt
 -/
 import Mathlib.Data.Finset.Card
+import Mathlib.Data.Fintype.Card
 
 /-!
 # Union-Closed Sets Conjecture / Frankl's Conjecture (Problem 11)
@@ -39,9 +40,9 @@ theorem frankl_of_singleton_mem {α : Type*} [DecidableEq α]
     · intro A₁ hA₁ A₂ hA₂ heq
       simp only [Finset.mem_coe, Finset.mem_filter] at hA₁ hA₂
       have h1 : (A₁ ∪ {x}).erase x = A₁ := by
-        simp [Finset.erase_union_distrib, hA₁.2]
+        simp [hA₁.2]
       have h2 : (A₂ ∪ {x}).erase x = A₂ := by
-        simp [Finset.erase_union_distrib, hA₂.2]
+        simp [hA₂.2]
       calc A₁ = (A₁ ∪ {x}).erase x := h1.symm
         _ = (A₂ ∪ {x}).erase x := congrArg (fun S => Finset.erase S x) heq
         _ = A₂ := h2
@@ -107,5 +108,62 @@ theorem frankl_of_pair_mem {α : Type*} [DecidableEq α]
   have h_sum : F.card ≤ Fx.card + Fy.card := by omega
   dsimp only [Fx, Fy] at h_sum
   omega
+
+/-- **Small-set case:** if `F` is union-closed and contains a nonempty set `A` with `A.card ≤ 2`,
+then some element of `A` belongs to at least half of the sets in `F`. -/
+theorem frankl_of_min_card_le_two {α : Type*} [DecidableEq α]
+    {F : Finset (Finset α)} (hF : IsUnionClosed F)
+    {A : Finset α} (hAF : A ∈ F) (hAne : A.Nonempty) (hAcard : A.card ≤ 2) :
+    ∃ x : α, F.card ≤ 2 * (F.filter (fun B => x ∈ B)).card := by
+  have h12 : A.card = 1 ∨ A.card = 2 := by
+    have := hAne.card_pos
+    omega
+  rcases h12 with h1 | h2
+  · obtain ⟨x, rfl⟩ := Finset.card_eq_one.mp h1
+    exact ⟨x, frankl_of_singleton_mem hF hAF⟩
+  · obtain ⟨x, y, _, rfl⟩ := Finset.card_eq_two.mp h2
+    rcases frankl_of_pair_mem hF hAF with hx | hy
+    · exact ⟨x, hx⟩
+    · exact ⟨y, hy⟩
+
+/-- **Empty-universe case:** `FranklConjecture` holds vacuously when `α` is empty. -/
+theorem frankl_of_isEmpty {α : Type*} [DecidableEq α] [IsEmpty α]
+    (F : Finset (Finset α)) (hF_ne : F.Nonempty) (hF_not_empty : F ≠ {∅}) :
+    ∃ x : α, F.card ≤ 2 * (F.filter (fun A => x ∈ A)).card := by
+  exfalso
+  apply hF_not_empty
+  ext A
+  simp only [Finset.mem_singleton]
+  constructor
+  · intro _
+    ext x
+    exact isEmptyElim x
+  · rintro rfl
+    obtain ⟨B, hB⟩ := hF_ne
+    have hB_empty : B = ∅ := by ext x; exact isEmptyElim x
+    rwa [← hB_empty]
+
+/-- **Universe of size ≤ 2:** `FranklConjecture` holds for any type `α` with `Fintype.card α ≤ 2`. -/
+theorem frankl_of_card_le_two {α : Type*} [DecidableEq α] [Fintype α]
+    (hcard : Fintype.card α ≤ 2)
+    (F : Finset (Finset α)) (hF : IsUnionClosed F)
+    (hF_ne : F.Nonempty) (hF_not_empty : F ≠ {∅}) :
+    ∃ x : α, F.card ≤ 2 * (F.filter (fun A => x ∈ A)).card := by
+  have h_exists : ∃ A ∈ F, A.Nonempty := by
+    by_contra h_none
+    push Not at h_none
+    apply hF_not_empty
+    ext A
+    simp only [Finset.mem_singleton]
+    constructor
+    · intro hA
+      exact h_none A hA
+    · rintro rfl
+      obtain ⟨B, hB⟩ := hF_ne
+      have hB_empty : B = ∅ := h_none B hB
+      rwa [← hB_empty]
+  obtain ⟨A, hAF, hAne⟩ := h_exists
+  exact frankl_of_min_card_le_two hF hAF hAne
+    (le_trans (Finset.card_le_univ A) hcard)
 
 end PostMillenniumProblems.Combinatorics
