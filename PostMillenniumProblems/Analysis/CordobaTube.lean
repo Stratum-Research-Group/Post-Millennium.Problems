@@ -1,5 +1,7 @@
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Topology.MetricSpace.Thickening
 import PostMillenniumProblems.Analysis.Kakeya
 
@@ -257,5 +259,158 @@ lemma volume_thickening_seg_le (x v : Fin 2 → ℝ) (hv : v 0 ^ 2 + v 1 ^ 2 = 1
     _ ≤ ENNReal.ofReal (6 * δ) := by
         apply ENNReal.ofReal_le_ofReal
         nlinarith
+
+/-! ### Step 4: $L^2$ expansion of a finite sum of tube indicators -/
+
+lemma integral_sq_sum_indicators {ι : Type*} [Fintype ι] (T : ι → Set (Fin 2 → ℝ))
+    (hT : ∀ i, MeasurableSet (T i)) (hT_fin : ∀ i, volume (T i) ≠ ⊤) :
+    ∫ y, (∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y) ^ 2 =
+      ∑ i : ι, ∑ j : ι, (volume (T i ∩ T j)).toReal := by
+  have h_sq : ∀ y : Fin 2 → ℝ,
+      (∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y) ^ 2 =
+        ∑ i : ι, ∑ j : ι, (T i ∩ T j).indicator (fun _ => (1 : ℝ)) y := by
+    intro y
+    rw [sq, Finset.sum_mul_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    by_cases hi : y ∈ T i <;> by_cases hj : y ∈ T j <;> simp [hi, hj]
+  simp_rw [h_sq]
+  have h_int : ∀ i j : ι,
+      Integrable (fun y => (T i ∩ T j).indicator (fun _ => (1 : ℝ)) y) volume := by
+    intro i j
+    refine (integrable_indicator_iff ((hT i).inter (hT j))).mpr ?_
+    exact integrableOn_const (hs := ne_top_of_le_ne_top (hT_fin i) (measure_mono Set.inter_subset_left))
+  have h_sum_int : ∀ (s : Finset ι) (f : ι → (Fin 2 → ℝ) → ℝ),
+      (∀ i ∈ s, Integrable (f i) volume) →
+      Integrable (fun y => ∑ i ∈ s, f i y) volume ∧
+      ∫ y, (∑ i ∈ s, f i y) = ∑ i ∈ s, ∫ y, f i y := by
+    intro s f hf
+    classical
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert a s ha ih =>
+      have ha_int := hf a (Finset.mem_insert_self a s)
+      have hs_int := ih fun i hi => hf i (Finset.mem_insert_of_mem hi)
+      refine ⟨?_, ?_⟩
+      · simp_rw [Finset.sum_insert ha]
+        exact ha_int.add hs_int.1
+      · simp only [Finset.sum_insert ha]
+        rw [integral_add ha_int hs_int.1, hs_int.2]
+  rw [(h_sum_int Finset.univ _ fun i _ =>
+      (h_sum_int Finset.univ _ fun j _ => h_int i j).1).2]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [(h_sum_int Finset.univ _ fun j _ => h_int i j).2]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [integral_indicator_const _ ((hT i).inter (hT j)), smul_eq_mul, mul_one]
+  rfl
+
+/-! ### Step 6: Analytic $L^2$ tube bound from angular-sum hypothesis -/
+
+lemma l2_tube_bound_of_hypotheses {ι : Type*} [Fintype ι] [DecidableEq ι] (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1 / 4)
+    (v x : ι → Fin 2 → ℝ) (hv : ∀ i, v i 0 ^ 2 + v i 1 ^ 2 = 1)
+    (hdet : ∀ i j, i ≠ j → det2 (v i) (v j) ≠ 0)
+    (h_ang : ∀ i, ∑ j ∈ Finset.univ.erase i, (|det2 (v i) (v j)|)⁻¹ ≤
+      (8 / δ) * Real.log (8 * Real.pi / δ)) :
+    let T := fun i => Metric.thickening δ (seg (x i) (v i))
+    ∫ y, (∑ i : ι, (T i).indicator (fun _ => (1 : ℝ)) y) ^ 2 ≤
+      (1 + 36 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
+  intro T
+  have hT_meas : ∀ i, MeasurableSet (T i) := fun i => Metric.isOpen_thickening.measurableSet
+  have hT_le : ∀ i, volume (T i) ≤ ENNReal.ofReal (6 * δ) :=
+    fun i => volume_thickening_seg_le (x i) (v i) (hv i) δ hδ0 hδ1
+  have hT_fin : ∀ i, volume (T i) ≠ ⊤ :=
+    fun i => ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hT_le i)
+  rw [integral_sq_sum_indicators T hT_meas hT_fin]
+  have h_slab : ∀ i, T i ⊆
+      {y : Fin 2 → ℝ | |dot2 y (rot90 (v i)) - dot2 (x i) (rot90 (v i))| ≤ 3 / 2 * δ} := by
+    intro i y hy
+    rw [Metric.mem_thickening_iff] at hy
+    rcases hy with ⟨p, ⟨t, _, _, rfl⟩, hdist⟩
+    rw [dist_pi_lt_iff hδ0] at hdist
+    have h0 : |y 0 - (x i + t • v i) 0| < δ := by simpa [Real.dist_eq] using hdist 0
+    have h1 : |y 1 - (x i + t • v i) 1| < δ := by simpa [Real.dist_eq] using hdist 1
+    have h_l1 : |rot90 (v i) 0| + |rot90 (v i) 1| ≤ 3 / 2 := by
+      have hsq : (|v i 0| + |v i 1|) ^ 2 ≤ (3 / 2 : ℝ) ^ 2 := by
+        nlinarith [hv i, sq_abs (v i 0), sq_abs (v i 1), sq_nonneg (|v i 0| - |v i 1|)]
+      have hsum : |v i 0| + |v i 1| ≤ 3 / 2 := by
+        nlinarith [abs_nonneg (v i 0), abs_nonneg (v i 1)]
+      simpa [rot90, add_comm] using hsum
+    have h_id : dot2 y (rot90 (v i)) - dot2 (x i) (rot90 (v i)) =
+        dot2 (y - (x i + t • v i)) (rot90 (v i)) := by
+      simp [dot2, rot90]; ring
+    change |dot2 y (rot90 (v i)) - dot2 (x i) (rot90 (v i))| ≤ 3 / 2 * δ
+    rw [h_id]
+    calc |dot2 (y - (x i + t • v i)) (rot90 (v i))|
+        ≤ |y 0 - (x i + t • v i) 0| * |rot90 (v i) 0| +
+          |y 1 - (x i + t • v i) 1| * |rot90 (v i) 1| := by
+          simp only [dot2, Pi.sub_apply]
+          exact (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_mul])
+      _ ≤ δ * |rot90 (v i) 0| + δ * |rot90 (v i) 1| := by gcongr
+      _ = δ * (|rot90 (v i) 0| + |rot90 (v i) 1|) := by ring
+      _ ≤ δ * (3 / 2) := by gcongr
+      _ = 3 / 2 * δ := by ring
+  have h_inter : ∀ i j, i ≠ j →
+      (volume (T i ∩ T j)).toReal ≤ 9 * δ ^ 2 * (|det2 (v i) (v j)|)⁻¹ := by
+    intro i j hij
+    have hdet_rot : det2 (rot90 (v i)) (rot90 (v j)) = det2 (v i) (v j) := by
+      simp [det2, rot90]; ring
+    have hsub : T i ∩ T j ⊆
+        {y : Fin 2 → ℝ | |dot2 y (rot90 (v i)) - dot2 (x i) (rot90 (v i))| ≤ 3 / 2 * δ ∧
+          |dot2 y (rot90 (v j)) - dot2 (x j) (rot90 (v j))| ≤ 3 / 2 * δ} :=
+      fun y ⟨hyi, hyj⟩ => ⟨h_slab i hyi, h_slab j hyj⟩
+    have hvol : volume (T i ∩ T j) ≤ ENNReal.ofReal (9 * δ ^ 2 * (|det2 (v i) (v j)|)⁻¹) := by
+      calc volume (T i ∩ T j)
+          ≤ volume {y : Fin 2 → ℝ |
+              |dot2 y (rot90 (v i)) - dot2 (x i) (rot90 (v i))| ≤ 3 / 2 * δ ∧
+              |dot2 y (rot90 (v j)) - dot2 (x j) (rot90 (v j))| ≤ 3 / 2 * δ} :=
+            measure_mono hsub
+        _ = ENNReal.ofReal (4 * (3 / 2 * δ) * (3 / 2 * δ) / |det2 (rot90 (v i)) (rot90 (v j))|) :=
+            volume_two_slab_Icc_eq (rot90 (v i)) (rot90 (v j)) (by rw [hdet_rot]; exact hdet i j hij)
+              (dot2 (x i) (rot90 (v i))) (dot2 (x j) (rot90 (v j)))
+              (3 / 2 * δ) (3 / 2 * δ) (by linarith) (by linarith)
+        _ = ENNReal.ofReal (9 * δ ^ 2 * (|det2 (v i) (v j)|)⁻¹) := by
+            rw [hdet_rot, div_eq_mul_inv]; congr 1; ring
+    exact ENNReal.toReal_le_of_le_ofReal (by positivity) hvol
+  have h_split : ∀ i : ι,
+      (∑ j : ι, (volume (T i ∩ T j)).toReal) ≤
+        (volume (T i)).toReal +
+          9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ)) := by
+    intro i
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), Set.inter_self]
+    gcongr
+    calc ∑ j ∈ Finset.univ.erase i, (volume (T i ∩ T j)).toReal
+        ≤ ∑ j ∈ Finset.univ.erase i, 9 * δ ^ 2 * (|det2 (v i) (v j)|)⁻¹ :=
+          Finset.sum_le_sum fun j hj => h_inter i j (Finset.ne_of_mem_erase hj).symm
+      _ = 9 * δ ^ 2 * ∑ j ∈ Finset.univ.erase i, (|det2 (v i) (v j)|)⁻¹ := by
+          rw [← Finset.mul_sum]
+      _ ≤ 9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ)) := by
+          gcongr
+          exact h_ang i
+  have h_sum_ge : 2 * δ * (Fintype.card ι : ℝ) ≤ ∑ i : ι, (volume (T i)).toReal := by
+    have h_each : ∀ i : ι, 2 * δ ≤ (volume (T i)).toReal := by
+      intro i
+      exact (ENNReal.ofReal_le_iff_le_toReal (hT_fin i)).mp
+        (volume_thickening_seg_ge (x i) (v i) (hv i) δ hδ0)
+    calc 2 * δ * (Fintype.card ι : ℝ)
+        = ∑ _i : ι, (2 * δ) := by simp [mul_comm]
+      _ ≤ ∑ i : ι, (volume (T i)).toReal := Finset.sum_le_sum fun i _ => h_each i
+  calc ∑ i : ι, ∑ j : ι, (volume (T i ∩ T j)).toReal
+      ≤ ∑ i : ι, ((volume (T i)).toReal +
+          9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ))) :=
+        Finset.sum_le_sum fun i _ => h_split i
+    _ = (∑ i : ι, (volume (T i)).toReal) +
+          (Fintype.card ι : ℝ) * (9 * δ ^ 2 * ((8 / δ) * Real.log (8 * Real.pi / δ))) := by
+        simp [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
+    _ = (∑ i : ι, (volume (T i)).toReal) +
+          (36 * Real.log (8 * Real.pi / δ)) * (2 * δ * (Fintype.card ι : ℝ)) := by
+        field_simp; ring
+    _ ≤ (∑ i : ι, (volume (T i)).toReal) +
+          (36 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by
+        gcongr
+        have h_log_pos : 0 ≤ Real.log (8 * Real.pi / δ) := by
+          apply Real.log_nonneg
+          rw [one_le_div hδ0]
+          linarith [Real.two_le_pi]
+        positivity
+    _ = (1 + 36 * Real.log (8 * Real.pi / δ)) * ∑ i : ι, (volume (T i)).toReal := by ring
 
 end PostMillenniumProblems.Analysis
