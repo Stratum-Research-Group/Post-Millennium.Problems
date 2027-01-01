@@ -1156,4 +1156,372 @@ theorem joinRGS_mem_allPartitions (p1 p2 : RGS) :
   rw [h3, h3, h3, h3, h3]
   rfl
 
+section JoinRGSSpec
+
+private def mergeLabels (p1 p2 lbl : List ℕ) (i j : ℕ) : List ℕ :=
+  if (p1.getD i 0 == p1.getD j 0) || (p2.getD i 0 == p2.getD j 0) then
+    let li := lbl.getD i 0
+    let lj := lbl.getD j 0
+    let m := min li lj
+    if li != lj then lbl.map (fun v => if v == li || v == lj then m else v) else lbl
+  else lbl
+
+private lemma mergeLabels_length (p1 p2 lbl : List ℕ) (i j : ℕ) :
+    (mergeLabels p1 p2 lbl i j).length = lbl.length := by
+  simp only [mergeLabels]
+  split_ifs <;> simp
+
+private lemma getD_eq_getD_of_mergeLabels (p1 p2 lbl : List ℕ) (i j a b : ℕ)
+    (ha : a < lbl.length) (hb : b < lbl.length)
+    (h : lbl.getD a 0 = lbl.getD b 0) :
+    (mergeLabels p1 p2 lbl i j).getD a 0 = (mergeLabels p1 p2 lbl i j).getD b 0 := by
+  simp only [mergeLabels]
+  split_ifs with h1 h2
+  · simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
+    simp only [List.getD_eq_getElem?_getD] at h
+    rw [List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb] at h ⊢
+    simp only [Option.map_some, Option.getD_some] at h ⊢
+    rw [h]
+  · exact h
+  · exact h
+
+private lemma mergeLabels_self_eq (p1 p2 lbl : List ℕ) (i j : ℕ)
+    (hi : i < lbl.length) (hj : j < lbl.length)
+    (hrel : p1.getD i 0 = p1.getD j 0 ∨ p2.getD i 0 = p2.getD j 0) :
+    (mergeLabels p1 p2 lbl i j).getD i 0 = (mergeLabels p1 p2 lbl i j).getD j 0 := by
+  simp only [mergeLabels]
+  have hcond : ((p1.getD i 0 == p1.getD j 0) || (p2.getD i 0 == p2.getD j 0)) = true := by
+    simp only [Bool.or_eq_true, beq_iff_eq]
+    exact hrel
+  simp only [hcond, ↓reduceIte]
+  split_ifs with hne
+  · simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
+      List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj,
+      Option.map_some, Option.getD_some]
+    simp
+  · simp only [bne_iff_ne, ne_eq, not_not] at hne
+    exact hne
+
+private lemma mergeLabels_sound (p1 p2 lbl : List ℕ) (i j : ℕ)
+    (hi : i < 5) (hj : j < 5)
+    (R : Fin 5 → Fin 5 → Prop)
+    (hR : p1.getD i 0 = p1.getD j 0 ∨ p2.getD i 0 = p2.getD j 0 →
+      Relation.EqvGen R ⟨i, hi⟩ ⟨j, hj⟩)
+    (hlen : lbl.length = 5)
+    (hsound : ∀ a b : Fin 5, lbl.getD a.1 0 = lbl.getD b.1 0 → Relation.EqvGen R a b) :
+    ∀ a b : Fin 5, (mergeLabels p1 p2 lbl i j).getD a.1 0 =
+      (mergeLabels p1 p2 lbl i j).getD b.1 0 → Relation.EqvGen R a b := by
+  intro a b hab
+  simp only [mergeLabels] at hab
+  split_ifs at hab with hcond hne
+  · have hrel : p1.getD i 0 = p1.getD j 0 ∨ p2.getD i 0 = p2.getD j 0 := by
+      simpa [beq_iff_eq] using hcond
+    have hij := hR hrel
+    have ha : a.1 < lbl.length := by omega
+    have hb : b.1 < lbl.length := by omega
+    have hi_len : i < lbl.length := by omega
+    have hj_len : j < lbl.length := by omega
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
+      List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb,
+      Option.map_some, Option.getD_some] at hab
+    split_ifs at hab with ha_ij hb_ij hb_ij
+    · have ha_rel : Relation.EqvGen R a ⟨i, hi⟩ := by
+        rcases (by simpa [beq_iff_eq] using ha_ij : lbl[a.1] = lbl.getD i 0 ∨ lbl[a.1] = lbl.getD j 0) with h | h
+        · exact hsound a ⟨i, hi⟩ (by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hi_len] using h)
+        · exact Relation.EqvGen.trans _ _ _ (hsound a ⟨j, hj⟩ (by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hj_len] using h)) hij.symm
+      have hb_rel : Relation.EqvGen R b ⟨i, hi⟩ := by
+        rcases (by simpa [beq_iff_eq] using hb_ij : lbl[b.1] = lbl.getD i 0 ∨ lbl[b.1] = lbl.getD j 0) with h | h
+        · exact hsound b ⟨i, hi⟩ (by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hb, List.getElem?_eq_getElem hi_len] using h)
+        · exact Relation.EqvGen.trans _ _ _ (hsound b ⟨j, hj⟩ (by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hb, List.getElem?_eq_getElem hj_len] using h)) hij.symm
+      exact Relation.EqvGen.trans _ _ _ ha_rel hb_rel.symm
+    · exfalso
+      simp only [Bool.or_eq_true, beq_iff_eq, not_or] at hb_ij
+      omega
+    · exfalso
+      simp only [Bool.or_eq_true, beq_iff_eq, not_or] at ha_ij
+      omega
+    · exact hsound a b (by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb] using hab)
+  · exact hsound a b hab
+  · exact hsound a b hab
+
+private def joinStep (p1 p2 lbl : List ℕ) : List ℕ :=
+  (List.range 5).foldl (fun lbl i =>
+    (List.range 5).foldl (fun lbl j => mergeLabels p1 p2 lbl i j) lbl) lbl
+
+private lemma joinStep_length (p1 p2 lbl : List ℕ) :
+    (joinStep p1 p2 lbl).length = lbl.length := by
+  simp only [joinStep]
+  have hinner : ∀ (f : List ℕ → ℕ → List ℕ), (∀ l x, (f l x).length = l.length) →
+      ∀ (xs : List ℕ) (l : List ℕ), (List.foldl f l xs).length = l.length := by
+    intro f hf xs
+    induction xs with
+    | nil => intro l; rfl
+    | cons x xs ih => intro l; simp only [List.foldl_cons, ih, hf]
+  exact hinner _ (fun l i => hinner _ (fun l' j => mergeLabels_length p1 p2 l' i j) (List.range 5) l) (List.range 5) lbl
+
+private lemma joinStep_sound (p1 p2 lbl : List ℕ)
+    (R : Fin 5 → Fin 5 → Prop)
+    (hR : ∀ i j : Fin 5, p1.getD i.1 0 = p1.getD j.1 0 ∨ p2.getD i.1 0 = p2.getD j.1 0 → Relation.EqvGen R i j)
+    (hlen : lbl.length = 5)
+    (hsound : ∀ a b : Fin 5, lbl.getD a.1 0 = lbl.getD b.1 0 → Relation.EqvGen R a b) :
+    ∀ a b : Fin 5, (joinStep p1 p2 lbl).getD a.1 0 = (joinStep p1 p2 lbl).getD b.1 0 → Relation.EqvGen R a b := by
+  simp only [joinStep]
+  have hfold : ∀ (f : List ℕ → ℕ → List ℕ) (xs : List ℕ) (l : List ℕ),
+      (∀ x ∈ xs, ∀ l', l'.length = 5 → (f l' x).length = 5 ∧
+        ((∀ a b : Fin 5, l'.getD a.1 0 = l'.getD b.1 0 → Relation.EqvGen R a b) →
+          ∀ a b : Fin 5, (f l' x).getD a.1 0 = (f l' x).getD b.1 0 → Relation.EqvGen R a b)) →
+      l.length = 5 →
+      (∀ a b : Fin 5, l.getD a.1 0 = l.getD b.1 0 → Relation.EqvGen R a b) →
+      (List.foldl f l xs).length = 5 ∧
+        (∀ a b : Fin 5, (List.foldl f l xs).getD a.1 0 = (List.foldl f l xs).getD b.1 0 → Relation.EqvGen R a b) := by
+    intro f xs l hf hl hls
+    induction xs generalizing l with
+    | nil => exact ⟨hl, hls⟩
+    | cons x xs ih =>
+      simp only [List.foldl_cons]
+      have hx := hf x List.mem_cons_self l hl
+      exact ih (f l x) (fun y hy => hf y (List.mem_cons_of_mem x hy)) hx.1 (hx.2 hls)
+  refine (hfold _ (List.range 5) lbl (fun i hi l hl => ?_) hlen hsound).2
+  have hi5 : i < 5 := List.mem_range.mp hi
+  refine ⟨?_, fun hls => (hfold _ (List.range 5) l (fun j hj l' hl' =>
+    ⟨(mergeLabels_length p1 p2 l' i j).trans hl',
+     mergeLabels_sound p1 p2 l' i j hi5 (List.mem_range.mp hj) R (fun h => hR ⟨i, hi5⟩ ⟨j, List.mem_range.mp hj⟩ h) hl'⟩) hl hls).2⟩
+  have hlen_fn : ∀ (zs : List ℕ) (l' : List ℕ), l'.length = 5 →
+      (List.foldl (fun lbl j => mergeLabels p1 p2 lbl i j) l' zs).length = 5 := by
+    intro zs; induction zs with
+    | nil => intro l' h; exact h
+    | cons z zs' ihz => intro l' h; simp only [List.foldl_cons]; exact ihz _ ((mergeLabels_length _ _ _ _ _).trans h)
+  exact hlen_fn (List.range 5) l hl
+
+private lemma joinStep_complete (p1 p2 lbl : List ℕ) (hlen : lbl.length = 5)
+    (i j : Fin 5) (hrel : p1.getD i.1 0 = p1.getD j.1 0 ∨ p2.getD i.1 0 = p2.getD j.1 0) :
+    (joinStep p1 p2 lbl).getD i.1 0 = (joinStep p1 p2 lbl).getD j.1 0 := by
+  simp only [joinStep]
+  have hpres : ∀ (f : List ℕ → ℕ → List ℕ) (xs : List ℕ) (l : List ℕ),
+      (∀ x ∈ xs, ∀ l', l'.length = 5 → (f l' x).length = 5 ∧
+        (l'.getD i.1 0 = l'.getD j.1 0 → (f l' x).getD i.1 0 = (f l' x).getD j.1 0)) →
+      l.length = 5 → l.getD i.1 0 = l.getD j.1 0 →
+      (List.foldl f l xs).getD i.1 0 = (List.foldl f l xs).getD j.1 0 := by
+    intro f xs l hf hl hle
+    induction xs generalizing l with
+    | nil => exact hle
+    | cons x xs ih =>
+      simp only [List.foldl_cons]
+      have hx := hf x List.mem_cons_self l hl
+      exact ih (f l x) (fun y hy => hf y (List.mem_cons_of_mem x hy)) hx.1 (hx.2 hle)
+  have hhit : ∀ (xs ys : List ℕ) (l : List ℕ), i.1 ∈ xs → j.1 ∈ ys → l.length = 5 →
+      (List.foldl (fun lbl i' =>
+        List.foldl (fun lbl j' => mergeLabels p1 p2 lbl i' j') lbl ys) l xs).getD i.1 0 =
+      (List.foldl (fun lbl i' =>
+        List.foldl (fun lbl j' => mergeLabels p1 p2 lbl i' j') lbl ys) l xs).getD j.1 0 := by
+    intro xs ys l hix hjy hl
+    induction xs generalizing l with
+    | nil => simp at hix
+    | cons x xs ih =>
+      simp only [List.foldl_cons]
+      have hys_len : ∀ (x' : ℕ) (l' : List ℕ), l'.length = 5 →
+          (List.foldl (fun lbl j' => mergeLabels p1 p2 lbl x' j') l' ys).length = 5 := by
+        intro x' l' hl'
+        clear ih hix hjy hl
+        induction ys generalizing l' with
+        | nil => exact hl'
+        | cons y ys' ihy => simp only [List.foldl_cons]; exact ihy _ ((mergeLabels_length _ _ _ _ _).trans hl')
+      rcases List.mem_cons.mp hix with rfl | hix'
+      · have hinner_hit : ∀ (zs : List ℕ) (l' : List ℕ), j.1 ∈ zs → l'.length = 5 →
+            (List.foldl (fun lbl j' => mergeLabels p1 p2 lbl i.1 j') l' zs).getD i.1 0 =
+            (List.foldl (fun lbl j' => mergeLabels p1 p2 lbl i.1 j') l' zs).getD j.1 0 := by
+          intro zs l' hjz hl'
+          induction zs generalizing l' with
+          | nil => simp at hjz
+          | cons z zs' ihz =>
+            simp only [List.foldl_cons]
+            rcases List.mem_cons.mp hjz with rfl | hjz'
+            · exact hpres _ zs' _ (fun w _ l'' hl'' =>
+                ⟨(mergeLabels_length _ _ _ _ _).trans hl'',
+                 fun h => getD_eq_getD_of_mergeLabels p1 p2 l'' i.1 w i.1 j.1 (by omega) (by omega) h⟩)
+                ((mergeLabels_length _ _ _ _ _).trans hl')
+                (mergeLabels_self_eq p1 p2 l' i.1 j.1 (by omega) (by omega) hrel)
+            · exact ihz _ hjz' ((mergeLabels_length _ _ _ _ _).trans hl')
+        have heq := hinner_hit ys l hjy hl
+        exact hpres _ xs _ (fun i' hi' l' hl' =>
+          ⟨hys_len i' l' hl',
+           fun h => hpres _ ys l' (fun j' _ l'' hl'' =>
+            ⟨(mergeLabels_length _ _ _ _ _).trans hl'',
+             fun h' => getD_eq_getD_of_mergeLabels p1 p2 l'' i' j' i.1 j.1 (by omega) (by omega) h'⟩) hl' h⟩)
+          (hys_len i.1 l hl) heq
+      · exact ih _ hix' (hys_len x l hl)
+  exact hhit (List.range 5) (List.range 5) lbl (List.mem_range.mpr i.2) (List.mem_range.mpr j.2) hlen
+
+private lemma normalizeRGS_go_length (xs : List ℕ) (acc : List (ℕ × ℕ)) (nextId : ℕ) :
+    (normalizeRGS.go xs acc nextId).length = xs.length := by
+  induction xs generalizing acc nextId with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [normalizeRGS.go]
+    cases acc.find? (fun p => p.1 == x) <;> simp [ih]
+
+private lemma normalizeRGS_go_getD_eq_iff (xs : List ℕ) (acc : List (ℕ × ℕ)) (nextId : ℕ)
+    (h_fun : ∀ x v1 v2, (x, v1) ∈ acc → (x, v2) ∈ acc → v1 = v2)
+    (h_inj : ∀ x1 x2 v, (x1, v) ∈ acc → (x2, v) ∈ acc → x1 = x2)
+    (h_lt : ∀ x v, (x, v) ∈ acc → v < nextId)
+    (a b : ℕ) (ha : a < xs.length) (hb : b < xs.length) :
+    (normalizeRGS.go xs acc nextId).getD a 0 = (normalizeRGS.go xs acc nextId).getD b 0 ↔
+      xs.getD a 0 = xs.getD b 0 := by
+  have hhead : ∀ (zs : List ℕ) (y : ℕ) (hy : y < zs.length) (acc' : List (ℕ × ℕ)) (nid' : ℕ),
+      (∀ x v1 v2, (x, v1) ∈ acc' → (x, v2) ∈ acc' → v1 = v2) →
+      (∀ x1 x2 v, (x1, v) ∈ acc' → (x2, v) ∈ acc' → x1 = x2) →
+      (∀ x v, (x, v) ∈ acc' → v < nid') →
+      ∀ x v, (x, v) ∈ acc' →
+      ((normalizeRGS.go zs acc' nid').getD y 0 = v ↔ zs.getD y 0 = x) := by
+    intro zs
+    induction zs with
+    | nil => intro y hy; simp at hy
+    | cons z zs ihz =>
+      intro y hy acc' nid' hfun' hinj' hlt' x v hv
+      simp only [normalizeRGS.go]
+      cases y with
+      | zero =>
+        simp only [List.getD_cons_zero]
+        cases hfind : acc'.find? (fun p => p.1 == z) with
+        | none =>
+          have hzx : z ≠ x := by
+            intro h; subst h
+            have := List.find?_eq_none.mp hfind (z, v) hv
+            simp at this
+          have hv_ne : nid' ≠ v := Nat.ne_of_gt (hlt' x v hv)
+          simp [hzx, hv_ne]
+        | some p =>
+          have hp : p ∈ acc' := List.mem_of_find?_eq_some hfind
+          have hp1 : p.1 = z := by simpa [beq_iff_eq] using List.find?_some hfind
+          simp only [List.getD_cons_zero]
+          constructor
+          · intro h; rw [← h] at hv; exact ((hinj' p.1 x p.2 hp hv).symm.trans hp1).symm
+          · intro h; subst h; rw [← hp1] at hv; exact hfun' p.1 p.2 v hp hv
+      | succ y' =>
+        simp only [List.getD_cons_succ]
+        have hy' : y' < zs.length := by simpa using hy
+        cases hfind : acc'.find? (fun p => p.1 == z) with
+        | none =>
+          have hz : ∀ v', (z, v') ∉ acc' := fun v' hv' => by
+            have := List.find?_eq_none.mp hfind (z, v') hv'
+            simp at this
+          refine ihz y' hy' ((z, nid') :: acc') (nid' + 1) ?_ ?_ ?_ x v (List.mem_cons_of_mem _ hv)
+          · intro x0 v1 v2 h1 h2
+            rcases List.mem_cons.mp h1 with h1 | h1 <;> rcases List.mem_cons.mp h2 with h2 | h2
+            · exact (Prod.mk.inj h1).2.trans (Prod.mk.inj h2).2.symm
+            · exact absurd ((Prod.mk.inj h1).1 ▸ h2) (hz v2)
+            · exact absurd ((Prod.mk.inj h2).1 ▸ h1) (hz v1)
+            · exact hfun' x0 v1 v2 h1 h2
+          · intro x1 x2 v0 h1 h2
+            rcases List.mem_cons.mp h1 with h1 | h1 <;> rcases List.mem_cons.mp h2 with h2 | h2
+            · exact (Prod.mk.inj h1).1.trans (Prod.mk.inj h2).1.symm
+            · exact absurd ((Prod.mk.inj h1).2.symm ▸ hlt' x2 v0 h2) (Nat.lt_irrefl _)
+            · exact absurd ((Prod.mk.inj h2).2.symm ▸ hlt' x1 v0 h1) (Nat.lt_irrefl _)
+            · exact hinj' x1 x2 v0 h1 h2
+          · intro x0 v0 h0
+            rcases List.mem_cons.mp h0 with h0 | h0
+            · rw [(Prod.mk.inj h0).2]; omega
+            · exact Nat.lt_trans (hlt' x0 v0 h0) (Nat.lt_succ_self _)
+        | some p =>
+          exact ihz y' hy' acc' nid' hfun' hinj' hlt' x v hv
+  induction xs generalizing acc nextId a b with
+  | nil => simp at ha
+  | cons x xs ih =>
+    simp only [normalizeRGS.go]
+    cases hfind : acc.find? (fun p => p.1 == x) with
+    | none =>
+      have hx : ∀ v', (x, v') ∉ acc := fun v' hv' => by
+        have := List.find?_eq_none.mp hfind (x, v') hv'
+        simp at this
+      have h_fun' : ∀ x0 v1 v2, (x0, v1) ∈ (x, nextId) :: acc → (x0, v2) ∈ (x, nextId) :: acc → v1 = v2 := by
+        intro x0 v1 v2 h1 h2
+        rcases List.mem_cons.mp h1 with h1 | h1 <;> rcases List.mem_cons.mp h2 with h2 | h2
+        · exact (Prod.mk.inj h1).2.trans (Prod.mk.inj h2).2.symm
+        · exact absurd ((Prod.mk.inj h1).1 ▸ h2) (hx v2)
+        · exact absurd ((Prod.mk.inj h2).1 ▸ h1) (hx v1)
+        · exact h_fun x0 v1 v2 h1 h2
+      have h_inj' : ∀ x1 x2 v0, (x1, v0) ∈ (x, nextId) :: acc → (x2, v0) ∈ (x, nextId) :: acc → x1 = x2 := by
+        intro x1 x2 v0 h1 h2
+        rcases List.mem_cons.mp h1 with h1 | h1 <;> rcases List.mem_cons.mp h2 with h2 | h2
+        · exact (Prod.mk.inj h1).1.trans (Prod.mk.inj h2).1.symm
+        · exact absurd ((Prod.mk.inj h1).2.symm ▸ h_lt x2 v0 h2) (Nat.lt_irrefl _)
+        · exact absurd ((Prod.mk.inj h2).2.symm ▸ h_lt x1 v0 h1) (Nat.lt_irrefl _)
+        · exact h_inj x1 x2 v0 h1 h2
+      have h_lt' : ∀ x0 v0, (x0, v0) ∈ (x, nextId) :: acc → v0 < nextId + 1 := by
+        intro x0 v0 h0
+        rcases List.mem_cons.mp h0 with h0 | h0
+        · rw [(Prod.mk.inj h0).2]; omega
+        · exact Nat.lt_trans (h_lt x0 v0 h0) (Nat.lt_succ_self _)
+      cases a with
+      | zero =>
+        cases b with
+        | zero => simp
+        | succ b' =>
+          simp only [List.getD_cons_zero, List.getD_cons_succ]
+          rw [eq_comm, hhead xs b' (by simpa using hb) ((x, nextId) :: acc) (nextId + 1) h_fun' h_inj' h_lt' x nextId List.mem_cons_self]
+          exact eq_comm
+      | succ a' =>
+        cases b with
+        | zero =>
+          simp only [List.getD_cons_zero, List.getD_cons_succ]
+          exact hhead xs a' (by simpa using ha) ((x, nextId) :: acc) (nextId + 1) h_fun' h_inj' h_lt' x nextId List.mem_cons_self
+        | succ b' =>
+          simp only [List.getD_cons_succ]
+          exact ih ((x, nextId) :: acc) (nextId + 1) h_fun' h_inj' h_lt' a' b' (by simpa using ha) (by simpa using hb)
+    | some p =>
+      have hp : p ∈ acc := List.mem_of_find?_eq_some hfind
+      have hp1 : p.1 = x := by simpa [beq_iff_eq] using List.find?_some hfind
+      cases a with
+      | zero =>
+        cases b with
+        | zero => simp
+        | succ b' =>
+          simp only [List.getD_cons_zero, List.getD_cons_succ]
+          rw [eq_comm, hhead xs b' (by simpa using hb) acc nextId h_fun h_inj h_lt x p.2 (hp1 ▸ hp)]
+          exact eq_comm
+      | succ a' =>
+        cases b with
+        | zero =>
+          simp only [List.getD_cons_zero, List.getD_cons_succ]
+          exact hhead xs a' (by simpa using ha) acc nextId h_fun h_inj h_lt x p.2 (hp1 ▸ hp)
+        | succ b' =>
+          simp only [List.getD_cons_succ]
+          exact ih acc nextId h_fun h_inj h_lt a' b' (by simpa using ha) (by simpa using hb)
+
+theorem joinRGS_getD_eq_iff (p1 p2 : RGS) (a b : Fin 5) :
+    (joinRGS p1 p2).getD a.1 0 = (joinRGS p1 p2).getD b.1 0 ↔
+      Relation.EqvGen (fun i j : Fin 5 => p1.getD i.1 0 = p1.getD j.1 0 ∨ p2.getD i.1 0 = p2.getD j.1 0) a b := by
+  let R : Fin 5 → Fin 5 → Prop := fun i j => p1.getD i.1 0 = p1.getD j.1 0 ∨ p2.getD i.1 0 = p2.getD j.1 0
+  have hstep_eq : joinRGS p1 p2 = normalizeRGS (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 [0, 1, 2, 3, 4]))))) := rfl
+  rw [hstep_eq]
+  have hlen5 : ∀ l : List ℕ, l.length = 5 → (joinStep p1 p2 l).length = 5 := fun l hl => (joinStep_length p1 p2 l).trans hl
+  have hlen_final : (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 [0, 1, 2, 3, 4]))))).length = 5 := by
+    repeat rw [joinStep_length]
+    rfl
+  rw [normalizeRGS]
+  rw [normalizeRGS_go_getD_eq_iff _ [] 0 (by simp) (by simp) (by simp) a.1 b.1 (by omega) (by omega)]
+  constructor
+  · intro hab
+    have h0 : ∀ x y : Fin 5, ([0, 1, 2, 3, 4] : List ℕ).getD x.1 0 = ([0, 1, 2, 3, 4] : List ℕ).getD y.1 0 → Relation.EqvGen R x y := by
+      intro x y hxy
+      fin_cases x <;> fin_cases y <;> simp at hxy <;> exact Relation.EqvGen.refl _
+    have h1 := joinStep_sound p1 p2 [0, 1, 2, 3, 4] R (fun _ _ h => Relation.EqvGen.rel _ _ h) rfl h0
+    have h2 := joinStep_sound p1 p2 _ R (fun _ _ h => Relation.EqvGen.rel _ _ h) (hlen5 _ rfl) h1
+    have h3 := joinStep_sound p1 p2 _ R (fun _ _ h => Relation.EqvGen.rel _ _ h) (hlen5 _ (hlen5 _ rfl)) h2
+    have h4 := joinStep_sound p1 p2 _ R (fun _ _ h => Relation.EqvGen.rel _ _ h) (hlen5 _ (hlen5 _ (hlen5 _ rfl))) h3
+    have h5 := joinStep_sound p1 p2 _ R (fun _ _ h => Relation.EqvGen.rel _ _ h) (hlen5 _ (hlen5 _ (hlen5 _ (hlen5 _ rfl)))) h4
+    exact h5 a b hab
+  · intro hrel
+    induction hrel with
+    | rel x y hxy =>
+      have hlen4 : (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 (joinStep p1 p2 [0, 1, 2, 3, 4])))).length = 5 := by
+        repeat rw [joinStep_length]
+        rfl
+      exact joinStep_complete p1 p2 _ hlen4 x y hxy
+    | refl _ => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
+
+end JoinRGSSpec
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
