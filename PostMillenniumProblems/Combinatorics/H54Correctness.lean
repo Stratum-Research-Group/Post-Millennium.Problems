@@ -2478,6 +2478,34 @@ private lemma mathD_fiber_succ (t : ℕ) (ht : t < 51) (π : RGS) (s : ℕ) (hs 
     · dsimp only; rw [← hmask, maskOfSpokes_bit1]; simp
     · dsimp only; rw [← hmask, maskOfSpokes_bit2]; simp
 
+theorem mathD_eq_sum_recurrence (t : ℕ) (ht : t < 51) (π : RGS) :
+    mathD t π = ∑ s ∈ Finset.range (t + 1), ∑ mask ∈ Finset.range 8,
+      if s = 0 then
+        (if blockRGS mask 0 t == π then hubWt mask 0 t else 0)
+      else
+        ∑ ρ ∈ allPartitions.toFinset,
+          (if joinRGS ρ (blockRGS mask s t) == π then hubWt mask s t * mathD (s - 1) ρ else 0) := by
+  rw [mathD]
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun S => lastComponentStart S t ht)
+    (t := Finset.range (t + 1)) (fun S _ => Finset.mem_range.mpr (Nat.lt_succ_of_le (lastComponentStart_le S t ht)))]
+  refine Finset.sum_congr rfl fun s hs => ?_
+  have hs_lt : s < t + 1 := Finset.mem_range.mp hs
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun S => maskOfSpokes S s t)
+    (t := Finset.range 8) (fun S _ => Finset.mem_range.mpr (maskOfSpokes_lt_eight S s t))]
+  refine Finset.sum_congr rfl fun mask hm => ?_
+  have hm_lt : mask < 8 := Finset.mem_range.mp hm
+  by_cases hs0 : s = 0
+  · subst hs0
+    simp only [↓reduceIte]
+    rw [← mathD_fiber_zero t ht π mask hm_lt]
+    refine congrArg Finset.card (Finset.ext fun S => ?_); simp only [Finset.mem_filter, and_assoc, beq_iff_eq]
+  · simp only [hs0, ↓reduceIte]
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun S => inducedPartition (S ∩ prefixEdges (s - 1)))
+      (t := allPartitions.toFinset) (fun S _ => List.mem_toFinset.mpr (inducedPartition_mem_allPartitions _))]
+    refine Finset.sum_congr rfl fun ρ hρ => ?_
+    rw [← mathD_fiber_succ t ht π s (Nat.pos_of_ne_zero hs0) (Nat.lt_succ_iff.mp hs_lt) mask hm_lt ρ (List.mem_toFinset.mp hρ)]
+    refine congrArg Finset.card (Finset.ext fun S => ?_); simp only [Finset.mem_filter, and_assoc, beq_iff_eq]
+
 end Recurrence
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
