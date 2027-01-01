@@ -130,4 +130,81 @@ theorem connProb_factor_of_disjoint_edges {W : Type*} [Fintype W] [DecidableEq W
     · exact absurd (h_reach_S.mp ‹_›).1 h1
     · simp
 
+private lemma reachable_cut_vertex_aux {W : Type*}
+    (A B : Set W) (w : W) (E₁ E₂ S : Set (Sym2 W))
+    (h_inter : A ∩ B ⊆ {w})
+    (h_E1 : ∀ e ∈ E₁, ∀ u ∈ e, u ∈ A)
+    (h_E2 : ∀ e ∈ E₂, ∀ u ∈ e, u ∈ B)
+    (hS : S ⊆ E₁ ∪ E₂) :
+    ∀ {z y : W}, (SimpleGraph.fromEdgeSet S).Walk z y → y ∈ B →
+      (z ∈ A → (SimpleGraph.fromEdgeSet (S ∩ E₁)).Reachable z w ∧
+        (SimpleGraph.fromEdgeSet (S ∩ E₂)).Reachable w y) ∧
+      (z ∈ B → (SimpleGraph.fromEdgeSet (S ∩ E₂)).Reachable z y) := by
+  intro z y q
+  induction q with
+  | nil =>
+    intro hy
+    constructor
+    · intro hzA
+      have hzw : _ = w := Set.mem_singleton_iff.mp (h_inter ⟨hzA, hy⟩)
+      rw [hzw]
+      exact ⟨SimpleGraph.Reachable.refl _, SimpleGraph.Reachable.refl _⟩
+    · intro _
+      exact SimpleGraph.Reachable.refl _
+  | @cons u v y' hadj q' ih =>
+    intro hy
+    have huv_mem : s(u, v) ∈ S := hadj.1
+    have hne : u ≠ v := hadj.2
+    rcases hS huv_mem with h1 | h2
+    · have huA : u ∈ A := h_E1 s(u, v) h1 u (by simp)
+      have hvA : v ∈ A := h_E1 s(u, v) h1 v (by simp)
+      have hadj1 : (SimpleGraph.fromEdgeSet (S ∩ E₁)).Adj u v := ⟨⟨huv_mem, h1⟩, hne⟩
+      obtain ⟨ihA, _⟩ := ih hy
+      obtain ⟨hvw, hwy⟩ := ihA hvA
+      constructor
+      · intro _
+        exact ⟨SimpleGraph.Reachable.trans ⟨SimpleGraph.Walk.cons hadj1 .nil⟩ hvw, hwy⟩
+      · intro huB
+        have huw : u = w := Set.mem_singleton_iff.mp (h_inter ⟨huA, huB⟩)
+        subst huw
+        exact hwy
+    · have huB : u ∈ B := h_E2 s(u, v) h2 u (by simp)
+      have hvB : v ∈ B := h_E2 s(u, v) h2 v (by simp)
+      have hadj2 : (SimpleGraph.fromEdgeSet (S ∩ E₂)).Adj u v := ⟨⟨huv_mem, h2⟩, hne⟩
+      obtain ⟨_, ihB⟩ := ih hy
+      have hvy := ihB hvB
+      have huy : (SimpleGraph.fromEdgeSet (S ∩ E₂)).Reachable u y' :=
+        SimpleGraph.Reachable.trans ⟨SimpleGraph.Walk.cons hadj2 .nil⟩ hvy
+      constructor
+      · intro huA
+        have huw : u = w := Set.mem_singleton_iff.mp (h_inter ⟨huA, huB⟩)
+        subst huw
+        exact ⟨SimpleGraph.Reachable.refl _, huy⟩
+      · intro _
+        exact huy
+
+/-- **Walk-splitting at a cut vertex:** if `A ∩ B ⊆ {w}`, every edge in `E₁` has both
+endpoints in `A`, every edge in `E₂` has both endpoints in `B`, `S ⊆ E₁ ∪ E₂`, `x ∈ A`,
+and `y ∈ B`, then `x` reaches `y` in `fromEdgeSet S` iff `x` reaches `w` in `S ∩ E₁`
+and `w` reaches `y` in `S ∩ E₂`. -/
+theorem reachable_cut_vertex_iff {W : Type*}
+    (A B : Set W) (w x y : W) (E₁ E₂ S : Set (Sym2 W))
+    (h_inter : A ∩ B ⊆ {w})
+    (h_E1 : ∀ e ∈ E₁, ∀ u ∈ e, u ∈ A)
+    (h_E2 : ∀ e ∈ E₂, ∀ u ∈ e, u ∈ B)
+    (hS : S ⊆ E₁ ∪ E₂)
+    (hx : x ∈ A) (hy : y ∈ B) :
+    (SimpleGraph.fromEdgeSet S).Reachable x y ↔
+      (SimpleGraph.fromEdgeSet (S ∩ E₁)).Reachable x w ∧
+      (SimpleGraph.fromEdgeSet (S ∩ E₂)).Reachable w y := by
+  constructor
+  · rintro ⟨p⟩
+    exact (reachable_cut_vertex_aux A B w E₁ E₂ S h_inter h_E1 h_E2 hS p hy).1 hx
+  · rintro ⟨hxw, hwy⟩
+    have h1 : (SimpleGraph.fromEdgeSet S).Reachable x w :=
+      hxw.mono (SimpleGraph.fromEdgeSet_mono Set.inter_subset_left)
+    have h2 : (SimpleGraph.fromEdgeSet S).Reachable w y :=
+      hwy.mono (SimpleGraph.fromEdgeSet_mono Set.inter_subset_left)
+    exact h1.trans h2
+
 end PostMillenniumProblems.Combinatorics
