@@ -3638,6 +3638,328 @@ theorem h54FixedPostGraph_reachable_iff_glueConnected (S : Finset (Bool × H54.e
     · simpa [glueVertex] using hreach
     · simpa [glueVertex] using hreach
 
+private lemma h54_card_edgeSet : Fintype.card H54.edgeSet = 130 := by
+  rw [← Set.toFinset_card H54.edgeSet]
+  exact h54_graph_edge_count
+
+private lemma layerEdges_mem_powerset (S : Finset (Bool × H54.edgeSet)) (b : Bool) :
+    layerEdges S b ∈ (prefixEdges 50).powerset := by
+  rw [Finset.mem_powerset, prefixEdges_50]
+  intro e he
+  rcases Finset.mem_image.mp he with ⟨p, _, rfl⟩
+  exact H54.mem_edgeFinset.mpr p.2.2
+
+private def genLayerEdges {G : SimpleGraph (Fin 54)} (S : Finset (Bool × G.edgeSet)) (b : Bool) :
+    Finset (Sym2 (Fin 54)) :=
+  (S.filter (fun p => p.1 = b)).image (fun p => p.2.1)
+
+private noncomputable def genLayerEdgesEquiv (G : SimpleGraph (Fin 54)) [DecidableRel G.Adj] :
+    Finset (Bool × G.edgeSet) ≃
+      { p : Finset (Sym2 (Fin 54)) × Finset (Sym2 (Fin 54)) //
+        p.1 ⊆ G.edgeFinset ∧ p.2 ⊆ G.edgeFinset } where
+  toFun S := ⟨(genLayerEdges S false, genLayerEdges S true),
+    fun _ he => by rcases Finset.mem_image.mp he with ⟨p, _, rfl⟩; exact G.mem_edgeFinset.mpr p.2.2,
+    fun _ he => by rcases Finset.mem_image.mp he with ⟨p, _, rfl⟩; exact G.mem_edgeFinset.mpr p.2.2⟩
+  invFun p :=
+    (Finset.univ.filter (fun x : G.edgeSet => x.1 ∈ p.1.1)).image (fun x => (false, x)) ∪
+    (Finset.univ.filter (fun x : G.edgeSet => x.1 ∈ p.1.2)).image (fun x => (true, x))
+  left_inv S := by
+    ext ⟨b, x⟩
+    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
+      true_and, Prod.mk.injEq]
+    constructor
+    · rintro (⟨y, hyS, rfl, rfl⟩ | ⟨y, hyS, rfl, rfl⟩)
+      · rcases Finset.mem_image.mp hyS with ⟨⟨b', z⟩, hflt, hz⟩
+        rcases Finset.mem_filter.mp hflt with ⟨hS, rfl⟩
+        exact (Subtype.ext hz : z = y) ▸ hS
+      · rcases Finset.mem_image.mp hyS with ⟨⟨b', z⟩, hflt, hz⟩
+        rcases Finset.mem_filter.mp hflt with ⟨hS, rfl⟩
+        exact (Subtype.ext hz : z = y) ▸ hS
+    · intro hS
+      cases b
+      · left; exact ⟨x, Finset.mem_image.mpr ⟨(false, x), Finset.mem_filter.mpr ⟨hS, rfl⟩, rfl⟩, rfl, rfl⟩
+      · right; exact ⟨x, Finset.mem_image.mpr ⟨(true, x), Finset.mem_filter.mpr ⟨hS, rfl⟩, rfl⟩, rfl, rfl⟩
+  right_inv := fun ⟨⟨S₁, S₂⟩, hS₁, hS₂⟩ => by
+    ext1
+    refine Prod.ext ?_ ?_
+    · ext x; constructor
+      · intro hx
+        rcases Finset.mem_image.mp hx with ⟨⟨b, x'⟩, hflt, rfl⟩
+        rcases Finset.mem_filter.mp hflt with ⟨hun, rfl⟩
+        simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
+          true_and, Prod.mk.injEq] at hun
+        rcases hun with ⟨y, hy, _, rfl⟩ | ⟨_, _, hfalse, _⟩
+        · exact hy
+        · exact absurd hfalse (by simp)
+      · intro hx
+        refine Finset.mem_image.mpr ⟨(false, ⟨x, G.mem_edgeFinset.mp (hS₁ hx)⟩),
+          Finset.mem_filter.mpr ⟨Finset.mem_union_left _ ?_, rfl⟩, rfl⟩
+        exact Finset.mem_image.mpr ⟨⟨x, G.mem_edgeFinset.mp (hS₁ hx)⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩
+    · ext x; constructor
+      · intro hx
+        rcases Finset.mem_image.mp hx with ⟨⟨b, x'⟩, hflt, rfl⟩
+        rcases Finset.mem_filter.mp hflt with ⟨hun, rfl⟩
+        simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
+          true_and, Prod.mk.injEq] at hun
+        rcases hun with ⟨_, _, hfalse, _⟩ | ⟨y, hy, _, rfl⟩
+        · exact absurd hfalse (by simp)
+        · exact hy
+      · intro hx
+        refine Finset.mem_image.mpr ⟨(true, ⟨x, G.mem_edgeFinset.mp (hS₂ hx)⟩),
+          Finset.mem_filter.mpr ⟨Finset.mem_union_right _ ?_, rfl⟩, rfl⟩
+        exact Finset.mem_image.mpr ⟨⟨x, G.mem_edgeFinset.mp (hS₂ hx)⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩
+
+private lemma gen_sum_bool_edgeSet_eq_sum_product (G : SimpleGraph (Fin 54)) [DecidableRel G.Adj]
+    (f : Finset (Sym2 (Fin 54)) → Finset (Sym2 (Fin 54)) → ℕ) :
+    (∑ S : Finset (Bool × G.edgeSet), f (genLayerEdges S false) (genLayerEdges S true)) =
+      ∑ p ∈ G.edgeFinset.powerset ×ˢ G.edgeFinset.powerset, f p.1 p.2 := by
+  have h1 : (∑ S : Finset (Bool × G.edgeSet), f (genLayerEdges S false) (genLayerEdges S true)) =
+      ∑ p : { p : Finset (Sym2 (Fin 54)) × Finset (Sym2 (Fin 54)) //
+          p.1 ⊆ G.edgeFinset ∧ p.2 ⊆ G.edgeFinset }, f p.1.1 p.1.2 :=
+    Fintype.sum_equiv (genLayerEdgesEquiv G) _ (fun p => f p.1.1 p.1.2) (fun _ => rfl)
+  let e2 : { p : Finset (Sym2 (Fin 54)) × Finset (Sym2 (Fin 54)) //
+        p.1 ⊆ G.edgeFinset ∧ p.2 ⊆ G.edgeFinset } ≃
+      ↥(G.edgeFinset.powerset ×ˢ G.edgeFinset.powerset) :=
+    { toFun := fun p => ⟨p.1, Finset.mem_product.mpr ⟨Finset.mem_powerset.mpr p.2.1, Finset.mem_powerset.mpr p.2.2⟩⟩
+      invFun := fun p => ⟨p.1, Finset.mem_powerset.mp (Finset.mem_product.mp p.2).1,
+        Finset.mem_powerset.mp (Finset.mem_product.mp p.2).2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  rw [h1, ← Finset.sum_attach (G.edgeFinset.powerset ×ˢ G.edgeFinset.powerset) (fun p => f p.1 p.2)]
+  exact Fintype.sum_equiv e2 _ (fun p => f p.1.1 p.1.2) (fun _ => rfl)
+
+private lemma sum_bool_edgeSet_eq_sum_product (f : Finset (Sym2 (Fin 54)) → Finset (Sym2 (Fin 54)) → ℕ) :
+    (∑ S : Finset (Bool × H54.edgeSet), f (layerEdges S false) (layerEdges S true)) =
+      ∑ p ∈ (prefixEdges 50).powerset ×ˢ (prefixEdges 50).powerset, f p.1 p.2 := by
+  rw [prefixEdges_50]
+  exact gen_sum_bool_edgeSet_eq_sum_product H54 f
+
+set_option maxRecDepth 2000 in
+private lemma h54GapCounts_eq_sum_aux (d : List ℕ) (hd : d.length = 52) :
+    (let indexed := (List.range 52).zip (allPartitions.zip d)
+     indexed.foldl (fun (np, nm) (_, p1, wi) =>
+       if wi == 0 then (np, nm)
+       else
+         indexed.foldl (fun (np, nm) (_, p2, wj) =>
+           if wj == 0 then (np, nm)
+           else
+             let w := wi * wj
+             (if glueConnected p1 p2 true then np + w else np,
+              if glueConnected p1 p2 false then nm + w else nm)) (np, nm)) (0, 0)) =
+      (∑ i ∈ Finset.range 52, ∑ j ∈ Finset.range 52,
+        if glueConnected (allPartitions.getD i []) (allPartitions.getD j []) true = true
+        then d.getD i 0 * d.getD j 0 else 0,
+       ∑ i ∈ Finset.range 52, ∑ j ∈ Finset.range 52,
+        if glueConnected (allPartitions.getD i []) (allPartitions.getD j []) false = true
+        then d.getD i 0 * d.getD j 0 else 0) := by
+  dsimp only
+  have hall : allPartitions.length = 52 := by decide
+  have hzip_len : ((List.range 52).zip (allPartitions.zip d)).length = 52 := by
+    simp [hd, hall]
+  have hfold : ∀ (ys xs : List (ℕ × RGS × ℕ)) (acc : ℕ × ℕ),
+      xs.foldl (fun (np, nm) (_, p1, wi) =>
+        if wi == 0 then (np, nm)
+        else
+          ys.foldl (fun (np, nm) (_, p2, wj) =>
+            if wj == 0 then (np, nm)
+            else
+              let w := wi * wj
+              (if glueConnected p1 p2 true then np + w else np,
+               if glueConnected p1 p2 false then nm + w else nm)) (np, nm)) acc =
+      (acc.1 + (xs.map (fun (_, p1, wi) =>
+        (ys.map (fun (_, p2, wj) =>
+          if glueConnected p1 p2 true = true then wi * wj else 0)).sum)).sum,
+       acc.2 + (xs.map (fun (_, p1, wi) =>
+        (ys.map (fun (_, p2, wj) =>
+          if glueConnected p1 p2 false = true then wi * wj else 0)).sum)).sum) := by
+    intro ys
+    have h_in : ∀ (p1 : RGS) (wi : ℕ) (acc : ℕ × ℕ),
+        ys.foldl (fun (np, nm) (_, p2, wj) =>
+          if wj == 0 then (np, nm)
+          else
+            let w := wi * wj
+            (if glueConnected p1 p2 true then np + w else np,
+             if glueConnected p1 p2 false then nm + w else nm)) acc =
+        (acc.1 + (ys.map (fun (_, p2, wj) => if glueConnected p1 p2 true = true then wi * wj else 0)).sum,
+         acc.2 + (ys.map (fun (_, p2, wj) => if glueConnected p1 p2 false = true then wi * wj else 0)).sum) := by
+      intro p1 wi; induction ys with
+      | nil => intro acc; simp
+      | cons y zs ih =>
+        intro acc; rcases y with ⟨_, p2, wj⟩
+        simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+        by_cases hwj : wj = 0
+        · subst hwj; simp only [beq_self_eq_true, ↓reduceIte, mul_zero, ite_self, zero_add]
+          exact ih acc
+        · have hwj' : (wj == 0) = false := beq_false_of_ne hwj
+          simp only [hwj', Bool.false_eq_true, ↓reduceIte]
+          rw [ih]
+          ext <;> dsimp only <;> split_ifs <;> omega
+    intro xs; induction xs with
+    | nil => intro acc; simp
+    | cons x xs ih =>
+      intro acc; rcases x with ⟨_, p1, wi⟩
+      simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+      by_cases hwi : wi = 0
+      · subst hwi
+        have hz : ∀ (zs : List (ℕ × RGS × ℕ)) (b : Bool),
+            (zs.map (fun (_, p2, wj) => if glueConnected p1 p2 b = true then 0 * wj else 0)).sum = 0 := by
+          intro zs b; induction zs with
+          | nil => simp
+          | cons y zs ihy => simp
+        simp only [beq_self_eq_true, ↓reduceIte, hz, zero_add]
+        exact ih acc
+      · have hwi' : (wi == 0) = false := beq_false_of_ne hwi
+        simp only [hwi', Bool.false_eq_true, ↓reduceIte, h_in]
+        simp only [h_in] at ih
+        rw [ih]
+        ext <;> dsimp only <;> ac_rfl
+  rw [hfold _ _ (0, 0), zero_add, zero_add]
+  have hmap_eq : ∀ (f : RGS → ℕ → ℕ),
+      (((List.range 52).zip (allPartitions.zip d)).map (fun (_, p, w) => f p w)).sum =
+        ∑ i ∈ Finset.range 52, f (allPartitions.getD i []) (d.getD i 0) := by
+    intro f
+    rw [← sum_map_range]
+    refine congrArg List.sum (List.ext_getElem (by simp [hzip_len]) fun i hi1 hi2 => ?_)
+    have hi52 : i < 52 := by simpa [hzip_len] using hi1
+    simp [List.getElem_zip, List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem (by omega : i < allPartitions.length),
+      List.getElem?_eq_getElem (by omega : i < d.length)]
+  ext
+  · dsimp only
+    rw [hmap_eq (fun p1 wi => (((List.range 52).zip (allPartitions.zip d)).map
+      (fun (_, p2, wj) => if glueConnected p1 p2 true = true then wi * wj else 0)).sum)]
+    refine Finset.sum_congr rfl fun i _ =>
+      hmap_eq (fun p2 wj => if glueConnected (allPartitions.getD i []) p2 true = true then d.getD i 0 * wj else 0)
+  · dsimp only
+    rw [hmap_eq (fun p1 wi => (((List.range 52).zip (allPartitions.zip d)).map
+      (fun (_, p2, wj) => if glueConnected p1 p2 false = true then wi * wj else 0)).sum)]
+    refine Finset.sum_congr rfl fun i _ =>
+      hmap_eq (fun p2 wj => if glueConnected (allPartitions.getD i []) p2 false = true then d.getD i 0 * wj else 0)
+
+private lemma h54GapCounts_eq_sum :
+    h54GapCounts =
+      (∑ i ∈ Finset.range 52, ∑ j ∈ Finset.range 52,
+        if glueConnected (allPartitions.getD i []) (allPartitions.getD j []) true = true
+        then runAlg2.getD i 0 * runAlg2.getD j 0 else 0,
+       ∑ i ∈ Finset.range 52, ∑ j ∈ Finset.range 52,
+        if glueConnected (allPartitions.getD i []) (allPartitions.getD j []) false = true
+        then runAlg2.getD i 0 * runAlg2.getD j 0 else 0) :=
+  h54GapCounts_eq_sum_aux runAlg2 runAlg2_length
+
+private lemma sum_powerset_inducedPartition (targetIsPlus : Bool) :
+    (∑ p ∈ (prefixEdges 50).powerset ×ˢ (prefixEdges 50).powerset,
+      if glueConnected (inducedPartition p.1) (inducedPartition p.2) targetIsPlus = true
+      then (1 : ℕ) else 0) =
+      if targetIsPlus then h54GapCounts.1 else h54GapCounts.2 := by
+  rw [Finset.sum_product]
+  have hfib1 : ∀ (g : RGS → ℕ),
+      (∑ S₁ ∈ (prefixEdges 50).powerset, g (inducedPartition S₁)) =
+        ∑ i ∈ Finset.range 52, runAlg2.getD i 0 * g (allPartitions.getD i []) := by
+    intro g
+    rw [← Finset.sum_fiberwise_of_maps_to (fun S _ =>
+      List.mem_toFinset.mpr (inducedPartition_mem_allPartitions S)) (fun S => g (inducedPartition S))]
+    rw [sum_allPartitions_toFinset]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi52 : i < 52 := Finset.mem_range.mp hi
+    have hcongr : (∑ S₁ ∈ (prefixEdges 50).powerset with inducedPartition S₁ = allPartitions.getD i [],
+          g (inducedPartition S₁)) =
+        ∑ _S₁ ∈ (prefixEdges 50).powerset with inducedPartition _S₁ = allPartitions.getD i [],
+          g (allPartitions.getD i []) :=
+      Finset.sum_congr rfl fun S₁ hS₁ => by rw [(Finset.mem_filter.mp hS₁).2]
+    rw [hcongr, Finset.sum_const, smul_eq_mul, runAlg2_eq_mathD i hi52]
+    simp only [mathD, beq_iff_eq]
+  rw [hfib1 (fun p1 => ∑ S₂ ∈ (prefixEdges 50).powerset,
+    if glueConnected p1 (inducedPartition S₂) targetIsPlus = true then 1 else 0)]
+  have hinner : ∀ i ∈ Finset.range 52,
+      runAlg2.getD i 0 * (∑ S₂ ∈ (prefixEdges 50).powerset,
+        if glueConnected (allPartitions.getD i []) (inducedPartition S₂) targetIsPlus = true
+        then 1 else 0) =
+      ∑ j ∈ Finset.range 52,
+        if glueConnected (allPartitions.getD i []) (allPartitions.getD j []) targetIsPlus = true
+        then runAlg2.getD i 0 * runAlg2.getD j 0 else 0 := by
+    intro i _
+    rw [hfib1 (fun p2 => if glueConnected (allPartitions.getD i []) p2 targetIsPlus = true then 1 else 0),
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    split_ifs <;> ring
+  rw [Finset.sum_congr rfl hinner, h54GapCounts_eq_sum]
+  cases targetIsPlus <;> rfl
+
+private lemma connProbFixedPosts_aux (G : SimpleGraph (Fin 54)) [DecidableRel G.Adj]
+    (hcard : Fintype.card G.edgeSet = 130) (T : Finset (Fin 54)) (x y : Fin 54 × Bool)
+    (P : Finset (Bool × G.edgeSet) → Prop) [DecidablePred P]
+    (hP : ∀ S : Finset (Bool × G.edgeSet),
+      (letI := Classical.propDecidable
+       (SimpleGraph.fromEdgeSet ({e | ∃ p₀ ∈ S, ∃ (u v : Fin 54), p₀.2.1 = s(u, v) ∧
+          e = s((u, p₀.1), (v, p₀.1))} ∪
+        {e | ∃ v ∈ T, e = s((v, false), (v, true))})).Reachable x y) ↔ P S) :
+    connProbFixedPosts G T (1 / 2 : ℝ) x y =
+      ((∑ S : Finset (Bool × G.edgeSet), if P S then (1 : ℕ) else 0 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ 260 := by
+  unfold connProbFixedPosts
+  have hcard_prod : Fintype.card (Bool × G.edgeSet) = 260 := by
+    rw [Fintype.card_prod, Fintype.card_bool, hcard]
+  have hw : ∀ S : Finset (Bool × G.edgeSet),
+      (1 / 2 : ℝ) ^ S.card * (1 - (1 / 2 : ℝ)) ^ (2 * Fintype.card G.edgeSet - S.card) =
+        (1 / 2 : ℝ) ^ 260 := by
+    intro S
+    have hle : S.card ≤ 260 := hcard_prod ▸ Finset.card_le_univ S
+    have h2e : 2 * Fintype.card G.edgeSet = 260 := by rw [hcard]
+    rw [h2e, show (1 - (1 / 2 : ℝ)) = 1 / 2 by norm_num, ← pow_add, Nat.add_sub_of_le hle]
+  have hterm :
+      (Finset.univ.sum fun S : Finset (Bool × G.edgeSet) =>
+        (by
+          letI := Classical.propDecidable
+          exact if (SimpleGraph.fromEdgeSet ({e | ∃ p₀ ∈ S, ∃ (u v : Fin 54), p₀.2.1 = s(u, v) ∧
+              e = s((u, p₀.1), (v, p₀.1))} ∪
+            {e | ∃ v ∈ T, e = s((v, false), (v, true))})).Reachable x y
+          then (1 : ℝ) else 0) *
+          (1 / 2 : ℝ) ^ S.card * (1 - (1 / 2 : ℝ)) ^ (2 * Fintype.card G.edgeSet - S.card)) =
+      (Finset.univ.sum fun S : Finset (Bool × G.edgeSet) =>
+        (if P S then (1 : ℝ) else 0) * (1 / 2 : ℝ) ^ 260) := by
+    refine Fintype.sum_congr _ _ fun S => ?_
+    rw [mul_assoc, hw S]
+    congr 1
+    by_cases hPS : P S
+    · rw [if_pos hPS, if_pos ((hP S).mpr hPS)]
+    · rw [if_neg hPS, if_neg (mt (hP S).mp hPS)]
+  refine Eq.trans ?_ (hterm.trans ?_)
+  · convert rfl
+  · rw [← Finset.sum_mul, Nat.cast_sum]
+    congr 1
+    refine Fintype.sum_congr _ _ fun S => ?_
+    split_ifs <;> simp
+
+/-- Exact formula for `connProbFixedPosts` on `H54` at `p = 1/2` and `u = 0, v = 50`. -/
+theorem connProbFixedPosts_h54_eq (targetIsPlus : Bool) :
+    connProbFixedPosts H54 h54Posts (1 / 2 : ℝ) (0, false)
+        (50, if targetIsPlus then false else true) =
+      ((if targetIsPlus then h54GapCounts.1 else h54GapCounts.2 : ℕ) : ℝ) / 2 ^ 260 := by
+  have haux := connProbFixedPosts_aux H54 h54_card_edgeSet h54Posts (0, false)
+    (50, if targetIsPlus then false else true)
+    (fun S => glueConnected (inducedPartition (layerEdges S false))
+      (inducedPartition (layerEdges S true)) targetIsPlus = true)
+    (fun S => h54FixedPostGraph_reachable_iff_glueConnected S targetIsPlus)
+  rw [haux, sum_bool_edgeSet_eq_sum_product (fun S₁ S₂ =>
+    if glueConnected (inducedPartition S₁) (inducedPartition S₂) targetIsPlus = true then 1 else 0),
+    sum_powerset_inducedPartition targetIsPlus]
+  rw [one_div, inv_pow, div_eq_mul_inv]
+
+set_option maxRecDepth 10000 in
+/-- `H54` refutes `BunkbedConjectureFixedPosts` once `h54GapCounts.1 < h54GapCounts.2`. -/
+theorem h54_refutes_fixed_posts (hgap : h54GapCounts.1 < h54GapCounts.2) :
+    ¬ BunkbedConjectureFixedPosts := by
+  intro hconj
+  have h := hconj (Fin 54) H54 h54Posts (1 / 2 : ℝ) (by norm_num) (by norm_num) 0 50
+  have htrue := connProbFixedPosts_h54_eq true
+  have hfalse := connProbFixedPosts_h54_eq false
+  simp only [↓reduceIte, Bool.false_eq_true] at htrue hfalse
+  rw [htrue, hfalse] at h
+  have hlt : ((h54GapCounts.1 : ℝ) / 2 ^ 260) < ((h54GapCounts.2 : ℝ) / 2 ^ 260) :=
+    div_lt_div_of_pos_right (Nat.cast_lt.mpr hgap) (by positivity)
+  linarith
+
 end GapBridge
 
 end PostMillenniumProblems.Combinatorics.H54Correctness
