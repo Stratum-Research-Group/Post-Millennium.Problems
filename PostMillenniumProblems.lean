@@ -22,4 +22,6 @@ import PostMillenniumProblems.Combinatorics.G449
 import PostMillenniumProblems.Combinatorics.HadwigerConjecture
 import PostMillenniumProblems.Combinatorics.BunkbedConjecture
 import PostMillenniumProblems.Analysis.Kakeya
+import PostMillenniumProblems.Analysis.MinkowskiKakeya
+import PostMillenniumProblems.Analysis.CordobaTube
 import PostMillenniumProblems.Geometry.InscribedSquare
