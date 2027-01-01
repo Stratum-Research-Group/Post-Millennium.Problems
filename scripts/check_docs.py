@@ -55,7 +55,7 @@ def resolves(ident: str, all_tokens: set[str]) -> bool:
         return True
     if "." in ident:
         parts = ident.split(".")
-        if parts[0] in ROOT_NAMESPACES:
+        if parts[0] in ROOT_NAMESPACES and parts[-1] in all_tokens:
             return True
     return False
 
