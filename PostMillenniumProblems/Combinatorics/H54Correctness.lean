@@ -977,4 +977,121 @@ theorem prefixEdges_split (s t : ℕ) (hs : 1 ≤ s) (hst : s ≤ t) (ht : t < 5
     h54SpokeEdges_split 2 s t hs hst]
   ac_rfl
 
+set_option maxHeartbeats 400000 in
+/-- Cardinality of `prefixEdges t` split at `1 ≤ s ≤ t < 51`:
+`|E_t| = |E_{s-1}| + 1 + (t - s) + spokeCount 0 s t + spokeCount 1 s t + spokeCount 2 s t`.
+Proved via pairwise disjointness of the four parts in `prefixEdges_split`. -/
+theorem prefixEdges_card_split (s t : ℕ) (hs : 1 ≤ s) (hst : s ≤ t) (ht : t < 51) :
+    (prefixEdges t).card = (prefixEdges (s - 1)).card + 1 + (t - s) +
+      spokeCount 0 s t + spokeCount 1 s t + spokeCount 2 s t := by
+  have h_ico_card : (pathEdgesIco s t ht).card = t - s := by
+    simp [pathEdgesIco]
+  have h_ep_lt : ∀ e ∈ prefixEdges (s - 1), ∀ v ∈ e, v.1 ≤ s - 1 ∨ 51 ≤ v.1 := by
+    intro e he v hv
+    exact (Finset.mem_filter.mp he).2 v hv
+  have h_spoke_hi : ∀ (h : Fin 3) (e : Sym2 (Fin 54)), e ∈ h54SpokeEdges h s t →
+      ∃ u ∈ e, 51 ≤ u.1 := by
+    intro h e he
+    simp only [h54SpokeEdges, Finset.mem_filter] at he
+    rcases he with ⟨_, k, _, _, rfl⟩
+    exact ⟨⟨51 + h.1, by omega⟩, Sym2.mem_mk_right _ _, by simp⟩
+  have h_spoke_lo : ∀ (h : Fin 3) (e : Sym2 (Fin 54)), e ∈ h54SpokeEdges h s t →
+      ∃ u ∈ e, s ≤ u.1 ∧ u.1 ≤ t := by
+    intro h e he
+    simp only [h54SpokeEdges, Finset.mem_filter] at he
+    rcases he with ⟨_, k, hks, hkt, rfl⟩
+    exact ⟨⟨k.1, by omega⟩, Sym2.mem_mk_left _ _, hks, hkt⟩
+  have d_pre_bd : Disjoint (prefixEdges (s - 1)) {pathEdge (s - 1) (by omega)} := by
+    rw [Finset.disjoint_singleton_right]
+    intro hmem
+    have hlt := h_ep_lt _ hmem ⟨s, by omega⟩ (by simp [pathEdge, Sym2.mem_iff, Fin.ext_iff]; right; omega)
+    dsimp only at hlt
+    omega
+  have d_pre_ico : Disjoint (prefixEdges (s - 1)) (pathEdgesIco s t ht) := by
+    rw [Finset.disjoint_left]
+    intro e he1 he2
+    simp only [pathEdgesIco, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists,
+      Finset.mem_Ico] at he2
+    rcases he2 with ⟨i, hi, rfl⟩
+    have hlt := h_ep_lt _ he1 ⟨i + 1, by omega⟩ (by simp [Function.Embedding.coeFn_mk, pathEdge, Sym2.mem_iff, Fin.ext_iff])
+    dsimp only at hlt
+    omega
+  have d_bd_ico : Disjoint {pathEdge (s - 1) (by omega)} (pathEdgesIco s t ht) := by
+    rw [Finset.disjoint_singleton_left]
+    intro hmem
+    simp only [pathEdgesIco, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists,
+      Finset.mem_Ico] at hmem
+    rcases hmem with ⟨i, hi, heq⟩
+    simp only [Function.Embedding.coeFn_mk, pathEdge, Sym2.eq_iff, Fin.ext_iff] at heq
+    omega
+  have d_pre_sp : ∀ h : Fin 3, Disjoint (prefixEdges (s - 1)) (h54SpokeEdges h s t) := by
+    intro h
+    rw [Finset.disjoint_left]
+    intro e he1 he2
+    obtain ⟨u, hu, hu1, hu2⟩ := h_spoke_lo h e he2
+    have := h_ep_lt _ he1 u hu
+    omega
+  have d_bd_sp : ∀ h : Fin 3, Disjoint {pathEdge (s - 1) (by omega)} (h54SpokeEdges h s t) := by
+    intro h
+    rw [Finset.disjoint_singleton_left]
+    intro he
+    obtain ⟨u, hu, hu51⟩ := h_spoke_hi h _ he
+    simp only [pathEdge, Sym2.mem_iff, Fin.ext_iff] at hu
+    rcases hu with hu | hu <;> omega
+  have d_ico_sp : ∀ h : Fin 3, Disjoint (pathEdgesIco s t ht) (h54SpokeEdges h s t) := by
+    intro h
+    rw [Finset.disjoint_left]
+    intro e he1 he2
+    obtain ⟨u, hu, hu51⟩ := h_spoke_hi h e he2
+    simp only [pathEdgesIco, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists,
+      Finset.mem_Ico] at he1
+    rcases he1 with ⟨i, hi, rfl⟩
+    simp only [Function.Embedding.coeFn_mk, pathEdge, Sym2.mem_iff, Fin.ext_iff] at hu
+    rcases hu with hu | hu <;> omega
+  have d_sp_sp : ∀ h₁ h₂ : Fin 3, h₁ ≠ h₂ →
+      Disjoint (h54SpokeEdges h₁ s t) (h54SpokeEdges h₂ s t) := by
+    intro h₁ h₂ hne
+    rw [Finset.disjoint_left]
+    intro e he1 he2
+    simp only [h54SpokeEdges, Finset.mem_filter] at he1 he2
+    rcases he1 with ⟨_, k₁, _, _, rfl⟩
+    rcases he2 with ⟨_, k₂, _, _, heq⟩
+    simp only [Sym2.eq_iff, Fin.ext_iff] at heq
+    rcases heq with ⟨_, h2⟩ | ⟨h1, _⟩ <;> exact hne (Fin.ext (by omega))
+  rw [prefixEdges_split s t hs hst ht]
+  generalize hE0 : prefixEdges (s - 1) = E0
+  rw [hE0] at d_pre_bd d_pre_ico d_pre_sp
+  set Bd : Finset (Sym2 (Fin 54)) := {pathEdge (s - 1) (by omega)}
+  set Ico := pathEdgesIco s t ht
+  set S0 := h54SpokeEdges 0 s t
+  set S1 := h54SpokeEdges 1 s t
+  set S2 := h54SpokeEdges 2 s t
+  have hc1 : (E0 ∪ Bd ∪ Ico ∪ (S0 ∪ S1 ∪ S2)).card = (E0 ∪ Bd ∪ Ico).card + (S0 ∪ S1 ∪ S2).card :=
+    Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr
+      ⟨Finset.disjoint_union_left.mpr
+        ⟨Finset.disjoint_union_right.mpr
+          ⟨Finset.disjoint_union_right.mpr ⟨d_pre_sp 0, d_pre_sp 1⟩, d_pre_sp 2⟩,
+         Finset.disjoint_union_right.mpr
+          ⟨Finset.disjoint_union_right.mpr ⟨d_bd_sp 0, d_bd_sp 1⟩, d_bd_sp 2⟩⟩,
+       Finset.disjoint_union_right.mpr
+        ⟨Finset.disjoint_union_right.mpr ⟨d_ico_sp 0, d_ico_sp 1⟩, d_ico_sp 2⟩⟩)
+  have hc2 : (E0 ∪ Bd ∪ Ico).card = (E0 ∪ Bd).card + Ico.card :=
+    Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨d_pre_ico, d_bd_ico⟩)
+  have hc3 : (E0 ∪ Bd).card = E0.card + Bd.card :=
+    Finset.card_union_of_disjoint d_pre_bd
+  have hc4 : (S0 ∪ S1 ∪ S2).card = (S0 ∪ S1).card + S2.card :=
+    Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr
+      ⟨d_sp_sp 0 2 (by simp [Fin.ext_iff]), d_sp_sp 1 2 (by simp [Fin.ext_iff])⟩)
+  have hc5 : (S0 ∪ S1).card = S0.card + S1.card :=
+    Finset.card_union_of_disjoint (d_sp_sp 0 1 (by simp))
+  rw [hc1, hc2, hc3, hc4, hc5]
+  rw [Finset.card_singleton, h_ico_card,
+    h54_spoke_count_eq 0 s t hst ht,
+    h54_spoke_count_eq 1 s t hst ht,
+    h54_spoke_count_eq 2 s t hst ht]
+  simp only [Fin.val_zero, Fin.val_one]
+  have h2 : (2 : Fin 3).1 = 2 := rfl
+  rw [h2]
+  omega
+
 end PostMillenniumProblems.Combinatorics.H54Correctness
