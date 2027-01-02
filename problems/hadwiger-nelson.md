@@ -14,7 +14,7 @@ Currently $5 \le \chi(\mathbb{R}^2, 1) \le 7$; de Grey's 2018 construction of a 
 
 ## What Would Have to Be True to Finish
 
-Formalisation of a sound `lsr-check` (or DRAT/RUP) certificate verification for `g449Points` in Lean 4 (making $5 \le \chi(\mathbb{R}^2, 1) \le 7$ unconditional), plus a refereed, human-readable proof pinning $\chi(\mathbb{R}^2, 1)$.
+Formalisation of a sound `lsr-check` (or DRAT/RUP) certificate verification for `g449Points` in Lean 4 from the published Heule–Przybocki proof (making $5 \le \chi(\mathbb{R}^2, 1) \le 7$ unconditional; a proof-free single-core `Cadical195` solve on `G449` with $K_3$ symmetry breaking timed out at 1 hour, so regenerating the proof locally is not viable), plus a refereed, human-readable proof pinning $\chi(\mathbb{R}^2, 1)$.
 
 ## Lean Files
 
