@@ -14,7 +14,7 @@ Open in full generality; known for smooth, piecewise-smooth, and convex Jordan c
 
 ## What Would Have to Be True to Finish
 
-Formalisation of Jordan curves and inscribed squares, plus a refereed, human-readable proof in full generality.
+Formalisation of `SnirelmanTheorem` (or the convex/piecewise-smooth partial results), plus a refereed, human-readable proof in full generality.
 
 ## Lean File
 
