@@ -14,7 +14,7 @@ Currently $5 \le \chi(\mathbb{R}^2, 1) \le 7$; de Grey's 2018 construction of a 
 
 ## What Would Have to Be True to Finish
 
-A formalisation of the unit-distance chromatic number and de Grey's 5-chromatic graph lower bound, plus a refereed, human-readable proof pinning $\chi(\mathbb{R}^2, 1)$.
+Formalisation of a sound `lsr-check` (or DRAT/RUP) certificate verification for `g449Points` in Lean 4 (making $5 \le \chi(\mathbb{R}^2, 1) \le 7$ unconditional), plus a refereed, human-readable proof pinning $\chi(\mathbb{R}^2, 1)$.
 
 ## Lean Files
 
