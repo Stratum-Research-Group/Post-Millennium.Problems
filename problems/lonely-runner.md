@@ -14,7 +14,7 @@ Connects Diophantine approximation, view-obstruction problems, and chromatic num
 
 ## What Would Have to Be True to Finish
 
-A formalisation of the statement and finite-case velocity-bound reductions, plus a refereed, human-readable proof for all $k$.
+A refereed, human-readable proof for all $k$ (the statement and finite-case velocity-bound reductions are formalised).
 
 ## Lean File
 

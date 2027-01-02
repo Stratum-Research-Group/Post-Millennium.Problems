@@ -14,7 +14,7 @@ For a finite graph $G$, let $G \square K_2$ be its bunkbed graph with layers $G_
 
 ## What Would Have to Be True to Finish
 
-Importing or reproducing a verified finite counterexample (such as `H54` or `P57` from `Bunkbed54v`) against this repository's `BunkbedConjectureFixedPosts` definition.
+Proving the remaining inequality `h54GapCounts.1 < h54GapCounts.2` as a Lean theorem (currently verified at build time via `#guard`), making `h54_refutes_fixed_posts` unconditional.
 
 ## Lean File
 

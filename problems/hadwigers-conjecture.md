@@ -17,7 +17,7 @@ Open for $k = 5$ and $k = 6$ ($k = 4$ is equivalent to the Four-Color Theorem; $
 
 ## What Would Have to Be True to Finish
 
-Formalisation of graph minors and the $k \le 3$ cases, plus a refereed, human-readable proof for all $k$.
+Formalisation of the $k = 4$ case (Four-Color Theorem) and a refereed, human-readable proof for all $k$ (graph minors and $k \le 3$ are formalised).
 
 ## Lean File
 

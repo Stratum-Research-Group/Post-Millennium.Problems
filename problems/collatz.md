@@ -14,7 +14,7 @@ One of the simplest-to-state open problems in number theory and discrete dynamic
 
 ## What Would Have to Be True to Finish
 
-A formalisation of the statement and verified-range lemmas, plus a refereed, human-readable proof for all $n \ge 1$.
+A refereed, human-readable proof for all $n \ge 1$ (the statement and verified-range lemmas are formalised).
 
 ## Lean File
 

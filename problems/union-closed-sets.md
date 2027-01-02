@@ -15,7 +15,7 @@ A central open problem in extremal combinatorics; Gilmer's entropy argument (202
 
 ## What Would Have to Be True to Finish
 
-A formalisation of the statement and entropy/combinatorial lower bounds, plus a refereed, human-readable proof for constant $1/2$.
+A refereed, human-readable proof for constant $1/2$ (the statement and entropy/combinatorial lower bounds are formalised).
 
 ## Lean File
 

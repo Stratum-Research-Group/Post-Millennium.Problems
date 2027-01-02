@@ -14,7 +14,7 @@ Fundamental open problem in algebraic complexity; the best known upper bound is 
 
 ## What Would Have to Be True to Finish
 
-Formalisation of the statement and Strassen's rank-7 identity, plus a refereed, human-readable proof of $\omega = 2$ (or a lower bound).
+A refereed, human-readable proof of $\omega = 2$ (or a lower bound); the statement, Strassen's rank-7 identity, and $2 \le \omega \le \log 7 / \log 2 < 3$ are formalised.
 
 ## Lean File
 

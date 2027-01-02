@@ -16,7 +16,7 @@ Generalizes the Hirzebruch signature theorem and homotopy invariance of the ordi
 
 ## What Would Have to Be True to Finish
 
-A formalisation of the statement (and/or Novikov additivity of the signature), plus a refereed, human-readable proof accepted by experts.
+A refereed, human-readable proof accepted by experts (the statement and Novikov additivity of the signature are formalised).
 
 ## Lean File
 
